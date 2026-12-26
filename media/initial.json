@@ -1,0 +1,40 @@
+{
+  "method": "initial",
+  "difficulty": 1,
+  "fps": 30,
+  "seed": 12041,
+  "engine_seed": 14597,
+  "steps": 1186,
+  "start": 4,
+  "finished": 1,
+  "truncated": 0,
+  "rank": 1,
+  "win": 1,
+  "finish_s": 37.5054,
+  "max_progress_m": 880.547,
+  "progress_m": 880.547,
+  "passes": 3,
+  "late_passes": 3,
+  "offroad": 0.019521,
+  "rescues": 0,
+  "events": [
+    {
+      "rival": 0,
+      "ahead_s": 7.075,
+      "confirmed_s": 8.075,
+      "rank": 3
+    },
+    {
+      "rival": 1,
+      "ahead_s": 23.275,
+      "confirmed_s": 24.275,
+      "rank": 2
+    },
+    {
+      "rival": 2,
+      "ahead_s": 27.008,
+      "confirmed_s": 28.008,
+      "rank": 2
+    }
+  ]
+}
