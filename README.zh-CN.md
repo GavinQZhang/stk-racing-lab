@@ -1,6 +1,6 @@
 # STK Racing Lab · 四车竞速强化学习
 
-[**打开交互回放**](https://gavinqzhang.github.io/stk-racing-lab/) · [70 秒项目短片](https://gavinqzhang.github.io/stk-racing-lab/media/showcase.mp4) · [English](README.md) · [实验复现](docs/reproduce.md)
+[**打开交互回放**](https://gavinqzhang.github.io/stk-racing-lab/) · [逐场策略对比](https://gavinqzhang.github.io/stk-racing-lab/compare.html) · [70 秒项目短片](https://gavinqzhang.github.io/stk-racing-lab/media/showcase.mp4) · [English](README.md) · [实验复现](docs/reproduce.md)
 
 **第四位发车，对战三辆内置 AI，跑完 Lighthouse 一圈。** 网络每 0.3 秒选择一次走线和速度档，几何控制器每 0.1 秒修正转向、漂移与氮气。输入来自 SuperTuxKart 1.5 的结构化观测，追车镜头供观众观看。
 
@@ -24,7 +24,7 @@
 
 [超车判定代码](src/metrics.py)逐个追踪对手。先落后，再领先超过 0.5 米且名次更好，保持至少 1 秒才算。救援和进度突跳会打断判定，每个对手最多计一次。统计包含借助道具或对手失误形成的领先。即使拿到超车记录，也可能在终点前被反超。
 
-![三种难度的冠军数、名次和完赛时间](media/race-results.png)
+![难度 1 主测试的冠军数和平均名次](media/race-results.png)
 
 ### 三个相互独立的问题
 

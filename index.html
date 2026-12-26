@@ -89,7 +89,7 @@ tr.active{color:var(--mint);font-weight:700}
 </style>
 </head>
 <body><main>
-<header><div class="brand"><i class="slash"></i>STK RACING LAB</div><nav><a class="featured" href="media/showcase.mp4" data-zh="看精华短片 ↗" data-en="Watch the reel ↗">看精华短片 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-zh="方法与复现" data-en="Methods">方法与复现</a><a href="results/races.csv" download data-zh="逐场数据 ↗" data-en="Race data ↗">逐场数据 ↗</a><button id="lang">EN</button></nav></header>
+<header><div class="brand"><i class="slash"></i>STK RACING LAB</div><nav><a class="featured" href="media/showcase.mp4" data-zh="看精华短片 ↗" data-en="Watch the reel ↗">看精华短片 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-zh="方法与复现" data-en="Methods">方法与复现</a><a id="explore" href="compare.html" data-zh="策略对比 ↗" data-en="Compare ↗">策略对比 ↗</a><button id="lang">EN</button></nav></header>
 <div class="title"><div><div class="tag">01 / LIGHTHOUSE &nbsp; · &nbsp; DOUBLE DQN</div>
 <h1 data-zh="末位发车，冲线前夺回第一" data-en="From fourth to a late pass for the win">末位发车，冲线前夺回第一</h1>
 <div class="meta mono" id="run"></div></div><div class="result"><div class="tag2" data-zh="本场终点名次" data-en="FINAL POSITION">本场终点名次</div><strong id="finish"></strong></div></div>
@@ -125,7 +125,7 @@ tr.active{color:var(--mint);font-weight:700}
 <table aria-label="Paired race outcomes">
 <thead><tr><th data-zh="策略" data-en="Policy">策略</th><th data-zh="完赛" data-en="Finished">完赛</th><th data-zh="冠军" data-en="Wins">冠军</th><th data-zh="平均名次" data-en="Avg. rank">平均名次</th><th data-zh="超车率" data-en="Pass rate">超车率</th></tr></thead>
 <tbody><tr class="active"><td data-zh="Double DQN" data-en="Double DQN">Double DQN</td><td>30/30</td><td>18/30</td><td>1.80</td><td>100.0%</td></tr><tr><td data-zh="固定规则" data-en="Fixed rule">固定规则</td><td>30/30</td><td>18/30</td><td>1.83</td><td>100.0%</td></tr><tr><td data-zh="内置 AI" data-en="Native AI">内置 AI</td><td>30/30</td><td>6/30</td><td>2.43</td><td>93.3%</td></tr><tr><td data-zh="随机战术" data-en="Random">随机战术</td><td>30/30</td><td>2/30</td><td>2.73</td><td>93.3%</td></tr><tr><td data-zh="中心线追踪" data-en="Pursuit">中心线追踪</td><td>30/30</td><td>0/30</td><td>3.60</td><td>73.3%</td></tr></tbody></table>
-<div class="row"><a href="media/benchmark.mp4" data-zh="看失利复盘（10 Hz）↗" data-en="A fourth-place run ↗">看失利复盘（10 Hz）↗</a><a href="results/summary.csv" download data-zh="全部难度结果 ↓" data-en="All levels ↓">全部难度结果 ↓</a><a href="agents/stk-racing-lab.zip" download data-zh="车手包 ↓" data-en="Agent ZIP ↓">车手包 ↓</a></div>
+<div class="row"><a href="media/benchmark.mp4" data-zh="看失利复盘（10 Hz）↗" data-en="A fourth-place run ↗">看失利复盘（10 Hz）↗</a><a href="results/races.csv" download data-zh="逐场数据 ↓" data-en="Races ↓">逐场数据 ↓</a><a href="results/summary.csv" download data-zh="全部难度结果 ↓" data-en="All levels ↓">全部难度结果 ↓</a><a href="agents/stk-racing-lab.zip" download data-zh="车手包 ↓" data-en="Agent ZIP ↓">车手包 ↓</a></div>
 </div>
 <div>
 <h2 data-zh="对手信息会改变决策吗？" data-en="Do opponents change the decision?">对手信息会改变决策吗？</h2>
@@ -245,7 +245,7 @@ el('expand').onclick=async()=>{
 document.addEventListener('fullscreenchange',()=>{video.controls=!!document.fullscreenElement});
 bar.oninput=()=>go(+bar.value);el('rate').onchange=()=>{video.playbackRate=parseFloat(el('rate').value)};
 plot.onclick=e=>go(Math.round((e.offsetX-42)/(plot.clientWidth-54)*last));
-el('lang').onclick=()=>{en=!en;document.documentElement.lang=en?'en':'zh-CN';document.querySelectorAll('[data-zh]').forEach(n=>n.textContent=en?n.dataset.en:n.dataset.zh);el('lang').textContent=en?'中文':'EN';buttons();label();update(index,true)};
+el('lang').onclick=()=>{en=!en;el('explore').href='compare.html'+(en?'?lang=en':'');document.documentElement.lang=en?'en':'zh-CN';document.querySelectorAll('[data-zh]').forEach(n=>n.textContent=en?n.dataset.en:n.dataset.zh);el('lang').textContent=en?'中文':'EN';buttons();label();update(index,true)};
 window.addEventListener('resize',chart);
 if(video.error)broken();
 buttons();update(0,true);tick();

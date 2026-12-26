@@ -1,6 +1,6 @@
 # STK Racing Lab
 
-[**Watch the interactive race**](https://gavinqzhang.github.io/stk-racing-lab/?lang=en) · [70-second film](https://gavinqzhang.github.io/stk-racing-lab/media/showcase.mp4) · [中文介绍](README.zh-CN.md) · [Reproduction guide](docs/reproduce.md)
+[**Watch the interactive race**](https://gavinqzhang.github.io/stk-racing-lab/?lang=en) · [Compare paired races](https://gavinqzhang.github.io/stk-racing-lab/compare.html?lang=en) · [70-second film](https://gavinqzhang.github.io/stk-racing-lab/media/showcase.mp4) · [中文介绍](README.zh-CN.md) · [Reproduction guide](docs/reproduce.md)
 
 **Fourth on the grid. Three native AI rivals. One lap of Lighthouse.** A learned driver picks a line and pace every 0.3 seconds. A geometric controller handles steering, drift and nitro. The policy runs on structured observations from SuperTuxKart 1.5. The chase camera is for the audience.
 
@@ -24,7 +24,7 @@ The frozen Double DQN finished **30/30** level-1 races, passed at least one riva
 
 The [race auditor](src/metrics.py) requires a reversal from behind to more than 0.5 m ahead, a better rank and at least one second of sustained advantage. It counts each rival once and excludes rescue jumps. Items and rival mistakes can contribute. A confirmed pass does not guarantee a position at the finish.
 
-![Wins, rank and finish time across three levels](media/race-results.png)
+![Wins and mean rank on the primary level-1 panel](media/race-results.png)
 
 ### Three tests of the claim
 
