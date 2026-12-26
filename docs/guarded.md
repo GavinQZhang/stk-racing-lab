@@ -59,3 +59,7 @@ python -m scripts.guarded_analysis --out runs/guarded-eval
 ```
 
 The export checks the first batch against the earlier efficiency study. Complete that study and place its public files in `results/efficiency` first.
+
+## Check the mechanism separately
+
+The one-step alternatives above change several features of training. A [single-coefficient intervention](tail.md) keeps the four-step actor update and varies only the weight of its final value estimate. It has its own evaluation panel. The [diagnostic walkthrough](directions.md) describes the observational and intervention tests on the original selected run.
