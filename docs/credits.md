@@ -1,0 +1,25 @@
+# Credits and sources
+
+The project records the SuperTuxKart 1.5 world using the supplied game data and the Python engine bindings. SuperTuxKart and the related artwork belong to their respective contributors. No game data pack, soundtrack, executable or third-party trained model is included. The MP4s are silent captures, with a custom timing panel. The GIF is a short conversion of the same race. The montage adds editorial cards and a synchronized comparison.
+
+## Artwork visible in the recordings
+
+The notices below refer to the per-file credits in the [SuperTuxKart data distribution](https://supertuxkart.net/Download). Check the indicated files for the complete per-asset terms. The credits do not relicense the upstream work.
+
+| Component | Artists and contributors | Source in the 1.5 data tree |
+| --- | --- | --- |
+| Lighthouse | Jean-Manuel Clémençon, Matthew Trescott and the track team | `tracks/lighthouse/licenses.txt` · CC BY-SA 4.0 |
+| Tux | Julian Schönbächler, Anthony Carré, Benau | `karts/tux/licenses.txt` · CC BY-SA 3.0, GPL 2.0 and public domain |
+| GNU | ZAQraven, Typhon306, Anthony Carré | `karts/gnu/licenses.txt` · public domain and GPL 2.0 |
+| Konqi | ZAQraven and Benau | `karts/konqi/licenses.txt` · CC BY-SA 3.0 |
+| Xue | JunglePenguin, Jean-Manuel Clémençon, Allegorithmic, Totoplus62, Néd J. Édoire, Vincent Lejeune and the SuperTuxKart team | `karts/xue/licenses.txt` · CC BY-SA 3.0 and 4.0 |
+
+For the applicable game artwork, see [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) and [GPL 2.0](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html). Fonts in the overlays use locally installed Lato, DejaVu Sans Mono and Noto Sans CJK.
+
+## Software and technical reading
+
+- [SuperTuxKart](https://supertuxkart.net/) and [PySuperTuxKart2 0.7.4](https://pypi.org/project/PySuperTuxKart2/0.7.4/) provide the simulator. The [skidding implementation](https://github.com/bpiwowar/pystk2/blob/v0.7.4/src/karts/skidding.cpp) informed the low-level steering compensation.
+- [pystk2-gymnasium 0.10.1](https://pypi.org/project/pystk2-gymnasium/0.10.1/) provides the environment, observation interface and standard ZIP-agent launcher. See its [race source](https://github.com/bpiwowar/pystk2-gymnasium/blob/v0.10.1/src/pystk2_gymnasium/envs.py).
+- Hado van Hasselt, Arthur Guez and David Silver, [Deep Reinforcement Learning with Double Q-learning](https://arxiv.org/abs/1509.06461).
+- Gymnasium, [Handling Time Limits](https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/).
+- R. Craig Coulter, [Implementation of the Pure Pursuit Path Tracking Algorithm](https://www.ri.cmu.edu/publications/implementation-of-the-pure-pursuit-path-tracking-algorithm/).
