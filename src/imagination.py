@@ -64,6 +64,13 @@ class Dynamics(nn.Module):
         return new_state, new_d, reward
 
 
+def state_levels(cut, levels):
+    """Assign a difficulty to every decision, including the final decision."""
+    stops = np.asarray(cut, dtype=np.int64)
+    assert stops[-1] and int(stops.sum()) == len(levels)
+    return np.repeat(levels, np.diff(np.r_[-1, np.flatnonzero(stops)]))
+
+
 def windows(batch, levels, h):
     """Use only contiguous full windows without a finish or reset.
 
@@ -71,8 +78,7 @@ def windows(batch, levels, h):
     """
     x, a, r, nxt, _term, cut, _ = batch
     stops = np.asarray(cut, dtype=np.int64)
-    assert stops[-1] and int(stops.sum()) == len(levels)
-    state_levels = np.repeat(levels, np.diff(np.r_[-1, np.flatnonzero(stops)]))
+    context = state_levels(stops, levels)
     acc = np.r_[0, np.cumsum(stops)]
     valid = np.flatnonzero(acc[h:] == acc[:-h])
     ids = valid[:, None] + np.arange(h)
@@ -83,7 +89,7 @@ def windows(batch, levels, h):
             a[ids],
             r[ids],
             nxt[ids],
-            state_levels[valid].astype(np.float32),
+            context[valid].astype(np.float32),
         )
     )
 
@@ -107,7 +113,11 @@ def actor_objective(model, actor, value, starts, levels, reference, cfg, gamma):
         objective = objective + gamma**t * (
             reward + cfg["entropy"] * entropy - cfg["trust"] * kl
         )
-    return (objective + gamma ** cfg["horizon"] * value(x).flatten()).mean()
+    tail = gamma ** cfg["horizon"] * value(x).flatten()
+    # Only the separate value-weight intervention changes this coefficient.
+    if "tail_weight" in cfg:
+        tail = cfg["tail_weight"] * tail
+    return (objective + tail).mean()
 
 
 class Imagination(Base):
@@ -165,33 +175,38 @@ class Imagination(Base):
                     9 * (x[:, 0] - tgt[:, 0]).abs().mean().item()
                 )
 
-    def learn(self, batch, progress, levels):
+    def fit(self, batch, levels, *, fit_model=True, critic_seed=None):
+        """Fit dynamics and value on real data, then freeze the behavior policy."""
         cfg = self.cfg
         x, _a, r, nxt, term, cut, _ = batch
-        data = windows(batch, levels, max(cfg["fit_horizon"], cfg["horizon"]))
-        self.diagnose(data)  # Measure on the incoming batch BEFORE training on it.
-        self.buffer = (
-            data
-            if self.buffer is None
-            else tuple(
-                torch.cat((old, new))[-cfg["windows"] :].clone()
-                for old, new in zip(self.buffer, data, strict=True)
-            )
-        )
-        self.model.requires_grad_(True)
         self.critic.requires_grad_(True)
-        model_losses = []
-        for _ in range(cfg["model_updates"]):
-            loss = self.loss(self.sample(cfg["minibatch"]))
-            step(self.model, self.model_opt, loss)
-            model_losses.append(loss.item())
-        self.diag["model_loss"] = np.mean(model_losses).item()
+        if fit_model:
+            data = windows(batch, levels, max(cfg["fit_horizon"], cfg["horizon"]))
+            self.diagnose(data)  # Measure on the incoming batch BEFORE training on it.
+            self.buffer = (
+                data
+                if self.buffer is None
+                else tuple(
+                    torch.cat((old, new))[-cfg["windows"] :].clone()
+                    for old, new in zip(self.buffer, data, strict=True)
+                )
+            )
+            self.model.requires_grad_(True)
+            model_losses = []
+            for _ in range(cfg["model_updates"]):
+                loss = self.loss(self.sample(cfg["minibatch"]))
+                step(self.model, self.model_opt, loss)
+                model_losses.append(loss.item())
+            self.diag["model_loss"] = np.mean(model_losses).item()
         states = torch.from_numpy(x)
         with torch.no_grad():
             v = self.critic(states).flatten().numpy()
             nv = self.critic(torch.from_numpy(nxt)).flatten().numpy()
-        target = torch.from_numpy(v + gae(r, v, nv, term, cut, self.gamma, cfg["gae"]))
+        advantage = gae(r, v, nv, term, cut, self.gamma, cfg["gae"])
+        target = torch.from_numpy(v + advantage)
         critics = []
+        if critic_seed is not None:
+            torch.manual_seed(critic_seed)
         for _ in range(cfg["value_epochs"]):
             for idx in torch.randperm(len(states)).split(cfg["minibatch"]):
                 loss = F.mse_loss(self.critic(states[idx]).flatten(), target[idx])
@@ -201,6 +216,11 @@ class Imagination(Base):
         self.model.requires_grad_(False).zero_grad(set_to_none=True)
         self.critic.requires_grad_(False).zero_grad(set_to_none=True)
         self.reference.load_state_dict(self.actor.state_dict())
+        return states, torch.from_numpy(advantage), critics
+
+    def learn(self, batch, progress, levels):
+        cfg = self.cfg
+        states, _, critics = self.fit(batch, levels)
         for group in self.policy_opt.param_groups:
             group["lr"] = cfg["actor_lr"] * (1 - 0.7 * progress)
         losses = []

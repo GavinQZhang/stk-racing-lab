@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,7 @@ VALID = tuple(range(8000, 8010))
 TEST = tuple(range(9000, 9030))
 
 
+@lru_cache(maxsize=65536)
 def race_seed(seed):
     # full-v0 with an explicit track draws one 16-bit engine seed at reset.
     return int(np.random.RandomState(seed).randint(2**16))
