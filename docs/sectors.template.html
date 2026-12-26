@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08131f">
+<title>一圈，八次决策 · STK Racing Lab</title>
+<meta name="description" content="逐帧回放 SuperTuxKart 灯塔赛道，查看八处战术决策、超车时刻和独立测试胜率。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2308131f'/%3E%3Cpath stroke='%2349f6c1' stroke-width='4' d='M4 25l6-18m-1 18l6-18m1 18l6-18'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;--bg:#08131f;--panel:#0f2132;--edge:#294156;--track:#365269;
+  --ink:#f2f8ff;--muted:#abc2d5;--mint:#49f6c1;--gold:#ffbe59;
+  --mono:ui-monospace,"DejaVu Sans Mono",Consolas,monospace
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1432px;margin:auto;padding:0 clamp(18px,3.4vw,54px) 30px}
+h1,h2,p,figure,dl,dd{margin:0}
+h1{font-size:clamp(27px,3vw,42px);line-height:1.2;letter-spacing:-.034em}
+h2{font-size:19px;line-height:1.35;letter-spacing:-.02em}
+p,small,dt,.dim{color:var(--muted)}
+p{font-size:14px;line-height:1.65}
+small,dt,.hint{font-size:12px}
+section,div,figure,article,aside{min-width:0}
+a{color:var(--mint);text-decoration:none}
+a:hover{text-decoration:underline}
+button,select,input{color:inherit;font:inherit;min-width:0;accent-color:var(--mint)}
+button,select{background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:7px 10px;cursor:pointer;font-size:13px;white-space:nowrap}
+button:disabled{opacity:.45;cursor:default}
+button:not(:disabled):hover,select:hover{border-color:var(--mint)}
+button svg{vertical-align:middle;pointer-events:none}
+:focus-visible{outline:2px solid white;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mono,.tag,.time,td{font-family:var(--mono)}
+.tag{font-size:12px;letter-spacing:.06em;color:var(--mint);font-weight:700}
+.row,.between,header,nav,.toolbar,footer,.resources,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.between,header,footer,.legend{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding:15px 0 14px}
+.brand{display:flex;align-items:center;gap:20px;white-space:nowrap;font:italic 900 21px Arial,sans-serif;letter-spacing:-.65px;color:var(--ink)}
+.brand:before{content:"";width:6px;height:21px;background:var(--mint);transform:skew(-19deg);box-shadow:8px 0 var(--mint),16px 0 white;margin:0 3px 0 4px}
+nav{gap:21px;margin-left:auto;font-size:13px}
+nav a{color:var(--muted)}
+nav a:last-child{color:var(--mint)}
+#lang{font-weight:750;padding:5px 11px;margin-left:10px}
+.intro{padding:21px 0 17px;align-items:end;gap:10px 22px}
+.intro p{margin-top:7px}
+.result{text-align:right}
+.result strong{font:italic 900 28px/1.1 Arial,sans-serif;letter-spacing:-.03em}
+.result b{color:var(--mint)}
+.result span{display:inline-block}
+#finish{margin-left:15px}
+#identity{display:block;font-size:12px;margin-top:6px}
+.pit{display:grid;grid-template-columns:minmax(0,1fr) clamp(326px,29vw,390px);gap:14px clamp(16px,1.7vw,24px);grid-template-areas:"film console" "gates gates"}
+.film{grid-area:film;align-self:start}
+.screen{display:block;position:relative;width:100%;background:#050d17;aspect-ratio:16/9;overflow:hidden}
+video{display:block;width:100%;height:100%;object-fit:contain}
+#surface{position:absolute;inset:0;background:transparent;border:none;width:100%;padding:0;border-radius:0;display:grid;place-items:center}
+#surface:focus-visible{outline-offset:-4px}
+#launch{display:flex;align-items:center;gap:9px;background:var(--mint);color:var(--bg);border-radius:30px;box-shadow:0 0 0 6px #07132155;padding:12px 21px;font-size:15px;font-weight:800}
+#surface:hover #launch{background:white}
+#status{position:absolute;left:0;bottom:0;padding:9px 14px;font-size:13px;background:#08131fec;pointer-events:none}
+.screen[data-offline] video{opacity:.29}
+.screen[data-offline] #status{color:var(--gold)}
+#error{padding:9px 11px;background:#31291c;color:#ffe5ae;font-size:13px}
+#error button{padding:4px 8px;margin-inline:5px}
+.rail{position:relative;margin:0}
+#seek{display:block;appearance:none;-webkit-appearance:none;background:transparent;position:relative;width:100%;height:35px;margin:0;cursor:pointer}
+#seek::-webkit-slider-runnable-track{height:6px;background:transparent}
+#seek::-moz-range-track{height:6px;background:transparent}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;background:white;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--mint);width:16px;height:16px;margin-top:-5px}
+#seek::-moz-range-thumb{background:white;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--mint);width:12px;height:12px}
+#track{position:absolute;top:15px;left:8px;right:8px;height:6px;background:var(--track);border-radius:4px}
+#elapsed{height:100%;background:var(--mint);border-radius:4px;width:0}
+#track i{position:absolute;width:2px;height:12px;top:-3px;background:var(--ink);opacity:.85}
+.toolbar{gap:7px;flex-wrap:nowrap}
+.toolbar button,.toolbar select{height:38px}
+.toolbar button.icon{width:38px;padding:5px}
+#play{background:var(--mint);color:var(--bg);border-color:var(--mint);font-weight:800;min-width:88px}
+#play:hover{background:white}
+#clock{margin-left:auto;font:13px var(--mono);white-space:nowrap}
+.console{grid-area:console;background:var(--panel);display:grid;grid-template-rows:1fr auto;align-content:start;border-top:3px solid var(--mint)}
+.plot,.policy{padding:13px 17px}
+.plot{display:grid;grid-template-rows:auto 1fr auto;gap:6px;padding-bottom:11px}
+.plot h2{font-size:16px}
+.instrument{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:9px;align-items:center}
+#map{height:clamp(168px,16.7vw,242px);width:100%;display:block;background-image:radial-gradient(#38536899 1px,transparent 1px);background-size:15px 15px;background-position:center}
+#route,#travel{fill:none;stroke:var(--track);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#travel{stroke:var(--mint)}
+#pins circle{fill:#142d41;stroke:#7196b0;stroke-width:1.5}
+#pins text{fill:var(--ink);font:700 13px var(--mono);text-anchor:middle}
+#pins .current circle{fill:var(--mint);stroke:var(--mint)}
+#pins .current text{fill:var(--bg)}
+#karts,#pins text{pointer-events:none}
+#pins g{cursor:pointer}
+#pins g:hover circle{stroke:white;stroke-width:3}
+.instrument dl{text-align:right;display:grid;gap:8px}
+dd{font:italic 800 clamp(22px,2.1vw,31px)/1.15 Arial,sans-serif;letter-spacing:-.035em}
+#rank{color:var(--mint)}
+dd small{font:12px var(--mono);letter-spacing:0;color:var(--muted);margin-left:4px}
+#race-time{font:700 17px var(--mono);letter-spacing:-.03em}
+.legend{font-size:12px}
+.key{display:inline-flex;align-items:center;gap:6px}
+.key::before{content:"";width:8px;height:8px;background:var(--tone);border-radius:50%}
+.key.kart-1::before{border-radius:1px}
+.key.kart-2::before{width:10px;height:9px;clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}
+.key.kart-3::before{transform:rotate(45deg);border:1px solid white;border-radius:1px}
+.policy{border-top:1px solid var(--edge);padding-bottom:14px}
+.policy h2{font-size:21px}
+#gate-title{margin:5px 0 4px;gap:5px}
+#change{color:var(--mint);font-size:12px;font-weight:650}
+#change.alternate{color:var(--gold)}
+.option{display:grid;grid-template-columns:17px minmax(72px,1.55fr) minmax(45px,1fr) 54px;gap:7px;align-items:center;min-height:34px;font-size:13px}
+.option .digit{font:700 12px/19px var(--mono);text-align:center;background:var(--bg);border-radius:3px;color:var(--muted)}
+.option .pct{text-align:right;font:13px var(--mono);color:var(--muted)}
+.meter{background:#243f55;height:6px;border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:#81a0ba;border-radius:4px}
+.chosen,.option.chosen .pct{color:var(--mint);font-weight:750}
+.chosen .digit,.chosen .meter i{color:var(--bg);background:var(--mint)}
+.chosen .option-name::after{content:" ✓";font-weight:800}
+.policy p{margin-top:6px}
+#gate-list{grid-area:gates;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+#gate-list button{display:grid;text-align:left;gap:3px;padding:9px 11px 10px;white-space:normal;background:#0c1c2a}
+#gate-list button[aria-current=step]{border-color:var(--mint);background:#103735;box-shadow:inset 0 2px var(--mint)}
+#gate-list .between{gap:4px;font:12px var(--mono);color:var(--muted)}
+#gate-list b{color:var(--mint);font-weight:750}
+#gate-list strong{font-size:14px;overflow-wrap:anywhere}
+#gate-list small{display:block}
+#gate-list button[aria-current] small{color:var(--mint)}
+.passes{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;padding:20px 0}
+.passes p{margin-top:4px}
+#passes{display:flex;gap:9px;flex:1;justify-content:flex-end;flex-wrap:wrap}
+.event{display:grid;gap:3px;background:var(--panel);padding:8px 10px 7px;border-radius:5px}
+.event .key{font-size:13px;font-weight:700}
+.event .row{gap:6px;flex-wrap:nowrap;font-size:12px;color:var(--muted)}
+.event button{background:transparent;border:0;padding:5px 2px;color:var(--ink);font:13px var(--mono)}
+.event button:last-child{color:var(--gold)}
+.event button:hover{text-decoration:underline}
+.event[data-active]{box-shadow:inset 0 -2px var(--tone)}
+.study{border-block:1px solid var(--edge);display:grid;grid-template-columns:minmax(230px,1fr) 2.1fr;gap:clamp(22px,3vw,42px);padding:20px 0}
+.study h2{font-size:clamp(19px,1.6vw,24px);margin:6px 0 9px;text-wrap:balance}
+.study p+p{margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:13px;text-align:right}
+th,td{padding:8px 4px;border-bottom:1px solid var(--edge);font-weight:500}
+th:first-child{text-align:left;padding-left:0}
+tr>:last-child{padding-right:0}
+tbody tr:last-child>*{border-bottom:0}
+thead,.study th small{color:var(--muted);font-size:12px}
+tbody th small{margin-left:8px;display:inline-block}
+td:nth-child(2){width:25%}
+.wins{display:grid;grid-template-columns:1fr 4ch;gap:8px;align-items:center}
+td:nth-child(3){font-weight:700}
+tbody tr:first-child{color:var(--mint)}
+tbody tr:first-child i{background:var(--mint)}
+.study .hint{margin-top:10px}
+.resources{padding:16px 0;gap:9px 20px;font-size:13px}
+details,footer{color:var(--muted);font-size:13px}
+summary{cursor:pointer;width:fit-content}
+details p{font-size:13px;margin-top:6px}
+footer{margin-top:19px;border-top:1px solid var(--edge);padding-top:14px}
+@media(min-width:961px) and (max-width:1150px){
+  main{padding-inline:20px}
+  .pit{grid-template-columns:minmax(0,1fr) 310px;column-gap:14px}
+  .plot,.policy{padding:9px 12px}
+  .plot{gap:4px}
+  .instrument dl{gap:4px}
+  #map{height:165px}
+  .option{min-height:29px;font-size:12px}
+  #gate-list button{padding:8px}
+  #gate-list strong{font-size:13px}
+  .passes{gap:14px}
+}
+@media(max-width:960px){
+  main{padding-inline:18px}
+  .pit{grid-template-columns:minmax(0,1fr);grid-template-areas:"film" "gates" "console";gap:13px}
+  .console{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+  .policy{border-top:0;border-left:1px solid var(--edge)}
+  .instrument dl{gap:5px}
+  #gate-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #gate-list button{padding:7px 10px;gap:1px}
+  .intro{padding:17px 0 13px}
+  .result strong{font-size:22px}
+  #passes{justify-content:start}
+  .study{grid-template-columns:1fr;gap:11px}
+  .study p+p{margin-top:4px}
+}
+@media(max-width:740px){
+  header{gap:8px}
+  nav{order:3;width:100%;gap:10px;justify-content:space-between}
+  .intro{gap:9px}
+  .result{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;text-align:left}
+  .result strong{font-size:18px}
+  #identity{margin-top:0;font-size:11px}
+  #finish{margin-left:7px}
+  .plot,.policy{padding:11px}
+  .option{font-size:12px;gap:4px}
+  .instrument{grid-template-columns:minmax(0,1fr) 82px}
+  .passes{display:block}
+  #passes{margin-top:10px}
+}
+@media(max-width:630px){
+  main{padding-inline:12px}
+  header{padding:11px 0 9px}
+  .brand{font-size:18px}
+  nav{font-size:12px}
+  .intro p{font-size:13px;margin-top:5px}
+  #launch{padding:10px 16px;font-size:13px}
+  #play{min-width:68px}
+  .toolbar{gap:5px}
+  .toolbar button,.toolbar select{padding:5px 6px;height:36px}
+  .toolbar button.icon{width:33px}
+  #clock{font-size:11px}
+  .console{grid-template-columns:1fr}
+  .policy{grid-row:1;border:0;border-bottom:1px solid var(--edge)}
+  .option{font-size:13px;min-height:30px;gap:7px}
+  .plot,.policy{padding:11px 14px}
+  .instrument{grid-template-columns:minmax(0,1fr) 95px}
+  .instrument dl{gap:10px}
+  #map{height:195px}
+  #gate-list{gap:5px}
+  #gate-list button{padding:6px 5px}
+  #gate-list .between{font-size:10px}
+  #gate-list strong{font-size:12px}
+  #gate-list small{display:none}
+  #passes{gap:5px}
+  .event{padding:7px 6px;flex:1}
+  .event .row{gap:3px;justify-content:space-between}
+  .event button{font-size:11px;padding-inline:0}
+  td:nth-child(2),th:nth-child(2){display:none}
+  th,td,thead th{font-size:12px;padding:7px 2px}
+  tbody th small{display:block;margin:2px 0 0;font-size:10px}
+  .resources{gap:10px 14px}
+}
+@media(max-width:400px){
+  .toolbar{gap:4px}
+  .toolbar button,.toolbar select{font-size:12px;padding-inline:4px}
+  #play{min-width:60px}
+  #clock{font-size:10px}
+  .event .row{flex-wrap:wrap}
+  .event button{font-size:10px}
+  th,td,thead th{font-size:11px}
+  #gate-list .between{font-size:10px;gap:1px}
+}
+@media(max-width:360px){
+  #clock .dim{display:none}
+  #gate-list .between span{display:none}
+  #gate-list strong{font-size:11px}
+  .event .row{display:grid;grid-template-columns:auto 1fr;gap:0}
+  .event button:first-child{grid-column:1/-1;text-align:left}
+}
+@media(prefers-reduced-motion:no-preference){
+  .meter i{transition:width .2s ease-out}
+  #gate-list button{transition:border-color .14s,background-color .14s}
+}
+@media(forced-colors:active){
+  #seek{appearance:auto}
+  #track{display:none}
+  [aria-current]{outline:2px solid Highlight}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a class="brand" data-local href="__BASE__index.html">STK RACING LAB</a>
+  <nav data-label="实验室导航|Lab navigation">
+    <a data-local href="__BASE__index.html" data-t="完整回放|Replay"></a>
+    <a data-local href="__BASE__choices.html" data-t="战术选择|Choices"></a>
+    <a data-local href="__BASE__lab.html" data-t="战术实验|Tactic lab"></a>
+    <a data-local href="__BASE__compare.html" data-t="车手对比|Compare"></a>
+    <a href="#test" data-t="测试结果 ↓|Results ↓"></a>
+  </nav>
+  <button id="lang">EN</button>
+</header>
+<noscript>启用 JavaScript 即可查看逐帧数据。 Enable JavaScript to inspect the telemetry.
+  <a href="__BASE__media/sectors.mp4">MP4</a>
+</noscript>
+<section class="intro between">
+  <div>
+    <h1 data-t="一圈，八次决策|One lap, eight decisions"></h1>
+    <p data-t="点击赛段，查看 PPO 在当时如何选择走线、漂移与加速。|Pick a gate to see how PPO chose a line, a drift or a boost."></p>
+  </div>
+  <div class="result">
+    <strong>P4 → <b id="finish-rank"></b><span id="finish"></span></strong>
+    <span class="mono dim" id="identity"></span>
+  </div>
+</section>
+<section class="pit" data-label="比赛回放与策略记录|Race replay and policy trace">
+  <div class="film">
+    <div class="screen" id="screen">
+      <video id="video" playsinline muted preload="metadata" width="1280" height="720"
+        poster="__BASE__media/sectors-cover.jpg" src="__BASE__media/sectors-stream.mp4"
+        data-label="灯塔赛道实录，无声|Lighthouse race recording, silent"></video>
+      <button id="surface" tabindex="-1" data-label="播放或暂停回放|Play or pause replay">
+        <span id="launch">
+          <svg aria-hidden="true" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d="M3 1 17 9 3 17Z"/></svg>
+          <span id="launch-label"></span>
+        </span>
+      </button>
+      <span id="status" role="status" hidden></span>
+    </div>
+    <div id="error" hidden>
+      <span data-t="无法播放视频，仍可回放轨迹和决策。|Video unavailable. The trajectory and decisions still play."></span>
+      <button id="retry" data-t="重试|Retry"></button>
+      <a href="__BASE__media/sectors.mp4" data-t="打开原片 ↗|Open MP4 ↗"></a>
+    </div>
+    <div class="rail">
+      <div id="track" aria-hidden="true"><div id="elapsed"></div></div>
+      <input id="seek" type="range" min="0" value="0" step="1" data-label="逐帧浏览录像|Scrub the recording by frame">
+    </div>
+    <div class="toolbar">
+      <button id="play" aria-keyshortcuts="K Space"></button>
+      <button class="icon" id="replay" aria-keyshortcuts="R" data-label="从头重播|Replay from the start">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4v7h7M3.5 10A9 9 0 1 1 5 18"/></svg>
+      </button>
+      <button class="icon" id="prev" aria-keyshortcuts="ArrowLeft" data-label="上一帧|Previous frame">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 4h3v16H3zm17 0L8 12l12 8z"/></svg>
+      </button>
+      <button class="icon" id="next" aria-keyshortcuts="ArrowRight" data-label="下一帧|Next frame">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 4h3v16h-3zM4 4l12 8-12 8z"/></svg>
+      </button>
+      <select id="rate" data-label="回放倍速|Playback speed">
+        <option value=".25">0.25×</option><option value=".5">0.5×</option>
+        <option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+      <span id="clock"><span id="position"></span><span class="dim"> / <span id="duration"></span></span></span>
+    </div>
+  </div>
+  <div id="gate-list" role="group" data-label="跳到八个决策点|Jump to a gate"></div>
+  <aside class="console" data-label="驾驶记录|Driving telemetry">
+    <figure class="plot">
+      <figcaption class="between">
+        <h2 data-t="实跑轨迹|Driven path"></h2>
+        <small data-t="俯视图 · 世界坐标 X/Z|Top view · World X/Z"></small>
+      </figcaption>
+      <div class="instrument">
+        <svg id="map" role="img" data-label="Tux 的实跑轨迹与四辆车的位置|Tux’s recorded path and all four kart positions">
+          <path id="route"/>
+          <path id="travel"/>
+          <g id="pins"></g>
+          <g id="karts"></g>
+        </svg>
+        <dl>
+          <div><dt data-t="比赛时间|Race time"></dt><dd id="race-time"></dd></div>
+          <div><dt data-t="名次|Position"></dt><dd><span id="rank"></span><small>/ 4</small></dd></div>
+          <div><dt data-t="车速|Speed"></dt><dd><span id="speed"></span><small>km/h</small></dd></div>
+          <div><dt data-t="确认超车|Passes"></dt><dd><span id="count"></span><small>/ 3</small></dd></div>
+        </dl>
+      </div>
+      <div id="legend" class="legend"></div>
+    </figure>
+    <section class="policy" aria-labelledby="gate-name">
+      <div class="between"><span class="tag" id="gate-id"></span><small class="mono" id="gate-at"></small></div>
+      <div id="gate-title" class="between"><h2 id="gate-name"></h2><span id="change"></span></div>
+      <div id="options" role="list" data-label="三种战术的动作概率|Three action probabilities"></div>
+      <p class="hint" data-t="条形图表示各战术的选择概率，车手执行概率最高的一项。|Bars show action probabilities. The driver takes the highest one."></p>
+    </section>
+  </aside>
+</section>
+<div class="sr" id="announcement" role="status" aria-live="polite" aria-atomic="true"></div>
+<section class="passes">
+  <div>
+    <h2 data-t="超车时刻|Passing moves"></h2>
+    <p class="hint" data-t="点击起始或确认时间。领先超过 0.5 米并保持 1 秒才确认，每名对手只计一次。|Jump to the lead or confirmation. A lead over 0.5 m must hold for 1 s. Each rival counts once."></p>
+  </div>
+  <div id="passes"></div>
+</section>
+<section id="test" class="study" aria-labelledby="test-title">
+  <div>
+    <span class="tag" data-t="独立测试　/　难度 2|HELD-OUT TEST　/　LEVEL 2"></span>
+    <h2 id="test-title"></h2>
+    <p id="sampling"></p>
+    <p data-t="情境 PPO 读取车况、赛道和对手信息。静态 PPO 只看决策点编号。固定策略始终选 0，三者共用底层控制器。|Context PPO reads vehicle, track and rival signals. Static PPO sees only the gate ID. Safe always selects option 0. All three use the same driver."></p>
+  </div>
+  <div>
+    <table>
+      <caption class="sr" data-t="同一批测试种子上的胜率与情境 PPO 相对各对照的差值|Win rates on matched seeds and Context PPO minus each comparator"></caption>
+      <thead>
+        <tr>
+          <th scope="col" data-t="策略|Policy"></th>
+          <th scope="col" data-t="胜场|Wins"></th>
+          <th scope="col" data-t="胜率|Win rate"></th>
+          <th scope="col" data-t="胜率差|Gap"></th>
+          <th scope="col" data-t="95% 区间|95% CI"></th>
+        </tr>
+      </thead>
+      <tbody id="scores"></tbody>
+    </table>
+    <p class="hint" data-t="胜率差为情境 PPO 减去各对照，单位为百分点。主要对照是固定策略，其次是静态 PPO，原生 AI 供参考。区间按配对种子重采样，仅反映这些已冻结策略在本赛道上的不确定性。|Gaps subtract each comparator from Context PPO in percentage points. Safe is primary, Static PPO secondary and native AI exploratory. Pointwise intervals resample seed pairs for these frozen policies on this track."></p>
+  </div>
+</section>
+<div class="resources">
+  <a href="__BASE__agents/sectors.zip" download data-t="下载情境车手 ↓|Context agent ↓"></a>
+  <a href="__BASE__media/sectors.mp4" download data-t="高清实录 ↓|HD replay ↓"></a>
+  <a href="__BASE__media/sectors.csv" download data-t="逐帧数据 ↓|Frame data ↓"></a>
+  <a href="__BASE__media/sectors.json" download data-t="决策记录 ↓|Decisions ↓"></a>
+  <a href="__BASE__results/sectors/test.csv" download data-t="逐场测试 ↓|Test races ↓"></a>
+  <a href="__BASE__results/sectors/summary.csv" download data-t="全部策略 ↓|All policies ↓"></a>
+  <a href="__BASE__results/sectors/paired.csv" download data-t="配对统计 ↓|Paired results ↓"></a>
+  <a href="__BASE__results/sectors/frozen.json" download data-t="冻结清单 ↓|Frozen manifest ↓"></a>
+</div>
+<details>
+  <summary data-t="时间、轨迹与键盘操作|Timing, trajectory and keyboard controls"></summary>
+  <p data-t="播放器时间包括起跑倒计时。决策和超车使用游戏时间。决策时间指首次显示该动作的画面，距离指触发决策的赛道位置。名次来自游戏引擎，画面中的名次动画可能滞后。|The player includes the countdown. Gates and passes use race time. Each gate shows the first frame with that choice and the distance threshold that triggered it. Engine rank can change before the on-screen animation."></p>
+  <p data-t="轨迹来自实录中 Tux 的世界坐标 X、Z。四辆车的位置仅用于回放。控制器每 0.1 秒更新一次，PPO 只在八个决策点选择战术。|The path follows Tux’s recorded world X and Z coordinates. All four world positions are for playback only. The driver updates every 0.1 s. PPO makes one choice at each of eight gates."></p>
+  <p data-t="数字 1 到 8 跳转到决策点。空格或 K 播放和暂停，R 从头重播。左右方向键逐帧移动，按住 Shift 每次移动 1 秒。|Keys 1–8 jump to gates. Space or K toggles playback. R restarts the race. The arrow keys move by one frame. Hold Shift to move by one second."></p>
+</details>
+<footer>
+  <span>SuperTuxKart　/　Lighthouse</span>
+  <a href="https://github.com/GavinQZhang/stk-racing-lab" data-t="项目源码 ↗|Project code ↗"></a>
+</footer>
+</main>
+<script type="application/json" id="recorded">__DATA__</script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const text = (id,value) => {
+  const node = el(id);
+  if (node.textContent !== String(value)) node.textContent = value;
+};
+const child = (parent, tag, className = '', value = '') => {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = value;
+  parent.append(node);
+  return node;
+};
+const data = JSON.parse(el('recorded').textContent);
+const {fps, gates, events, test} = data;
+const frames = data.frames.map(([time, rank, passes, speed, gate, karts]) =>
+  ({time, rank, passes, speed, gate, karts}));
+const last = frames.length - 1;
+const video = el('video'), seek = el('seek'), rate = el('rate');
+const url = new URL(location.href);
+let en = url.searchParams.get('lang') === 'en';
+const tr = (zh, eng) => en ? eng : zh;
+const pick = labels => labels[Number(en)];
+const two = n => String(n).padStart(2, '0');
+const seconds = i => frames[i].time.toFixed(2) + ' s';
+const clock = sec => Math.floor(sec / 60) + ':' + (sec % 60).toFixed(2).padStart(5,'0');
+const ratio = i => (100 * i / last) + '%';
+const percent = p => (p * 100).toFixed(1) + '%';
+const rivals = ['GNU', 'Konqi', 'Xue', 'Tux'];
+const colors = ['#ffbe59', '#91b6ff', '#f097c7', '#49f6c1'];
+let index = 0;
+
+// Keep equal horizontal and vertical scales. The drawn line is the driver's
+// actual path, including any excursions away from the road.
+function svg(parent, tag, attrs) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  parent.append(node);
+  return node;
+}
+const translate = ([x, z]) => 'translate(' + x + ',' + (-z) + ')';
+const path = frames.map(f => f.karts[3]);
+const distances = [0];
+const pins = [], markers = [];
+function setupMap() {
+  const points = frames.flatMap(f => f.karts);
+  const xs = points.map(p => p[0]), ys = points.map(p => -p[1]);
+  const left = Math.min(...xs) - 14, top = Math.min(...ys) - 14;
+  el('map').setAttribute('viewBox', [left, top, Math.max(...xs)-left+14, Math.max(...ys)-top+14].join(' '));
+  const line = 'M' + path.map(([x,z]) => x + ',' + (-z)).join(' ');
+  el('route').setAttribute('d',line);
+  el('travel').setAttribute('d',line);
+  for (let i = 1; i <= last; i++) {
+    const [x,z] = path[i], [px,pz] = path[i-1];
+    distances.push(distances[i-1] + Math.hypot(x-px, z-pz));
+  }
+  el('travel').setAttribute('stroke-dasharray',distances[last]);
+  gates.forEach((gate, i) => {
+    // Each pin has an equivalent keyboard button in the timeline.
+    const pin = svg(el('pins'),'g',{transform:translate(path[gate.frame])});
+    svg(pin,'circle',{r:10});
+    svg(pin,'text',{y:4.5}).textContent = i + 1;
+    pin.onclick = () => jump(gate.frame);
+    pins.push(pin);
+    child(el('track'),'i').style.left = ratio(gate.frame);
+  });
+  for (const [i, color] of colors.entries()) {
+    const mark = svg(el('karts'),'g',{fill:color});
+    if (i === 3) {
+      svg(mark,'circle',{r:13,opacity:0.26});
+      svg(mark,'path',{d:'M0 -8 8 0 0 8 -8 0Z',stroke:'white','stroke-width':2});
+    } else {
+      const edge = {stroke:'#08131f','stroke-width':1.5};
+      if (i === 0) svg(mark,'circle',{r:5.5,...edge});
+      if (i === 1) svg(mark,'rect',{x:-5,y:-5,width:10,height:10,rx:1,...edge});
+      if (i === 2) svg(mark,'path',{d:'M0 -7 6 5 -6 5Z',...edge});
+    }
+    markers.push(mark);
+  }
+  for (const i of [3,0,1,2]) {
+    child(el('legend'),'span','key kart-' + i,rivals[i]).style.setProperty('--tone',colors[i]);
+  }
+}
+
+const tiles = gates.map((gate, i) => {
+  const button = child(el('gate-list'),'button');
+  button.setAttribute('aria-keyshortcuts', i + 1);
+  const head = child(button,'span','between');
+  child(head,'b','',two(i+1));
+  child(head,'span','',seconds(gate.frame));
+  const name = child(button,'strong');
+  const tactic = child(button,'small');
+  button.onclick = () => jump(gate.frame);
+  return {button,name,tactic};
+});
+const options = [0,1,2].map(i => {
+  const row = child(el('options'),'div','option');
+  row.setAttribute('role','listitem');
+  child(row,'span','digit',i);
+  const label = child(row,'span','option-name');
+  const bar = child(child(row,'span','meter'),'i');
+  const pct = child(row,'span','pct');
+  return {row,label,bar,pct};
+});
+
+function policy(n) {
+  const gate = gates[Math.max(0, n-1)];
+  text('gate-id', (n ? tr('决策点 ', 'GATE ') : tr('预览 ', 'PREVIEW ')) + two(n || 1) + ' / ' + two(gates.length));
+  text('gate-at', gate.metres + ' m  ·  ' + seconds(gate.frame));
+  text('gate-name', pick(gate.name));
+  text('change', gate.option === 0 ? tr('沿用默认', 'Default') : tr('改选战术 ', 'Override · ') + gate.option);
+  el('change').classList.toggle('alternate',gate.option !== 0);
+  options.forEach(({row,label,bar,pct}, i) => {
+    const chosen = i === gate.option;
+    label.textContent = pick(gate.labels[i]);
+    pct.textContent = percent(gate.p[i]);
+    bar.style.width = pct.textContent;
+    row.classList.toggle('chosen',chosen);
+    row.setAttribute('aria-label', [label.textContent, pct.textContent, chosen ? tr('已选','Selected') : ''].join(' '));
+  });
+  tiles.forEach(({button},i) => {
+    if (i === n-1) button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+    pins[i].classList.toggle('current',i === n-1);
+  });
+}
+
+function drawPasses() {
+  const list = el('passes');
+  list.replaceChildren();
+  if (!events.length) child(list,'small','',tr('本圈没有确认超车。','No confirmed passes this lap.'));
+  events.forEach(({rival,ahead,confirmed}) => {
+    const card = child(list,'div','event');
+    card.style.setProperty('--tone', colors[rival]);
+    child(card,'span','key kart-' + rival,rivals[rival]);
+    const row = child(card,'div','row');
+    function stamp(frame, label) {
+      const button = child(row,'button','',seconds(frame));
+      button.title = [rivals[rival], label, seconds(frame)].join(' · ');
+      button.setAttribute('aria-label',button.title);
+      button.onclick = () => jump(frame);
+    }
+    stamp(ahead, tr('开始领先','Lead begins'));
+    child(row,'span','','→');
+    stamp(confirmed,tr('确认超车','Pass confirmed'));
+  });
+}
+
+function paint(i, force = false) {
+  i = Math.max(0, Math.min(last, Math.round(i)));
+  if (i === index && !force) return;
+  const f = frames[i];
+  if (force || f.gate !== frames[index].gate) policy(f.gate);
+  index = i;
+  text('rank','P' + f.rank);
+  text('speed',Math.round(f.speed));
+  text('race-time',seconds(i));
+  text('count',f.passes);
+  text('position',clock((i === last ? frames.length : i)/fps));
+  el('prev').disabled = i === 0;
+  el('next').disabled = i === last;
+  seek.value = i;
+  seek.setAttribute('aria-valuetext',clock(i/fps) + ' · ' + tr('比赛时间 ','Race time ') + seconds(i));
+  el('elapsed').style.width = ratio(i);
+  const travel = el('travel');
+  travel.style.visibility = distances[i] > 0 ? 'visible' : 'hidden';
+  travel.setAttribute('stroke-dashoffset',distances[last]-distances[i]);
+  markers.forEach((mark,k) => mark.setAttribute('transform', translate(f.karts[k])));
+  events.forEach((ev,j) => {
+    el('passes').children[j].toggleAttribute('data-active',i >= ev.ahead && i <= ev.confirmed);
+  });
+}
+
+function evidence() {
+  const n = test.seeds.toLocaleString('en-US');
+  text('test-title',tr(n + ' 个配对种子上的胜率','Win rates on ' + n + ' paired seeds'));
+  text('sampling',tr(
+    '上方实录选自 ' + test.camera + ' 个录像专用种子。两种 PPO 按资格赛成绩各选一个，冻结后在另一批相同的种子上测试。',
+    'The highlight comes from ' + test.camera + ' reserved camera seeds. Qualification selected one policy per PPO variant. Both were frozen before testing on a separate set of shared seeds.'
+  ));
+  const names = [tr('情境 PPO','Context PPO'),tr('固定策略','Safe'),tr('静态 PPO','Static PPO'),tr('原生 AI','Native AI')];
+  const body = el('scores');
+  body.replaceChildren();
+  const pp = value => {
+    const size = Math.abs(value * 100).toFixed(1);
+    return (Number(size) === 0 ? '' : value > 0 ? '+' : '−') + size;
+  };
+  test.scores.forEach((s,i) => {
+    const row = child(body,'tr');
+    const title = child(row,'th','',names[i]);
+    title.scope = 'row';
+    if (i === 0 || i === 2) child(title,'small','mono',s.method);
+    const wins = child(row,'td');
+    const pct = percent(s.wins/test.seeds);
+    const count = child(wins,'div','wins');
+    child(child(count,'span','meter'),'i').style.width = pct;
+    child(count,'span','',s.wins);
+    child(row,'td','',pct);
+    child(row,'td','',i ? pp(s.difference) : '—');
+    child(row,'td','',i ? '[' + pp(s.low) + ', ' + pp(s.high) + ']' : '—');
+  });
+}
+
+// Media time owns the timeline during playback. While paused, keep the exact
+// requested frame even when a mobile decoder completes a seek asynchronously.
+let playing = false, offline = false, buffering = false;
+let animation = 0, timeout = 0, pending = null, origin = 0;
+
+function controls() {
+  const atEnd = index === last;
+  text('play',playing ? tr('Ⅱ 暂停','Ⅱ Pause') : atEnd ? tr('↻ 重播','↻ Replay') : tr('▶ 播放','▶ Play'));
+  text('launch-label',offline ? tr('回放数据','Play data') : atEnd ? tr('再看一遍','Replay lap') : tr('播放本圈','Watch lap'));
+  el('launch').hidden = playing || (index !== 0 && !atEnd);
+  el('status').hidden = !offline && !buffering;
+  text('status',offline ? tr('仅显示数据','Telemetry only') : tr('正在载入实录…','Loading replay…'));
+  el('screen').toggleAttribute('data-offline',offline);
+  el('error').hidden = !offline;
+}
+
+function waitForVideo(wait) {
+  buffering = wait;
+  clearTimeout(timeout);
+  if (wait) timeout = setTimeout(fallback,10000);
+  controls();
+}
+
+function resetClock() {
+  origin = performance.now() - index * 1000 / (fps * Number(rate.value));
+}
+
+function fallback() {
+  if (offline) return;
+  offline = true;
+  pending = null;
+  video.pause();
+  resetClock();
+  waitForVideo(false);
+}
+
+function stop() {
+  playing = false;
+  video.pause();
+  cancelAnimationFrame(animation);
+  waitForVideo(false);
+}
+
+function seekVideo() {
+  if (offline || pending === null || !video.readyState) return;
+  try {
+    // Seek just inside the frame, past any rounded MP4 timestamp boundary.
+    video.currentTime = (pending + 0.15) / fps;
+    if (!video.seeking) {
+      pending = null;
+      waitForVideo(false);
+    }
+  } catch {
+    fallback();
+  }
+}
+
+function jump(i) {
+  stop();
+  paint(i);
+  if (!offline) {
+    pending = index;
+    waitForVideo(true);
+    seekVideo();
+  }
+  const gate = frames[index].gate;
+  const info = gate ? pick(gates[gate-1].name) + ' · ' + pick(gates[gate-1].labels[gates[gate-1].option]) : '';
+  text('announcement', [seconds(index), 'P' + frames[index].rank, info].join(' '));
+  controls();
+}
+
+function tick(now) {
+  if (!playing) return;
+  if (offline) {
+    paint(Math.floor((now-origin)*fps*Number(rate.value)/1000));
+    if (index === last) return stop();
+  } else if (pending === null && !video.seeking) {
+    paint(Math.floor(video.currentTime * fps + 0.0001));
+  }
+  animation = requestAnimationFrame(tick);
+}
+
+function start() {
+  if (playing) return;
+  if (index === last) jump(0);
+  playing = true;
+  if (offline) resetClock();
+  else {
+    waitForVideo(true);
+    video.playbackRate = Number(rate.value);
+    video.play().catch(error => {
+      if (error.name !== 'AbortError' && playing) fallback();
+    });
+  }
+  controls();
+  animation = requestAnimationFrame(tick);
+}
+
+function toggle() {
+  if (playing) stop();
+  else start();
+}
+
+video.addEventListener('error',fallback);
+video.addEventListener('loadedmetadata',seekVideo);
+video.addEventListener('seeked',() => {
+  if (offline || video.seeking) return;
+  if (pending !== null && Math.abs(video.currentTime*fps - pending) > 1) {
+    fallback();
+    return;
+  }
+  pending = null;
+  waitForVideo(false);
+});
+video.addEventListener('waiting',() => {
+  if (playing && !offline) waitForVideo(true);
+});
+video.addEventListener('playing',() => {
+  if (!offline && pending === null) waitForVideo(false);
+});
+video.addEventListener('ended',() => {
+  if (!offline && pending === null) {
+    paint(last);
+    stop();
+  }
+});
+video.addEventListener('pause',() => {
+  if (!offline && video.paused && !video.ended && playing) stop();
+});
+el('retry').onclick = () => {
+  stop();
+  offline = false;
+  pending = index;
+  waitForVideo(true);
+  video.load();
+};
+el('surface').onclick = el('play').onclick = toggle;
+el('prev').onclick = () => jump(index-1);
+el('next').onclick = () => jump(index+1);
+el('replay').onclick = () => {jump(0); start()};
+seek.oninput = () => jump(Number(seek.value));
+rate.onchange = () => {
+  if (offline) resetClock();
+  else video.playbackRate = Number(rate.value);
+};
+document.addEventListener('keydown',event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches('select,textarea,[contenteditable]')) return;
+  const key = event.key.toLowerCase();
+  if (key === ' ' && event.target.matches('button,summary,a')) return;
+  if (key === 'k' || key === ' ') {
+    if (!event.repeat) toggle();
+  } else if (key === 'r') el('replay').click();
+  else if (/^[1-8]$/.test(key)) jump(gates[Number(key)-1].frame);
+  else if (key === 'arrowleft' || key === 'arrowright') {
+    jump(index + (key === 'arrowleft' ? -1 : 1) * (event.shiftKey ? fps : 1));
+  } else return;
+  event.preventDefault();
+});
+
+function language() {
+  document.documentElement.lang = en ? 'en' : 'zh-CN';
+  document.querySelectorAll('[data-t]').forEach(node => node.textContent = pick(node.dataset.t.split('|')));
+  document.querySelectorAll('[data-label]').forEach(node => {
+    const label = pick(node.dataset.label.split('|'));
+    node.setAttribute('aria-label',label);
+    if (node.tagName === 'BUTTON' || node.tagName === 'SELECT') node.title = label;
+  });
+  document.querySelectorAll('[data-local]').forEach(a => {
+    a.setAttribute('href',a.getAttribute('href').split('?')[0] + (en ? '?lang=en' : ''));
+  });
+  document.title = document.querySelector('h1').textContent + ' · STK Racing Lab';
+  text('lang',en ? '中文' : 'EN');
+  el('lang').lang = en ? 'zh-CN' : 'en';
+  el('lang').setAttribute('aria-label',en ? '切换到中文' : 'Switch to English');
+  text('identity', ['LIGHTHOUSE',tr('难度 2','LEVEL 2'),data.method,tr('录像种子 ','CAMERA ')+data.seed].join(' · '));
+  tiles.forEach(({button,name,tactic},i) => {
+    const gate = gates[i];
+    name.textContent = pick(gate.name);
+    tactic.textContent = pick(gate.labels[gate.option]);
+    button.setAttribute('aria-label',[tr('决策点 ','Gate ')+(i+1),name.textContent,seconds(gate.frame),tactic.textContent].join(' · '));
+  });
+  drawPasses();
+  evidence();
+  paint(index,true);
+  controls();
+}
+el('lang').onclick = () => {
+  en = !en;
+  language();
+  if (en) url.searchParams.set('lang','en');
+  else url.searchParams.delete('lang');
+  url.hash = location.hash;
+  try { history.replaceState(null,'',url.href) } catch { /* File URLs may reject history updates. */ }
+};
+
+seek.max = last;
+text('finish-rank','P' + data.rank);
+text('finish',data.finish_s.toFixed(3) + ' s');
+text('duration',clock(frames.length/fps));
+setupMap();
+language();
+if (video.error) fallback();
+</script>
+</body>
+</html>
