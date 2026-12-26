@@ -1,0 +1,20 @@
+{
+  "seeds": [
+    17,
+    37,
+    73
+  ],
+  "difficulty": 1,
+  "decisions": 90000,
+  "epsilon_steps": 64000,
+  "epsilon_end": 0.04,
+  "validate_every": 10000,
+  "capacity": 60000,
+  "batch": 128,
+  "lr": 0.00035,
+  "gamma": 0.985,
+  "warmup": 1500,
+  "sync": 600,
+  "seed": 73,
+  "masked": false
+}
