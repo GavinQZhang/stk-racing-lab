@@ -1,0 +1,49 @@
+{
+  "seeds": [
+    17,
+    37,
+    73
+  ],
+  "epochs": 64,
+  "races_per_epoch": 24,
+  "checkpoints": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    48,
+    64
+  ],
+  "gamma": 0.993,
+  "model": {
+    "actor_lr": 0.00055,
+    "critic_lr": 0.0015,
+    "model_lr": 0.0018,
+    "gae": 0.945,
+    "value_epochs": 4,
+    "minibatch": 192,
+    "windows": 18000,
+    "model_updates": 56,
+    "actor_updates": 18,
+    "fit_horizon": 3,
+    "horizon": 4,
+    "trust": 0.22,
+    "entropy": 0.012,
+    "temperature": 0.85
+  },
+  "cloning": {
+    "epochs": 14,
+    "batch": 128,
+    "lr": 0.001
+  },
+  "switch_after": 8,
+  "screen_per_level": 48,
+  "test_per_level": 100,
+  "goal": {
+    "completion": 0.95,
+    "combined": 0.5,
+    "hard": 0.4
+  }
+}
