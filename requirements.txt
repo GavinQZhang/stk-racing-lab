@@ -1,0 +1,4 @@
+-r requirements-play.txt
+torch==2.7.1
+matplotlib>=3.9
+pytest>=8
