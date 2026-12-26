@@ -38,7 +38,7 @@ def draw_text(canvas, x, y, s, size, color=WHITE, face="bold", anchor="lm"):
     canvas.text((x, y), str(s), font=font(size, face), fill=color, anchor=anchor)
 
 
-def row_data(base, obs, a, actor, audit, frame):
+def row_data(base, obs, a, actor, audit, frame, *, categorical=False):
     kart = base.world.karts[base.kart_ix]
     return dict(
         frame=frame,
@@ -59,7 +59,7 @@ def row_data(base, obs, a, actor, audit, frame):
         rescue=a["rescue"],
         drift=a["drift"],
         **{
-            f"q{i}": round(float(q), 5)
+            f"{'p' if categorical else 'q'}{i}": round(float(q), 5)
             for i, q in enumerate(actor.q if actor.q is not None else [0.0] * 9)
         },
         **{f"s{k.id}": round(audit.s[k.id], 3) for k in base.world.karts},
@@ -67,7 +67,8 @@ def row_data(base, obs, a, actor, audit, frame):
 
 
 class Panel:
-    def __init__(self, method, difficulty, seed):
+    def __init__(self, method, difficulty, seed, *, categorical=False):
+        self.categorical = categorical
         self.method = method
         self.back = Image.new("RGB", (1600, 900), BG)
         d = ImageDraw.Draw(self.back)
@@ -100,7 +101,14 @@ class Panel:
         txt(1308, 222, "SPEED", 15, MUTED, "mono")
         txt(1558, 280, "km/h", 22, MUTED, "reg", "rm")
         txt(1308, 342, "LINE OFFSET   /   PACE", 15, MUTED, "mono")
-        txt(1308, 440, "ACTION VALUES", 15, MUTED, "mono")
+        txt(
+            1308,
+            440,
+            "ACTION PROBABILITIES" if categorical else "ACTION VALUES",
+            15,
+            MUTED,
+            "mono",
+        )
         for i, pace in enumerate(PACES):
             txt(1395 + i * 73, 474, pace.upper(), 12, MUTED, "mono", "mm")
         for j, line in enumerate(LINES):
@@ -143,7 +151,9 @@ class Panel:
             d.rounded_rectangle(
                 (x, y, x + 68, y + 36), 5, fill=MINT if selected else BG
             )
-            value = f"{actor.q[i]:.1f}" if actor.q is not None else "--"
+            value = "--"
+            if actor.q is not None:
+                value = f"{actor.q[i]:.1%}" if self.categorical else f"{actor.q[i]:.1f}"
             txt(x + 34, y + 18, value, 15, BG if selected else WHITE, "mono", "mm")
         steer = row["steer"]
         txt(1575, 654, f"{steer:+.2f}", 17, WHITE, "mono", "rm")
