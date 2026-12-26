@@ -129,3 +129,43 @@ python -m scripts.sprint_analysis --out runs/sprint-eval --dest runs/sprint-eval
 python -m scripts.sprint_agent --source runs/sprint-eval --dest runs/agents
 python -m scripts.play --method specialist --difficulty 2 --sprint-root runs/sprint-eval --seed 9000
 ```
+
+## 9 · Recreate the nine-way model probe
+
+Use the winning world-only policy from the timed study. The full run reads the actor bundle and local final model snapshots, then recreates each intervention from a fresh last-place start. The smaller analysis command reads the exported NumPy dynamics and measured trajectories.
+
+```bash
+python -m scripts.branches --source runs/efficiency --bundle runs/efficiency-eval --out runs/branches
+python -m scripts.branches --out runs/branches --analyze runs/branch-check
+```
+
+Each group has the same starting state and action prefix. Only full, boundary-free sets of nine are used. See the [intervention design](branches.md) for the return, error and uncertainty definitions.
+
+## 10 · Browse offline and record new actors
+
+Run `python -m scripts.preview` and open [the local player](http://127.0.0.1:8139/). This Python standard-library server binds to loopback and supports single byte ranges, so jumping to a late pass works before the entire MP4 is buffered. It serves the static players and their published assets. Stop it with Ctrl+C. You can also open `index.html` directly.
+
+The HD film includes the instrument panel. The compact web stream retains all frames of the 1,280 × 720 viewport and the page shows the recorded controls alongside it. The 30 fps replay has nine video frames per tactical decision. Use the step buttons to inspect decisions and try the [late pass](https://gavinqzhang.github.io/stk-racing-lab/?t=35.44) with a race-clock timestamp. A seed alone is insufficient to re-create a rendered trajectory on different hardware.
+
+```bash
+python -m scripts.film --kind hard --dest runs/hard-camera
+python -m scripts.film --kind world --dest runs/world-camera
+python -m scripts.replay --all
+python -m scripts.explorer
+```
+
+Scouting is separate from model selection. The hard film uses the preselected level-2 specialist. The world film uses the final world-only actor selected on the timed study's screening set. The scout ranks reserved recording seeds by wins, sustained passes, no rescues, later overtakes and close racing in a 30 Hz headless simulation. Re-render candidates with `scripts.play --fps 30 --difficulty 2 --method specialist` or `--method world`, specifying `--seed` and `--record`. Supply the resulting MP4 to the corresponding `scripts.film` command with `--recording` to create the HD and web versions and copy the matching sidecars. The rendered metrics come from the actual capture.
+
+## 11 · Switch difficulty after learning a medium policy
+
+The [transfer study](transfer.md) starts from the first saved PPO actor of each staged run. Train using those individual files under `runs/sprint`, or use the identically hashed tensors in the published Sprint bundle. The transfer experiment needs its source weights before it can start.
+
+```bash
+python -m scripts.train_transfer --smoke --source results/sprint --workers 1 --out runs/transfer-smoke
+python -m scripts.train_transfer --source results/sprint --workers 6 --out runs/transfer
+python -m scripts.transfer_eval --source runs/transfer --out runs/transfer-eval --workers 6
+python -m scripts.sprint_agent --transfer --source runs/transfer-eval --dest runs/agents
+python -m scripts.play --method adapt --sprint-root runs/transfer-eval --difficulty 2 --seed 9000
+```
+
+The five arms each train three times for 768 extra races. `--method transfer/tune-17-008` selects the eighth batch of level-2 PPO adaptation. The source actor is `transfer/source-17-000`. Use `scripts.explorer` to rebuild the static paired-race browser after installing the study outputs under `results/`.

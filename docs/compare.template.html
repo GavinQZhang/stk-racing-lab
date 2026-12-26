@@ -51,11 +51,19 @@ footer{padding-top:18px;flex-wrap:wrap;border-top:1px solid var(--line)}
 @media(max-width:970px){.hero{align-items:flex-start;flex-direction:column}.main-grid{gap:24px}.hero .row{width:100%}.hero label:first-child{flex:1}#panel{width:100%}}
 @media(max-width:800px){.main-grid{grid-template-columns:1fr}.controls label{padding:10px 12px;gap:0}.controls select{font-size:16px;padding-right:4px}.controls{gap:8px}#matrix button{height:45px}.toolbar{gap:10px}header{flex-wrap:wrap}nav{gap:14px}.hero{padding:20px 0 15px}.run{padding:13px}.run .split{align-items:flex-start}.run h3{font-size:15px}.final{font-size:22px}.final em{font-size:12px}#strip{grid-template-columns:repeat(auto-fit,minmax(14px,1fr))}.cmd{font-size:11px}}
 @media(max-width:540px){header{padding:16px 0 12px}.brand{font-size:19px}nav{width:100%;justify-content:space-between;font-size:13px}.controls{grid-template-columns:1fr;position:relative;gap:6px}.controls select{width:calc(100% - 47px)}#swap{position:absolute;right:14px;z-index:1;transform:rotate(90deg);width:34px;height:34px;background:#091727}.hero label:first-child{min-width:175px}#panel{max-width:66vw}.hero label select{font-size:13px;padding-inline:7px}.score b{font-size:31px}h2{font-size:17px}.run .split{gap:6px}.final em{display:block;text-align:right;margin-left:0}.legend{font-size:12px}.tag{font-size:11px}}
+#pairs{margin-top:14px;padding:11px 13px;background:var(--panel);font-variant-numeric:tabular-nums}
+#pairs .row{justify-content:space-between;gap:8px;flex-wrap:wrap}
+#pairs b{font-size:16px;font-weight:700}#pairs small{letter-spacing:0}
+#pairs .micro{margin:4px 0 0}
+.controls label{grid-template-columns:minmax(0,1fr)}
+.hero .row{flex-shrink:0}
+.hero>div:first-child{max-width:630px}
+@media(max-width:540px){nav{gap:6px;font-size:12px;flex-wrap:wrap}.hero label:first-child{min-width:149px}.hero label{min-width:0}#panel{max-width:100%;text-overflow:ellipsis}.controls select{font-size:clamp(13px,4vw,16px)}}
 </style>
 </head>
 <body><main>
 <header><a class="brand" href="__BASE__index.html">STK RACING LAB</a>
-<nav><a id="back" href="__BASE__index.html" data-t="看完整回放 ↗|Watch the race ↗">看完整回放 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-t="源码与方法|Methods">源码与方法</a><button id="lang">EN</button></nav></header>
+<nav><a id="back" href="__BASE__index.html" data-t="看完整回放 ↗|Watch the race ↗">看完整回放 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-t="源码与方法|Methods">源码与方法</a>__TIMED__<button id="lang">EN</button></nav></header>
 <div class="split hero"><div><div class="tag">LIGHTHOUSE &nbsp; / &nbsp; PAIRED RACES</div>
 <h1 data-t="同一起点，两种策略|Two drivers, matched starts">同一起点，两种策略</h1>
 <p id="hint"></p></div>
@@ -76,6 +84,8 @@ footer{padding-top:18px;flex-wrap:wrap;border-top:1px solid var(--line)}
 <div class="toolbar"><h2 data-t="完赛名次分布|Finish position matrix">完赛名次分布</h2><span class="muted"><span class="a" data-t="行 A|A rows">行 A</span>　/　<span class="b" data-t="列 B|B columns">列 B</span></span></div>
 <div id="matrix"></div>
 <p class="micro" data-t="数字是对应名次组合的场数。点选任意有数值的格子，可查看下方对应比赛。对角线表示同名次。|Each cell counts matched outcomes. Select a non-empty cell to inspect those seeds below. Ties fall on the diagonal.">数字是对应名次组合的场数。点选任意有数值的格子，可查看下方对应比赛。对角线表示同名次。</p>
+<div id="pairs"><div class="row"><b id="delta"></b><small id="pvalue"></small></div><p class="micro" id="discordant"></p>
+<p class="micro" data-t="仅比较胜负不同的配对。双侧精确检验，未校正多次比较。|Exact two-sided test on discordant wins. Exploratory, with no multiple-testing correction."></p></div>
 </section></div>
 <section id="detail">
 <div class="toolbar"><h2 data-t="逐场查看|Inspect one pair">逐场查看</h2><button id="all" data-t="显示全部|Show all">显示全部</button>
@@ -91,7 +101,7 @@ footer{padding-top:18px;flex-wrap:wrap;border-top:1px solid var(--line)}
 const docs=__DATA__;
 const el=id=>document.getElementById(id), q=new URLSearchParams(location.search);
 let en=q.get('lang')==='en', current=q.get('p'), level=q.get('d'), left=q.get('a'), right=q.get('b'), seed=Number(q.get('s'));
-let filter=null, group, set, allow=[];
+let filter=q.get('f'), group, set, allow=[];
 const pick=([zh,eng])=>en?eng:zh;
 const key=(a,b)=>a+'-'+b;
 const place=n=>n===5?'DNF':'P'+n;
@@ -104,6 +114,16 @@ function driver(name){
   'sprint-rule':['进阶固定规则','Sprint rule'],'all-vote':['全部模型投票','All-model vote']};
  if(labels[name])return pick(labels[name]);
  const [kind,mode,seed]=name.split('-');
+ if(current==='transfer'){
+   const title={source:pick(['原策略','Source']),stay:pick(['留在 L1','Stay L1']),fresh:pick(['重训 L2','Fresh L2']),tune:'PPO · L2',assist:'CV-PPO · L2',soft:'SAC · L2'}[kind];
+   return title+' · '+mode+' / '+Number(seed)+(group.winners['2']===name?pick([' · 入选',' · selected']):'')
+ }
+ if(current==='efficiency'){
+   const title={world:pick(['世界模型','World model']),clone:'BC + PPO',warm:pick(['模型 + PPO','Model + PPO']),ppo:'PPO'}[kind];
+   const chosen=group.winners[kind]===name;
+   const note=chosen?pick(['入选','selected']):group.confirmed.includes(name)?pick(['达标','gate']):'';
+   return title+' · '+mode+' / '+Number(seed)+(note?' · '+note:'')
+ }
  if(kind==='ppo'||kind==='sac'){
    const badge=group.winners?.overall===name?pick(['通用 · ','Overall · ']):group.winners?.[level]===name?pick(['专用 · ','Specialist · ']):'';
    return badge+kind.toUpperCase()+' · '+(mode==='staged'?pick(['课程','staged']):pick(['混合','mixed']))+' · '+(seed==='vote'?pick(['投票','vote']):seed);
@@ -116,11 +136,29 @@ function select(id,keys,selected,text){
  for(const k of keys)s.add(new Option(text(k),k,false,k===selected));
  s.value=selected;
 }
+function winDifference(a,b){
+ let wonA=0,wonB=0;
+ for(let i=0;i<a.length;i++){
+   const x=a[i][0]===1,y=b[i][0]===1;
+   wonA+=Number(x&&!y);wonB+=Number(y&&!x);
+ }
+ const n=wonA+wonB, k=Math.min(wonA,wonB);
+ let p=0,term=0.5**n;
+ for(let i=0;i<=k;i++){
+   p+=term;term*=((n-i)/(i+1));
+ }
+ p=Math.min(1,2*p);
+ const change=(wonA-wonB)/a.length*100;
+ el('delta').textContent=pick(['胜率差 A − B　','Win rate A − B   '])+(change>0?'+':'')+change.toFixed(1)+pick([' 个百分点',' pp']);
+ el('delta').className=change>0?'a':change<0?'b':'';
+ el('pvalue').textContent=p<.001?'p < 0.001':'p = '+p.toFixed(3);
+ el('discordant').textContent=pick(['只有 A 夺冠 '+wonA+' 场，只有 B 夺冠 '+wonB+' 场。','A alone won '+wonA+' times. B alone won '+wonB+' times.']);
+}
 function refresh(reset=false){
  if(!Object.hasOwn(docs,current))current='primary';
  group=docs[current];
  const levels=Object.keys(group.levels);
- if(!levels.includes(level))level=current==='sprint'?'2':'1';
+ if(!levels.includes(level))level=['sprint','efficiency','transfer'].includes(current)?'2':'1';
  set=group.levels[level];
  const drivers=Object.keys(set.data);
  if(reset||!drivers.includes(left)||!drivers.includes(right)||left===right)[left,right]=group.pair;
@@ -129,10 +167,13 @@ function refresh(reset=false){
  select('A',drivers,left,driver);select('B',drivers,right,driver);
  el('hint').textContent=pick(group.hint);
  el('csv').href='__BASE__'+group.file;
- el('back').href='__BASE__index.html'+(en?'?lang=en':'');
+ const film={sprint:'hard.html',efficiency:'world.html'}[current]||'index.html';
+ el('back').href='__BASE__'+film+(en?'?lang=en':'');
+ if(el('time'))el('time').href='__BASE__lab.html?view=time'+(en?'&lang=en':'');
  el('n').textContent='N = '+set.seeds.length;
  el('lang').textContent=en?'中文':'EN';
  const a=set.data[left], b=set.data[right], count=a.length;
+ winDifference(a,b);
  const pairs=a.map((x,i)=>key(x[0],b[i][0]));
  const ranks=[1,2,3,4];
  if(a.some(x=>x[0]===5)||b.some(x=>x[0]===5))ranks.push(5);
@@ -143,6 +184,7 @@ function refresh(reset=false){
  const stat=el('stats');stat.replaceChildren();
  const mean=(rs,map,unit='')=>rs.length?(rs.reduce((sum,r)=>sum+map(r),0)/rs.length).toFixed(2)+unit:'—';
  const metrics=[
+  [['完赛','Finished'],rs=>rs.filter(r=>r[1]!=null).length+' / '+rs.length],
   [['夺冠','Wins'],rs=>rs.filter(r=>r[0]===1).length+' / '+rs.length],
   [['平均名次 ↓','Mean rank ↓'],rs=>mean(rs,r=>r[0])],
   [['每场超车','Passes / lap'],rs=>mean(rs,r=>r[3].length)],
@@ -207,12 +249,14 @@ function detail(num){
      const b=add(line,'b','');b.style.left=Math.min(100,100*t/dur)+'%';b.title=text;
    }
    add(list,'span',pick(['离道 ','Off road '])+off.toFixed(2)+'%','muted');
-   let method=name;
+   let method=current==='efficiency'&&name!=='sprint-rule'?'timed/'+name:name;
+   if(current==='transfer'&&!['ai','deployed','sprint-rule'].includes(name))method='transfer/'+name;
    if(name.startsWith('line-'))method=(name==='line-rule'?'rule':'deployed')+' --profile results/line/profile.json';
    add(row,'div','python -m scripts.play --difficulty '+level+' --seed '+seed+' --method '+method,'cmd');
  }
  const params=new URLSearchParams({p:current,d:level,a:left,b:right,s:seed});
  if(en)params.set('lang','en');
+ if(filter)params.set('f',filter);
  if(location.protocol!=='file:')history.replaceState(null,'','?'+params);
 }
 el('panel').onchange=e=>{current=e.target.value;level=null;filter=null;refresh(true)};

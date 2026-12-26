@@ -27,3 +27,4 @@ For the applicable game artwork, see [CC BY-SA 4.0](https://creativecommons.org/
 - Tuomas Haarnoja and colleagues, [Soft Actor-Critic](https://arxiv.org/abs/1801.01290), and Petros Christodoulou, [Soft Actor-Critic for Discrete Action Settings](https://arxiv.org/abs/1910.07207).
 - Qiayuan Liao and colleagues, [SuperMimic](https://arxiv.org/abs/2610.28480). The racing adaptation uses learned transition gradients and validates the policies in the game.
 - Eric Jang, Shixiang Gu and Ben Poole, [Categorical Reparameterization with Gumbel-Softmax](https://arxiv.org/abs/1611.01144).
+- Shixiang Gu and colleagues, [Q-Prop](https://arxiv.org/abs/1611.02247), for the idea of an analytic control term in a sampled policy gradient. The harder-opponent study uses a model-derived discrete control table with separate PPO clips.
