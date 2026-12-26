@@ -1,4 +1,4 @@
-"""Portable greedy PPO/SAC policy for the standard STK runner."""
+"""Portable greedy categorical policy for the standard STK runner."""
 
 import json
 from pathlib import Path
