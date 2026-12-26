@@ -155,7 +155,7 @@ def checked(path, entries, seeds, partial=False):
     return records
 
 
-def collect(root, dst, entries, seeds, workers):
+def collect(root, dst, entries, seeds, workers, *, runner=None):
     prior = checked(dst, entries, seeds, partial=True)
     known = set(map(key, prior))
     jobs = [
@@ -169,7 +169,7 @@ def collect(root, dst, entries, seeds, workers):
         return
     writer = None
     with dst.open("a", newline="") as f:
-        for i, row in enumerate(isolated(run_one, jobs, workers), 1):
+        for i, row in enumerate(isolated(runner or run_one, jobs, workers), 1):
             if writer is None:
                 writer = csv.DictWriter(f, fieldnames=list(row), lineterminator="\n")
                 if not prior:

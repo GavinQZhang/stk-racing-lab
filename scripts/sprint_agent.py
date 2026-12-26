@@ -11,6 +11,17 @@ import numpy as np
 from scripts.freeze import sha256
 from src.sprint import SprintActor, load_members
 
+PACKAGES = {
+    "sprint": [("sprint", "overall"), ("level-1", "1"), ("level-2", "2")],
+    "efficiency": [
+        ("ppo-short", "ppo"),
+        ("world", "world"),
+        ("warm", "warm"),
+        ("clone", "clone"),
+    ],
+    "transfer": [("adapt", "2")],
+}
+
 
 def selected(where, kind="overall"):
     meta = json.loads((where / "frozen.json").read_text())
@@ -33,6 +44,12 @@ def policy(where, kind):
         "world": "WORLD MODEL",
         "warm": "MODEL + PPO",
         "clone": "BC + PPO",
+        "source": "PPO / L1",
+        "fresh": "PPO / L2",
+        "stay": "PPO / L1+",
+        "tune": "PPO / ADAPT",
+        "assist": "MODEL CV / PPO",
+        "soft": "ADAPT / SAC",
     }[name.split("-")[0]]
     if len(members) > 1:
         title += "  /  VOTE"
@@ -70,22 +87,18 @@ def package(where, kind, dest):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--source", type=Path, default=Path("results/sprint"))
+    p.add_argument("--source", type=Path)
     p.add_argument("--dest", type=Path, default=Path("agents"))
-    p.add_argument(
-        "--timed", action="store_true", help="Package the four timed runs instead"
+    family = p.add_mutually_exclusive_group()
+    family.add_argument(
+        "--timed", action="store_true", help="Package the four timed runs"
+    )
+    family.add_argument(
+        "--transfer", action="store_true", help="Package the adaptation winner"
     )
     a = p.parse_args()
-    if a.timed:
-        where = (
-            a.source
-            if a.source != Path("results/sprint")
-            else Path("results/efficiency")
+    folder = "efficiency" if a.timed else "transfer" if a.transfer else "sprint"
+    for tag, identifier in PACKAGES[folder]:
+        package(
+            a.source or Path("results") / folder, identifier, a.dest / (tag + ".zip")
         )
-        for arm in ("ppo", "world", "warm", "clone"):
-            package(
-                where, arm, a.dest / ((arm if arm != "ppo" else "ppo-short") + ".zip")
-            )
-        raise SystemExit(0)
-    for tag, identifier in [("sprint", "overall"), ("level-1", "1"), ("level-2", "2")]:
-        package(a.source, identifier, a.dest / (tag + ".zip"))

@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from scripts.evaluate import policy
-from scripts.train_sprint import append, collect, schedule, truncate_log
+from scripts.train_sprint import append, collect, load_snapshot, resume_logs, schedule
 from src.driver import HOLD
 from src.race import make_race
 from src.rollout import evaluate
@@ -145,9 +145,11 @@ def number(x):
 
 
 class Trial:
-    def __init__(self, arm, seed, cfg, base, args):
-        import torch
+    factory = staticmethod(build)
+    phase = staticmethod(phase)
+    diagnostics = AUX
 
+    def __init__(self, arm, seed, cfg, base, args):
         self.arm, self.seed = arm, seed
         self.cfg, self.base, self.root = cfg, base, args.root
         self.name = f"{arm}-{seed}"
@@ -167,31 +169,35 @@ class Trial:
         spec = self.folder / "settings.json"
         if spec.exists() and json.loads(spec.read_text()) != settings:
             raise ValueError("Different timing conditions or configuration")
-        spec.write_text(json.dumps(settings, indent=2) + "\n")
         self.train_log = self.folder / "train.csv"
         self.optim_log = self.folder / "updates.csv"
         self.state = self.folder / "optimizer.pt"
         self.epoch, self.seconds, self.decisions, self.steps = 0, 0.0, 0, 0
-        snap = None
-        if args.resume and self.state.exists():
-            snap = torch.load(self.state, map_location="cpu", weights_only=True)
-            for attr in ("epoch", "seconds", "decisions", "steps"):
+        counters = ("seconds", "decisions", "steps")
+        snap = (
+            load_snapshot(self.state, cfg["epochs"], *counters) if args.resume else None
+        )
+        if snap is not None:
+            for attr in ("epoch", *counters):
                 setattr(self, attr, snap[attr])
-        self.learner = build(arm, seed, cfg, base, self.epoch)
-        if snap:
+        self.learner = self.factory(arm, seed, cfg, base, self.epoch)
+        if snap is not None:
             self.learner.restore(snap["learner"])
-        if not self.epoch:
-            np.savez(self.folder / "epoch-000.npz", *self.learner.arrays())
-        if args.resume:
-            for path in (self.train_log, self.optim_log):
-                truncate_log(path, self.epoch)
+            resume_logs(
+                self.train_log, self.optim_log, self.epoch, cfg["races_per_epoch"]
+            )
+        if not spec.exists():
+            spec.write_text(json.dumps(settings, indent=2) + "\n")
+        initial = self.folder / "epoch-000.npz"
+        if not self.epoch and not initial.exists():
+            np.savez(initial, *self.learner.arrays())
 
     def run(self, epoch, deck, pool, slot):
         import torch
 
         assert epoch == self.epoch + 1
         cfg = self.cfg
-        kind = phase(self.arm, epoch, cfg)
+        kind = self.phase(self.arm, epoch, cfg)
         start = time.perf_counter()
         demos = kind == "bc"
         params = self.learner.arrays()
@@ -241,7 +247,7 @@ class Trial:
             policy_loss=number(metrics[0]),
             value_loss=number(metrics[1]),
             entropy=number(metrics[2]),
-            **{k: number(aux.get(k)) for k in AUX},
+            **{k: number(aux.get(k)) for k in self.diagnostics},
         )
         append(self.train_log, rows)
         append(self.optim_log, [record])

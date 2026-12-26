@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 import multiprocessing as mp
+import shutil
+import tempfile
 import time
 from pathlib import Path
 
@@ -136,7 +139,36 @@ def append(path, rows):
         w.writerows(rows)
 
 
+def load_snapshot(path, epochs, *required):
+    """Only a run with no recorded progress may start without an optimizer."""
+    import torch
+
+    if not path.exists():
+        for item in path.parent.iterdir():
+            if item.suffix in (".csv", ".npz") and item.name != "epoch-000.npz":
+                raise ValueError(
+                    f"Cannot resume: {path} is missing but {item.name} exists. "
+                    "Restore the matching snapshot or choose a new output directory."
+                )
+        return None
+    try:
+        snap = torch.load(path, map_location="cpu", weights_only=True)
+    except Exception as exc:
+        raise ValueError(f"Cannot read optimizer snapshot {path}") from exc
+    epoch = snap.get("epoch") if isinstance(snap, dict) else None
+    if (
+        type(epoch) is not int
+        or not 1 <= epoch <= epochs
+        or not set(required).issubset(snap)
+        or not isinstance(snap.get("learner"), dict)
+        or not snap["learner"]
+    ):
+        raise ValueError(f"Invalid optimizer snapshot {path} (epoch {epoch})")
+    return snap
+
+
 def truncate_log(path, epoch):
+    """Discard later rows from a standalone log."""
     if not path.is_file():
         return
     with path.open() as f:
@@ -152,6 +184,60 @@ def truncate_log(path, epoch):
         tmp.replace(path)
 
 
+def _saved_prefix(path, epoch, count):
+    """Return the exact saved CSV prefix if a later append needs discarding."""
+    error = f"Cannot resume: {path} must be complete through epoch {epoch}"
+    if not path.is_file():
+        raise ValueError(error)
+    text = path.read_bytes().decode()
+    stream = io.StringIO(text, newline="")
+    reader = csv.DictReader(stream)
+    fields = reader.fieldnames or []
+    if "epoch" not in fields or len(fields) != len(set(fields)):
+        raise ValueError(f"{error} (invalid header)")
+    seen = set()
+    for i in range(epoch * count):
+        row = next(reader, {})
+        if (
+            row.get("epoch") != str(1 + i // count)
+            or None in row
+            or None in row.values()
+            or ("seed" in row and (not row["seed"] or row["seed"] in seen))
+            or ("updates" in row and not row["updates"])
+        ):
+            raise ValueError(f"{error} (invalid record {i + 1})")
+        if "seed" in row:
+            seen.add(row["seed"])
+    end = stream.tell()
+    if not text[:end].endswith("\n"):
+        raise ValueError(f"{error} (unfinished record)")
+    # An interrupted append may leave a partial row after the saved records.
+    for row in reader:
+        value = row.get("epoch") or ""
+        if None not in row.values() and value.isdigit() and int(value) <= epoch:
+            raise ValueError(f"{error} (extra record for epoch {value})")
+    return text[:end].encode() if end < len(text) else None
+
+
+def resume_logs(train_log, optim_log, epoch, races_per_epoch):
+    """Validate both saved prefixes before backing up and removing any tail."""
+    prefixes = {
+        train_log: _saved_prefix(train_log, epoch, races_per_epoch),
+        optim_log: _saved_prefix(optim_log, epoch, 1),
+    }
+    if not any(prefixes.values()):
+        return
+    backup = Path(tempfile.mkdtemp(prefix=f"resume-{epoch:03d}-", dir=train_log.parent))
+    for path in prefixes:
+        shutil.copy2(path, backup / path.name)
+    for path, prefix in prefixes.items():
+        if prefix is not None:
+            tmp = backup / f"{path.name}.tmp"
+            tmp.write_bytes(prefix)
+            tmp.replace(path)
+    print(f"Resuming from epoch {epoch}. Original logs saved in {backup}", flush=True)
+
+
 def train(cfg, algorithm, order, seed, folder, pool, resume=False):
     import torch
 
@@ -162,27 +248,25 @@ def train(cfg, algorithm, order, seed, folder, pool, resume=False):
     settings = {"algorithm": algorithm, "order": order, "seed": seed, "config": cfg}
     folder.mkdir(parents=True, exist_ok=resume)
     spec = folder / "settings.json"
-    if spec.exists():
-        if json.loads(spec.read_text()) != settings:
-            raise ValueError("Cannot combine different training configurations")
-    else:
-        spec.write_text(json.dumps(settings, indent=2) + "\n")
+    if spec.exists() and json.loads(spec.read_text()) != settings:
+        raise ValueError("Cannot combine different training configurations")
     learner = {"ppo": PPO, "sac": SAC}[algorithm](cfg[algorithm], cfg["gamma"])
     decks = schedule(cfg, seed, order)
     state = folder / "optimizer.pt"
     train_log, optim_log = folder / "train.csv", folder / "optimizer.csv"
     start = 0
-    if resume and state.is_file():
-        snap = torch.load(state, map_location="cpu", weights_only=True)
+    snap = load_snapshot(state, cfg["epochs"], "rng") if resume else None
+    if snap is not None:
         learner.restore(snap["learner"])
         torch.set_rng_state(snap["rng"])
         start = snap["epoch"]
         del snap
-    if resume:
-        for path in (train_log, optim_log):
-            truncate_log(path, start)
-    if not start:
-        np.savez(folder / "epoch-000.npz", *learner.arrays())
+        resume_logs(train_log, optim_log, start, cfg["races_per_epoch"])
+    if not spec.exists():
+        spec.write_text(json.dumps(settings, indent=2) + "\n")
+    initial = folder / "epoch-000.npz"
+    if not start and not initial.exists():
+        np.savez(initial, *learner.arrays())
     label = f"{algorithm}-{order}-{seed}"
     begin = time.monotonic()
     for epoch in range(start + 1, cfg["epochs"] + 1):
