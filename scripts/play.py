@@ -32,7 +32,16 @@ def initial_policy(root):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=Path("."))
-    p.add_argument("--method", default="deployed")
+    p.add_argument(
+        "--method",
+        default="deployed",
+        help="deployed, initial, ai, rule, random, pursuit, sprint, specialist, sprint-rule, ppo-short, clone, world, warm or a frozen model name",
+    )
+    p.add_argument(
+        "--sprint-root",
+        type=Path,
+        help="Folder with a qualified actor bundle and frozen.json",
+    )
     p.add_argument("--seed", type=int, default=12041)
     p.add_argument("--difficulty", type=int, choices=(0, 1, 2), default=1)
     p.add_argument("--fps", type=int, choices=(10, 20, 30), default=10)
@@ -46,11 +55,55 @@ def main():
         "--profile", type=Path, help="Optional Lighthouse line-study profile"
     )
     args = p.parse_args()
-    actor = (
-        initial_policy(args.root)
-        if args.method == "initial"
-        else policy(args.root, args.method)(args.seed)
-    )
+    categorical = False
+    name = args.method
+    if name == "sprint-rule":
+        from src.sprint import SprintActor
+
+        actor = SprintActor()
+        title = "RULE  /  SPRINT"
+    elif name in ("world", "clone", "warm", "ppo-short") or name.startswith(
+        ("world-", "warm-", "clone-", "timed/")
+    ):
+        from scripts.sprint_agent import policy as sprint_policy
+
+        category = "ppo" if name == "ppo-short" else name.removeprefix("timed/")
+        folder = args.sprint_root or args.root / "results/efficiency"
+        if not (folder / "frozen.json").is_file():
+            p.error(
+                f"No timed actor bundle at {folder}. Use --sprint-root for a different run."
+            )
+        name, title, actor = sprint_policy(folder, category)
+        categorical = True
+    elif name in ("sprint", "specialist", "all-vote") or name.startswith(
+        ("ppo-", "sac-")
+    ):
+        from scripts.sprint_agent import policy as sprint_policy
+
+        category = {"sprint": "overall", "specialist": str(args.difficulty)}.get(
+            name, name
+        )
+        if name == "specialist" and args.difficulty == 0:
+            p.error("A specialist is available only for levels 1 and 2")
+        folder = args.sprint_root or args.root / "results/sprint"
+        if not (folder / "frozen.json").is_file():
+            p.error(
+                f"No qualified Sprint release found at {folder}. Pass --sprint-root to select a different run."
+            )
+        name, title, actor = sprint_policy(folder, category)
+        categorical = True
+    else:
+        title = {
+            "rule": "RULE  /  APEX",
+            "pursuit": "PURE PURSUIT",
+            "random": "RANDOM",
+            "initial": "UNTRAINED  /  DDQN",
+        }.get(args.method, "DOUBLE DQN")
+        actor = (
+            initial_policy(args.root)
+            if name == "initial"
+            else policy(args.root, name)(args.seed)
+        )
     if actor is None and (args.record or args.live or args.trace):
         p.error("Use --window or the headless benchmark for the native AI reference")
     if args.profile:
@@ -59,18 +112,10 @@ def main():
         from src.line import attach
 
         attach(actor, args.profile)
-    panel = Panel(
-        ("DDQN  /  LINE" if args.method == "deployed" else "RULE  /  LINE")
-        if args.profile
-        else {
-            "rule": "RULE  /  APEX",
-            "pursuit": "PURE PURSUIT",
-            "random": "RANDOM",
-            "initial": "UNTRAINED  /  DDQN",
-        }.get(args.method, "DOUBLE DQN"),
-        args.difficulty,
-        args.seed,
-    )
+        title = "DDQN  /  LINE" if args.method == "deployed" else "RULE  /  LINE"
+    panel = None
+    if (args.live or args.record) and not args.raw:
+        panel = Panel(title, args.difficulty, args.seed, categorical=categorical)
     if args.live:
         import tkinter as tk
 
@@ -80,6 +125,20 @@ def main():
         win.title("STK Racing Lab  |  Lighthouse")
         area = tk.Label(win, borderwidth=0)
         area.pack()
+        width, height = (1280, 720) if args.raw else (1600, 900)
+        scale = min(
+            1.0,
+            0.94 * win.winfo_screenwidth() / width,
+            0.87 * win.winfo_screenheight() / height,
+        )
+        live_size = (round(scale * width), round(scale * height))
+
+        def stop(*_):
+            win.destroy()
+            raise SystemExit(0)
+
+        win.protocol("WM_DELETE_WINDOW", stop)
+        win.bind("<Escape>", stop)
     proc = None
     out = args.record
     if out:
@@ -124,8 +183,10 @@ def main():
 
     def capture(base, obs, action, actor, audit, step):
         nonlocal start
-        if actor is not None:
-            row = row_data(base, obs, action, actor, audit, step - 1)
+        if actor is not None and (args.trace or args.record or args.live):
+            row = row_data(
+                base, obs, action, actor, audit, step - 1, categorical=categorical
+            )
             trace.append(row)
         if args.live or out:
             frame = rgb(base)
@@ -138,6 +199,8 @@ def main():
             if proc:
                 proc.stdin.write(image.tobytes())
             if args.live:
+                if image.size != live_size:
+                    image = image.resize(live_size)
                 picture = ImageTk.PhotoImage(image)
                 area.configure(image=picture)
                 area.image = picture
@@ -162,7 +225,6 @@ def main():
         # These sums are defined per benchmark tick, not per rendered substep.
         metrics.pop("reward")
         metrics.pop("env_return")
-    name = args.method
     if name == "deployed":
         name = json.loads((args.root / "checkpoints/manifest.json").read_text())[
             "deployed"
@@ -174,6 +236,8 @@ def main():
         **metrics,
         events=events,
     )
+    if categorical:
+        result["action_scores"] = "probabilities"
     if args.profile:
         result["line_profile"] = json.loads(args.profile.read_text())["chosen"]
     print(json.dumps(result, indent=2))

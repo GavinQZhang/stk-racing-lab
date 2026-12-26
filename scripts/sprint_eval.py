@@ -37,7 +37,7 @@ def save_once(path, data):
         path.write_text(json.dumps(data, indent=2) + "\n")
 
 
-def split_ids(root):
+def prior_engine_seeds(root):
     original = load(root / "checkpoints/manifest.json")
     used = set(map(race_seed, [*training_seeds(), *camera_seeds(original), 20011]))
     for stage in ("validation", "deployment_panel", "test", "extra_medium"):
@@ -45,6 +45,11 @@ def split_ids(root):
     line = splits(root, DEFAULTS)
     for stage in ("training", "validation", "test"):
         used.update(map(race_seed, line[stage]))
+    return used
+
+
+def split_ids(root):
+    used = prior_engine_seeds(root)
     ids = []
     for s in range(31000, 50000):
         inner = race_seed(s)
