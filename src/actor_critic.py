@@ -95,7 +95,7 @@ class PPO(Base):
         self.critic = network(1)
         self.value_opt = torch.optim.Adam(self.critic.parameters(), lr=cfg["critic_lr"])
 
-    def learn(self, batch, progress):
+    def learn(self, batch, progress, *, predictor=None):
         cfg = self.cfg
         states, actions, rewards, nxt, term, boundary, old_logp = batch
         n = len(states)
@@ -107,7 +107,9 @@ class PPO(Base):
             nv = self.critic(torch.from_numpy(nxt)).flatten().numpy()
         adv = gae(rewards, v, nv, term, boundary, self.gamma, cfg["gae"])
         ret = torch.from_numpy(adv + v)
-        adv = torch.from_numpy((adv - adv.mean()) / (adv.std() + 1e-8))
+        scale = adv.std() + 1e-8
+        correction = predictor(x, scale) if predictor is not None else None
+        adv = torch.from_numpy((adv - adv.mean()) / scale)
         for group in self.policy_opt.param_groups:
             group["lr"] = cfg["actor_lr"] * (1 - 0.8 * progress)
         coef = (1 - progress) * cfg["entropy_start"] + progress * cfg["entropy_end"]
@@ -123,7 +125,12 @@ class PPO(Base):
                     stop = True
                     break
                 value_loss = F.mse_loss(self.critic(x[ix]).flatten(), ret[ix])
-                objective = clipped_objective(log_ratio, adv[ix], cfg["clip"])
+                if correction is None:
+                    objective = clipped_objective(log_ratio, adv[ix], cfg["clip"])
+                else:
+                    objective = correction(
+                        ix, lp, log_ratio, a[ix], adv[ix], cfg["clip"]
+                    )
                 policy_loss = -objective.mean() - coef * entropy
                 step(self.actor, self.policy_opt, policy_loss)
                 step(self.critic, self.value_opt, value_loss)
