@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08131f">
+<title>STK Racing Lab · 1.2 秒，九种选择</title>
+<meta name="description" content="Pick a line and pace in SuperTuxKart. Compare two synchronized game recordings from the same decision and inspect the world model's predictions.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2308131f'/%3E%3Cpath stroke='%2349f6c1' stroke-width='4' d='M4 25l6-18m-1 18l6-18m1 18l6-18'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;--bg:#08131f;--panel:#0f2132;--line:#294156;--track:#39576e;
+  --ink:#f2f8ff;--muted:#aac2d5;--a:#49f6c1;--b:#ffbe59;
+  --mono:ui-monospace,"DejaVu Sans Mono",Consolas,monospace
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.52 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1432px;margin:auto;padding:0 clamp(18px,3.4vw,54px) 36px}
+header,nav,footer,.flex,.between,.switch,.transport,.chapter,.bar,.controls,.source{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.between,.bar,.chapter{justify-content:space-between}
+header,footer{padding:16px 0;border-bottom:1px solid var(--line)}
+nav,footer{font-size:13px;gap:19px}
+footer{border-top:1px solid var(--line);border-bottom:0;margin-top:24px;color:var(--muted)}
+.brand{display:flex;align-items:center;gap:20px;white-space:nowrap;font:italic 900 21px Arial,sans-serif;letter-spacing:-.65px;color:var(--ink)}
+.brand:before{content:"";width:6px;height:21px;background:var(--a);transform:skew(-19deg);box-shadow:8px 0 var(--a),16px 0 white;margin:0 3px 0 4px}
+a{color:var(--a);text-decoration:none}a:hover{text-decoration:underline}nav a{color:var(--muted)}nav a:last-of-type{color:var(--a)}
+button,input,select{font:inherit;color:inherit;min-width:0;accent-color:var(--a)}
+button,select{border:1px solid var(--line);background:var(--panel);font-size:14px;border-radius:5px;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.48;cursor:default}
+button:hover:not(:disabled),select:hover{border-color:var(--a)}
+button:active:not(:disabled){filter:brightness(1.15)}
+:focus-visible{outline:2px solid white;outline-offset:3px}
+#lang{font-weight:700;font-size:13px;padding:5px 11px}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+h1{font-size:clamp(27px,3.2vw,42px);line-height:1.2;letter-spacing:-.035em;text-wrap:balance}
+h2{font-size:19px;line-height:1.38;letter-spacing:-.02em}
+h3{font-size:16px;line-height:1.4}
+p,small,dt,.muted,.caption,.context{color:var(--muted)}
+p{font-size:14px;line-height:1.62}
+small,.caption,.context{font-size:12px;line-height:1.65}
+section,article,aside,div,figure{min-width:0}
+.tag,.context,.number,.live strong,.stamp,kbd,td{font-family:var(--mono)}
+.tag{color:var(--a);font-size:12px;font-weight:700;letter-spacing:.085em}
+.mint{color:var(--a)}.gold{color:var(--b)}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.intro{padding:23px 0 17px;align-items:flex-end;gap:13px 28px}
+.intro p{margin-top:7px;max-width:76ch}
+#scene-list{gap:6px;max-width:100%}
+#scene-list button{font-weight:600;min-height:40px}
+#scene-list button b{font:600 12px var(--mono);color:var(--muted);padding-right:8px}
+#scene-list button[aria-pressed=true]{color:var(--a);border-color:var(--a);background:#103632}
+#scene-list button[aria-pressed=true] b{color:inherit}
+#scene-list button:only-child{cursor:default}
+.context{gap:5px 18px;padding-bottom:13px}
+.context strong{color:var(--ink);font-weight:500}
+.context .tag{margin-right:auto}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,24vw,336px);gap:clamp(18px,2vw,30px);padding-top:2px;align-items:start}
+.theater{position:relative}
+#choices-video{position:absolute;inset:0 auto auto 0;width:2px;height:2px;opacity:.001;pointer-events:none}
+.streams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+figure{--tone:var(--a);background:var(--panel);border-top:3px solid var(--tone)}
+figure.b{--tone:var(--b)}
+.bar{padding:7px 12px 8px;gap:6px;flex-wrap:nowrap;color:var(--tone);font-size:13px;font-weight:700}
+.bar label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.bar b{font:italic 900 19px Arial}
+.bar select{min-height:32px;max-width:65%;padding:2px 0 2px 6px;border:0;background:transparent;color:var(--ink);font-size:14px;font-weight:650;text-align:right}
+option{color:var(--ink);background:var(--panel)}
+.picture{position:relative;aspect-ratio:16/9;background:#060d16;overflow:hidden;cursor:pointer}
+.picture img,.picture canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.picture img{object-fit:cover;pointer-events:none}
+.picture canvas{object-fit:contain}
+.picture[data-state="loading"] canvas,.picture[data-state="error"] canvas,.picture[data-state="poster"] canvas{visibility:hidden}
+.picture .frame-note{display:grid;place-items:center;position:absolute;inset:0;padding:8px;color:var(--muted);text-align:center;font-size:13px}
+.picture[data-state="poster"] .frame-note{inset:auto auto 5px 5px;background:#08131fdd;color:var(--ink);border-radius:3px;padding:2px 6px;font-size:11px}
+.picture:focus-visible{outline-offset:-3px}
+.live{display:grid;grid-template-columns:.78fr 1.25fr 1.25fr;padding:10px 14px 11px;gap:8px}
+.live div:nth-child(2){text-align:center}.live div:last-child{text-align:right}
+.live dt{font-size:12px}
+.live dd{white-space:nowrap;line-height:1.12}
+.live strong{font:italic 800 clamp(23px,2.2vw,33px)/1.15 Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.live span{font:12px var(--mono);color:var(--muted);margin-left:4px}
+.live div:first-child strong{color:var(--tone)}
+#pending{color:var(--a)}
+#pending:not([hidden]) + #rank-hint{display:none}
+#error{font-size:13px;color:#ffe6b7;background:#392b15;padding:10px 13px;margin-top:8px}
+#retry{font-size:13px;padding:5px 9px;margin:3px 6px 3px 0}
+.transport{gap:7px;margin-top:13px;flex-wrap:nowrap}
+.transport button,.transport select,.mini{font-size:13px;white-space:nowrap;min-height:39px}
+.transport button,.transport select{padding:6px 10px}
+.transport button.icon{width:38px;height:39px;padding:6px}
+button svg{vertical-align:middle;pointer-events:none}
+#play{min-width:95px;background:var(--a);border-color:var(--a);color:var(--bg);font-weight:800}
+#play:hover:not(:disabled){background:#fff}
+.readout{display:flex;align-items:center;gap:10px;margin-left:auto;text-align:right;white-space:nowrap}
+#clock{font:700 16px var(--mono)}
+#phase{font-size:13px;color:var(--a)}
+#phase[data-control="policy"]{color:var(--b)}
+.rail{margin:5px 0 0;position:relative}
+.track{height:7px;border-radius:2px;position:absolute;left:8px;right:8px;top:15px;background:linear-gradient(90deg,var(--track) var(--split),#21755f var(--split) var(--end),var(--track) var(--end))}
+.track::before,.track::after{position:absolute;content:"";left:var(--split);top:-3px;height:13px;width:2px;background:var(--a)}
+.track::after{left:var(--end);background:var(--b)}
+.track i{display:block;background:rgba(255,255,255,.30);height:100%;width:0}
+#seek{appearance:none;-webkit-appearance:none;position:relative;display:block;background:transparent;margin:0;width:100%;height:37px;cursor:pointer}
+#seek::-webkit-slider-runnable-track{height:7px;background:transparent}
+#seek::-moz-range-track{height:7px;background:transparent}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-5px;background:white;width:17px;height:17px;border:2px solid var(--bg);border-radius:50%;box-shadow:0 0 0 1px var(--a)}
+#seek::-moz-range-thumb{background:white;width:14px;height:14px;border:2px solid var(--bg);border-radius:50%;box-shadow:0 0 0 1px var(--a)}
+.chapter{position:relative;margin:-5px 8px 0;height:31px}
+.chapter button{position:absolute;padding:5px 0;font-size:12px;background:transparent;border:none;color:var(--muted);white-space:nowrap}
+.chapter button:hover{color:white;text-decoration:underline}
+.chapter #split{left:var(--split);transform:translateX(-50%);color:var(--a)}
+.chapter #reveal{left:var(--end);transform:translateX(-50%);color:var(--b)}
+#last{right:0}
+.controls{margin-top:7px;gap:6px 22px;justify-content:space-between}
+.controls .caption{max-width:71ch}
+#share{color:var(--a);border:0;background:transparent;padding:5px 0;min-height:34px;font-size:13px}
+#share-url{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:8px;margin-top:6px}
+.coach{--tone:var(--a);border-block:1px solid var(--line);padding:12px 0 15px}
+.coach[data-side=b]{--tone:var(--b)}
+.coach h2{font-size:18px}
+.switch{gap:3px;background:var(--panel);padding:3px;border-radius:5px;flex-wrap:nowrap}
+.switch button{font:800 italic 16px Arial;border:0;padding:7px 14px;min-width:41px}
+#target-a[aria-pressed=true]{color:var(--bg);background:var(--a)}
+#target-b[aria-pressed=true]{color:var(--bg);background:var(--b)}
+#matrix{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));gap:5px;margin:12px 0 10px}
+#matrix>span{font-size:12px;text-align:center;color:var(--muted);align-self:center;padding-bottom:2px}
+#matrix>span:nth-child(4n+1){text-align:left}
+.tile{position:relative;min-height:clamp(54px,4.7vw,68px);color:var(--muted);padding:5px 1px;border-color:transparent;display:grid;align-content:center;justify-items:center;gap:2px}
+.tile:hover:not(:disabled),.tile[aria-pressed=true]{border-color:var(--tone);color:var(--tone)}
+.tile[aria-pressed=true]{background:#103b36;box-shadow:inset 0 0 0 1px var(--tone)}
+.coach[data-side=b] .tile[aria-pressed=true]{background:#372e1f}
+.tile kbd{position:absolute;left:5px;top:3px;font-size:11px}
+.tile svg{width:min(100%,62px);height:38px;display:block;overflow:visible}
+.tile strong{font:700 13px var(--mono);padding-top:11px}
+.tile .badge{position:absolute;right:5px;top:3px;display:flex;gap:4px;font:italic 800 13px Arial}
+.tile .badge b:first-child{color:var(--a)}.tile .badge b:last-child{color:var(--b)}
+.tile .badge b:empty{display:none}
+.tile.best::after{position:absolute;content:"";bottom:3px;left:33%;width:34%;height:2px;background:white}
+#guide{min-height:41px}
+.shortcuts{display:flex;gap:6px;margin:10px 0 13px}
+.shortcuts button{flex:1;padding:7px 4px;font-size:13px;min-height:38px}
+#compare-go{width:100%;min-height:46px;background:var(--a);color:var(--bg);font-size:16px;font-weight:800;border:0}
+#compare-go:hover:not(:disabled){background:white}
+#reset{width:100%;border:0;background:transparent;color:var(--muted);font-size:13px;padding:10px 4px 3px}
+#reset:hover{color:white}
+.report{margin-top:19px;padding:20px 0 14px;border-top:1px solid var(--line)}
+#locked .tag{display:block;margin-bottom:5px}
+#locked p{max-width:86ch}
+#result-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,4vw,60px);margin-top:13px}
+#verdict{font-size:clamp(20px,2.1vw,28px);margin:6px 0 2px;text-wrap:balance}
+#best-action{font-size:14px;color:var(--ink)}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:9px 3px}
+th{color:var(--muted);font-weight:500}
+th:first-child{text-align:left;padding-left:0}
+thead th:not(:first-child){font-weight:700}
+td:last-child,th:last-child{padding-right:0}
+td:nth-child(2){color:var(--a)}td:nth-child(3){color:var(--b)}
+tbody tr:last-child td{font-weight:800}
+#gap-now{font:700 16px var(--mono)}
+.chart{display:block;position:relative;overflow:hidden;margin-top:10px}
+#gap-chart{display:block;width:100%;height:158px;cursor:crosshair}
+.axis{font:12px var(--mono);color:var(--muted);position:relative;height:20px}
+.axis span{position:absolute;top:1px}
+.axis span:nth-child(2){transform:translateX(-50%);color:var(--b)}
+.axis span:last-child{right:0}
+.detail{margin-top:11px}
+#best{font-size:13px;margin:7px 0 0;padding:7px 10px;min-height:38px}
+#best:hover{border-color:var(--b)}
+.source{margin-top:16px;gap:8px 20px;padding:15px 0 0;border-top:1px solid var(--line);font-size:13px}
+details{color:var(--muted);font-size:13px;margin-top:16px}
+summary{cursor:pointer;width:fit-content}
+details p{margin-top:7px;font-size:13px}
+@media(max-width:1100px){
+  .arena{grid-template-columns:minmax(0,1fr) 275px;gap:16px}
+  .live{padding-inline:10px;gap:5px}
+  .bar{padding-inline:8px}.bar select{font-size:13px}
+  .transport{gap:5px}
+  .coach{padding:7px 0 10px}
+  #matrix{grid-template-columns:44px repeat(3,minmax(0,1fr));gap:4px}
+  .tile{min-height:51px}.tile svg{height:34px}
+  #phase{font-size:12px}
+}
+@media(max-width:960px){
+  main{padding-inline:18px}
+  .arena{grid-template-columns:1fr;gap:12px}
+  .coach{display:grid;grid-template-columns:minmax(285px,1.1fr) minmax(230px,1fr);align-items:center;column-gap:25px;padding:14px 0}
+  #matrix{grid-row:1/6;grid-column:1;margin:0}
+  .coach>div:not(#matrix),.coach>button,.coach>p{grid-column:2}
+  .tile{min-height:52px}
+  .report{border:0;padding-top:0}
+  #guide{margin-top:5px}
+  .intro{padding:18px 0 12px}
+  #result-grid{grid-template-columns:1fr;gap:22px}
+}
+@media(max-width:620px){
+  main{padding-inline:12px}
+  header{gap:11px;padding:12px 0 9px}.brand{font-size:18px}
+  nav{gap:10px;font-size:12px;width:100%;justify-content:space-between}
+  #lang{padding:5px 8px}
+  .intro{gap:9px;padding:13px 0 8px}
+  .intro p{font-size:13px;line-height:1.5;margin-top:5px}
+  .context{gap:2px 10px;font-size:11px;padding-bottom:8px}
+  .context .tag{display:none}
+  #scene-list button{font-size:12px;padding:6px 9px;min-height:35px}
+  #scene-list{gap:5px}
+  #scene-list button b{padding-right:5px}
+  .streams{gap:5px}
+  .bar{padding:3px 6px;gap:3px}
+  .bar .name{display:none}
+  .bar select{font-size:12px;max-width:calc(100% - 18px);min-height:33px;padding-left:0}
+  .bar b{font-size:16px}
+  .live{padding:6px;gap:3px;grid-template-columns:.72fr 1fr 1fr}
+  .live strong{font-size:clamp(17px,4.7vw,22px)}
+  .live dt{font-size:10px;white-space:nowrap}
+  .live span{display:block;font-size:10px;margin:1px 0 0}
+  .transport{gap:5px;margin-top:9px;flex-wrap:wrap}
+  .transport button,.transport select{font-size:12px;padding-inline:6px}
+  .transport button.icon{width:35px}
+  #play{min-width:72px}#clock{font-size:13px}
+  .readout{display:grid;gap:1px}#phase{font-size:11px;line-height:1.2}
+  .rail{margin:0}
+  .controls{margin:3px 0 0}
+  .controls .caption{font-size:11px;flex:1;min-width:165px}
+  #share{font-size:12px}
+  .arena{gap:6px}
+  .coach{display:block;padding:8px 0 10px}
+  .coach h2{font-size:17px}
+  #matrix{grid-template-columns:49px repeat(3,minmax(0,1fr));margin:5px 0 6px}
+  .tile{min-height:45px;padding-block:3px}.tile svg{height:31px}
+  .tile strong{font-size:14px}
+  #guide{min-height:0;font-size:12px}
+  .shortcuts{margin:7px 0}
+  .report{margin-top:15px}
+  .chapter button{font-size:11px}
+  table{font-size:12px}td,th{padding:8px 1px}
+  #result-grid{gap:16px}#gap-chart{height:133px}
+  footer{gap:10px}
+}
+@media(max-width:380px){
+  .transport{gap:3px}
+  .transport button,.transport select{font-size:11px;padding-inline:3px}
+  .transport button.icon{width:31px;padding:4px}
+  #clock{font-size:11px}
+  #phase{font-size:10px}
+  #play{min-width:64px}
+  .live dt{font-size:10px}
+  .live{padding-inline:4px}
+  #scene-list button{font-size:12px;padding:5px 7px}
+  .tile strong{font-size:12px}
+  table{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .tile,.switch button,#play,#compare-go{transition:background-color .14s,border-color .14s,color .14s}
+  #results:not([hidden]){animation:enter .22s ease-out}
+  @keyframes enter{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+@media(forced-colors:active){
+  #seek{appearance:auto}.track{display:none}
+  [aria-pressed=true]{outline:2px solid Highlight}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a class="brand" data-local href="__BASE__index.html">STK RACING LAB</a>
+  <nav>
+    <a data-local href="__BASE__index.html" data-t="完整一圈|Race replay"></a>
+    <a data-local href="__BASE__world.html" data-t="模型车手|World race"></a>
+    <a data-local href="__BASE__lab.html" data-t="九战术实验 ↗|Tactic lab ↗"></a>
+    <button id="lang">EN</button>
+  </nav>
+</header>
+<noscript>请启用 JavaScript 查看双路回放。 Enable JavaScript to compare the two recordings.</noscript>
+<section class="intro between">
+  <div>
+    <h1 data-t="接下来 1.2 秒，你怎么走？|Which line would you take?"></h1>
+    <p data-t="选走线和速度，看两段游戏实录。两车各自固定战术 1.2 秒，随后策略分别接管。|Pick a line and pace. In both game recordings, the karts hold their tactics for 1.2 s. The policy then drives each kart independently."></p>
+  </div>
+  <div role="group" id="scene-list" class="flex" data-label="比赛片段|Race clips"></div>
+</section>
+<div class="context flex">
+  <span class="tag">LIGHTHOUSE　/　9 TACTICS</span>
+  <span><span data-t="难度|Level"></span> <strong id="level"></strong></span>
+  <span><span data-t="决策|Decision"></span> <strong id="prefix"></strong></span>
+  <span><span data-t="起点时间|Race time"></span> <strong id="race-time"></strong></span>
+  <span><span data-t="种子|Seed"></span> <strong id="seed"></strong></span>
+</div>
+<section class="arena" data-label="同步回放与战术选择|Synchronized replays and tactic selection">
+  <div class="theater">
+    <video id="choices-video" playsinline muted preload="auto" aria-hidden="true" tabindex="-1"></video>
+    <div class="streams">
+      <figure class="a">
+        <figcaption class="bar">
+          <label for="left"><b>A</b><span class="name" data-t="你的选择|Your pick"></span></label>
+          <select id="left" data-label="A 的战术|Tactic for A"></select>
+        </figcaption>
+        <div class="picture" role="button" tabindex="0" data-label="播放或暂停双路回放|Play or pause both recordings">
+          <canvas id="view-a" width="640" height="360" aria-hidden="true"></canvas>
+          <img id="poster-a" alt="" width="640" height="360">
+          <span class="frame-note" id="note-a" aria-hidden="true" hidden></span>
+        </div>
+        <dl class="live">
+          <div><dt data-t="名次|Rank"></dt><dd><strong id="rank-a"></strong></dd></div>
+          <div><dt data-t="车速|Speed"></dt><dd><strong id="speed-a"></strong><span>km/h</span></dd></div>
+          <div><dt data-t="赛道进度|Progress"></dt><dd><strong id="metres-a"></strong><span>m</span></dd></div>
+        </dl>
+      </figure>
+      <figure class="b">
+        <figcaption class="bar">
+          <label for="right"><b>B</b><span class="name" id="role-b"></span></label>
+          <select id="right" data-label="B 的战术|Tactic for B"></select>
+        </figcaption>
+        <div class="picture" role="button" tabindex="0" data-label="播放或暂停双路回放|Play or pause both recordings">
+          <canvas id="view-b" width="640" height="360" aria-hidden="true"></canvas>
+          <img id="poster-b" alt="" width="640" height="360">
+          <span class="frame-note" id="note-b" aria-hidden="true" hidden></span>
+        </div>
+        <dl class="live">
+          <div><dt data-t="名次|Rank"></dt><dd><strong id="rank-b"></strong></dd></div>
+          <div><dt data-t="车速|Speed"></dt><dd><strong id="speed-b"></strong><span>km/h</span></dd></div>
+          <div><dt data-t="赛道进度|Progress"></dt><dd><strong id="metres-b"></strong><span>m</span></dd></div>
+        </dl>
+      </figure>
+    </div>
+    <div id="error" role="alert" hidden>
+      <span data-t="视频暂时无法播放。仍可拖动时间轴查看逐帧记录和结果。|Video unavailable. You can still scrub through the recorded data and inspect the results."></span>
+      <button id="retry" data-t="重试视频|Retry video"></button>
+      <a id="open-file" data-t="打开原视频 ↗|Open MP4 ↗"></a>
+    </div>
+    <div class="transport">
+      <button id="play" aria-keyshortcuts="K Space"></button>
+      <button class="icon" id="replay" data-label="从前情开始回放|Replay from the lead-in" aria-keyshortcuts="R">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4v7h7M3.5 10A9 9 0 1 1 5 18"/></svg>
+      </button>
+      <button class="icon" id="prev" data-label="上一帧|Previous frame" aria-keyshortcuts="ArrowLeft">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M3 4h3v16H3zm17 0L8 12l12 8z"/></svg>
+      </button>
+      <button class="icon" id="next" data-label="下一帧|Next frame" aria-keyshortcuts="ArrowRight">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M18 4h3v16h-3zM4 4l12 8-12 8z"/></svg>
+      </button>
+      <select id="rate" data-label="回放速度|Playback speed">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+      <div class="readout"><span id="phase"></span><span id="clock"></span></div>
+    </div>
+    <div class="rail">
+      <div class="track" aria-hidden="true"><i id="elapsed"></i></div>
+      <input id="seek" type="range" min="0" step="1" data-label="相对决策点的时间|Time relative to the decision">
+      <div class="chapter">
+        <button id="first" data-t="前情|Lead-in"></button>
+        <button id="split" data-t="决策点|Decision"></button>
+        <button id="reveal" data-t="揭晓 +1.2 s|Reveal +1.2 s"></button>
+        <button id="last" data-t="片尾|End"></button>
+      </div>
+    </div>
+    <div class="controls">
+      <span class="caption" id="pending" role="status" hidden data-t="正在载入回放，仍可拖动时间轴查看数据。|Loading video. You can still scrub through the data."></span>
+      <span class="caption" id="rank-hint" data-t="名次取自游戏引擎，画面中的名次动画可能滞后。|Ranks come from the game engine. The on-screen animation can lag behind."></span>
+      <button id="share" data-t="复制这一帧的链接 ↗|Copy frame link ↗"></button>
+    </div>
+    <input id="share-url" readonly hidden data-label="复制当前回放链接|Copy the replay URL">
+  </div>
+  <aside class="coach" id="coach" data-side="a">
+    <div class="between">
+      <h2 id="matrix-title"></h2>
+      <div class="switch" role="group" data-label="更改哪一侧的战术|Change tactic on this side">
+        <button id="target-a" aria-keyshortcuts="A" data-label="为 A 选择|Choose for A">A</button>
+        <button id="target-b" aria-keyshortcuts="B" data-label="为 B 选择|Choose for B">B</button>
+      </div>
+    </div>
+    <div id="matrix" role="group" aria-labelledby="matrix-title" aria-describedby="guide"></div>
+    <p id="guide" class="caption"></p>
+    <div class="shortcuts">
+      <button id="swap" data-t="交换 A / B|Swap A / B"></button>
+      <button id="policy" data-t="B 用策略|Policy on B"></button>
+    </div>
+    <button id="compare-go"></button>
+    <button id="reset" data-t="重新盲选|Make a blind pick"></button>
+  </aside>
+</section>
+<div class="sr" id="announcement" role="status" aria-live="polite" aria-atomic="true"></div>
+<section class="report">
+  <div id="locked" class="between">
+    <div>
+      <span class="tag" data-t="01　/　决策点|01　/　DECISION"></span>
+      <p data-t="B 默认采用策略在决策点的首选动作。两侧都将起手战术重复四次，每次 0.3 秒。到 +1.2 秒时对照进度、名次和模型预测。|B defaults to the policy’s first pick. Both sides repeat their initial tactic for four 0.3 s decisions. Compare progress, rank and the model forecast at +1.2 s."></p>
+    </div>
+    <button id="skip" data-t="直接看结果 →|Skip to results →"></button>
+  </div>
+  <div id="results" hidden>
+    <span class="tag" data-t="02　/　固定战术结束　+1.2 s|02　/　END OF THE HOLD　+1.2 s"></span>
+    <h2 id="verdict" tabindex="-1"></h2>
+    <div class="between">
+      <p id="best-action"></p>
+      <button id="best" data-t="B 用实测最高分|Put the top return on B"></button>
+    </div>
+    <div id="result-grid">
+      <article>
+        <table>
+          <caption class="sr" data-t="战术固定 1.2 秒后的测量结果|Measurements after holding the tactic for 1.2 seconds"></caption>
+          <thead><tr><th scope="col" data-t="检验点 +1.2 s|At +1.2 s"></th><th scope="col" class="mint">A</th><th scope="col" class="gold">B</th><th scope="col">A − B</th></tr></thead>
+          <tbody id="numbers"></tbody>
+        </table>
+        <p class="caption detail" data-t="策略在起点选概率最高的动作。回报只计前四次决策的折扣奖励，越高越好。之后两车分别由策略接管，后续差异不计分。|The policy picks the most probable initial action. Return sums only the four discounted rewards during the hold. Higher is better. Each kart then follows the policy independently, outside the score window."></p>
+      </article>
+      <article>
+        <div class="between">
+          <h3 data-t="前进距离差 · A − B|Progress gap · A − B"></h3>
+          <span id="gap-now"></span>
+        </div>
+        <div class="chart">
+          <svg id="gap-chart" viewBox="0 0 600 158" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <clipPath id="positive"><rect width="600" height="79"/></clipPath>
+              <clipPath id="negative"><rect y="79" width="600" height="79"/></clipPath>
+              <path id="gap-line" fill="none" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+              <path id="gap-area" opacity=".12"/>
+            </defs>
+            <line x1="0" y1="79" x2="600" y2="79" stroke="#7191a9" stroke-dasharray="4 4"/>
+            <g clip-path="url(#positive)"><use href="#gap-area" fill="#49f6c1"/><use href="#gap-line" stroke="#49f6c1"/></g>
+            <g clip-path="url(#negative)"><use href="#gap-area" fill="#ffbe59"/><use href="#gap-line" stroke="#ffbe59"/></g>
+            <line id="at-check" y1="0" y2="158" stroke="#ffbe59" stroke-dasharray="5 4"/>
+            <line id="at-frame" y1="0" y2="158" stroke="#f2f8ff" opacity=".9"/>
+          </svg>
+          <div class="axis"><span>0 s</span><span id="check-time">+1.2 s</span><span id="end-time"></span></div>
+        </div>
+        <p class="caption detail" id="gap-info"></p>
+      </article>
+    </div>
+  </div>
+</section>
+<div class="source">
+  <span class="number" id="actor"></span>
+  <span class="number muted" id="engine"></span>
+  <a href="__BASE__results/choices/scenes.json" download data-t="九种战术逐帧数据 ↓|Frame data ↓"></a>
+  <a id="download" download data-t="九宫格原片 ↓|Original MP4 ↓"></a>
+  <a data-local href="__BASE__lab.html" data-t="查看完整干预实验 ↗|Full intervention study ↗"></a>
+</div>
+<details>
+  <summary data-t="如何复现与解读这个片段|How to interpret this clip"></summary>
+  <p data-t="每个片段都从同一比赛初始条件重放到决策点，在游戏引擎中分别执行九个动作。两幅画面裁自同一个视频的对应格子，时间完全同步。|The engine replays the same race to the decision point for each of nine actions. Both views crop the corresponding tiles of one video, so they stay in sync."></p>
+  <p data-t="世界模型根据决策点状态、难度和固定战术预测回报。实测回报取自每秒 30 帧的游戏记录。最高回报只适用于本片段的 1.2 秒，不能代表整场比赛的胜率。|The world model predicts return from the starting state, difficulty and held tactic. Measurements come from the 30 fps game recording. The highest 1.2 s return in this clip does not establish a win rate."></p>
+</details>
+<details>
+  <summary data-t="键盘快捷键|Keyboard shortcuts"></summary>
+  <p data-t="A 或 B 选一侧，数字 1 到 9 按从左到右、从上到下选择战术。K 或空格播放与暂停，R 从前情重播。左右方向键逐帧移动，按住 Shift 每次移动 0.3 秒。|A or B picks a side. Keys 1–9 select tiles in reading order. K or Space plays and pauses. R replays the lead-in. Left and right arrows move one frame. Hold Shift to step 0.3 s."></p>
+</details>
+<footer>
+  <span>SuperTuxKart　/　Lighthouse</span>
+  <a href="https://github.com/GavinQZhang/stk-racing-lab" data-t="项目源码 ↗|Project code ↗"></a>
+</footer>
+</main>
+<script type="application/json" id="recorded">__DATA__</script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const text = (id,s) => { const node = el(id); if(node.textContent!==s) node.textContent=s };
+const pressed = (node,on) => node.setAttribute('aria-pressed',String(on));
+const data = JSON.parse(el('recorded').textContent);
+const {fps,split,end,frames} = data;
+const last = frames - 1, base = '__BASE__';
+const scenes = data.scenes.map(s=>({...s,actions:[...s.actions].sort((a,b)=>a.action-b.action)}));
+const url = new URL(location.href);
+const query = url.searchParams;
+let en = query.get('lang') === 'en';
+const tr = (zh,eng) => en ? eng : zh;
+const sign = (x,n=1) => {
+  const magnitude=Math.abs(x).toFixed(n);
+  return (+magnitude===0?'':x<0?'−':'+')+magnitude;
+};
+const timeAt = i => (i-split)/fps;
+const bound = i => Math.max(0,Math.min(last,Math.round(i)));
+const numParam = (key,max,fallback) => {
+  const raw = query.get(key);
+  return raw && /^\d+$/.test(raw) && +raw<=max ? +raw : fallback;
+};
+const rate = el('rate'), video = el('choices-video'), seek = el('seek');
+const ids = ['a','b'];
+const views = ids.map(id=>el('view-'+id).getContext('2d',{alpha:false}));
+const posters = ids.map(id=>el('poster-'+id));
+const pictures = [...document.querySelectorAll('.picture')];
+const notes = ids.map(id=>el('note-'+id));
+const selectors = [el('left'),el('right')];
+const trajectory = (side,i) => scene.actions[choices[side]].trace[i];
+// Start on the baseline at cruise, except when that would duplicate B.
+const defaultA = s => s.greedy===4 ? 0 : 4;
+let scene = scenes.find(s=>s.id===query.get('scene')) || scenes[0];
+let side = 0, choices = [numParam('a',8,defaultA(scene)),numParam('b',8,scene.greedy)];
+let policyB = numParam('b',8,null)===null;
+let frame = numParam('f',last,split);
+let revealed = frame>=end || query.get('open')==='1';
+let known = revealed || frame>split || query.get('show')==='1';
+let broken = false, running = false, pending = null, revision = 0;
+let playId = 0, waitTimer, raf, callback, lastDecoded = 0;
+let drawnFrame = -1, drawnChoices = [], readyPosters = [];
+let seekAttempts = 0, missedFrame = false;
+const hiddenB = () => policyB && !known;
+const tactic = a => {
+  const line = tr(['左偏','基准线','右偏'],['Left','Base','Right']);
+  const pace = tr(['抬油','巡航','进攻'],['Lift','Cruise','Attack']);
+  return line[Math.floor(a/3)]+' · '+pace[a%3];
+};
+const actualMax = () => Math.max(...scene.actions.map(r=>r.actual));
+const bestIndex = () => scene.actions.findIndex(r=>r.actual===actualMax());
+function announce(msg) { text('announcement',msg) }
+
+function linkToFrame(){
+  const u = new URL(location.href);
+  u.hash='';u.search='';
+  const params = {scene:scene.id,a:choices[0],b:policyB?'policy':choices[1],f:frame,v:rate.value};
+  if(en)params.lang='en';
+  if(revealed && frame<end)params.open='1';
+  if(known && !revealed && frame<=split)params.show='1';
+  for(const [key,value] of Object.entries(params))u.searchParams.set(key,value);
+  return u.href;
+}
+function remember(){
+  el('share-url').hidden=true;
+  try { history.replaceState(null,'',linkToFrame()) } catch { /* Some file URLs reject history changes. */ }
+}
+async function copyFrame(){
+  if(running) pauseAtFrame();
+  const href=linkToFrame(), shared=el('share-url');
+  try{
+    await navigator.clipboard.writeText(href);
+    text('share',tr('链接已复制 ✓','Link copied ✓'));
+    announce(el('share').textContent);
+    setTimeout(()=>text('share',tr('复制这一帧的链接 ↗','Copy frame link ↗')),2300);
+  } catch {
+    shared.hidden=false;shared.value=href;shared.focus();shared.select();
+    announce(tr('链接已选中，请复制。','The link is selected. Copy it to share.'));
+  }
+}
+function makeSceneButtons(){
+  scenes.forEach((s,i)=>{
+    const b=document.createElement('button');
+    const tag=document.createElement('b');tag.textContent=String(i+1).padStart(2,'0');
+    b.append(tag,document.createElement('span'));
+    b.onclick=()=>{ if(scene!==s)changeScene(s) };
+    el('scene-list').append(b);
+  });
+}
+function makeTiles(){
+  // The row controls the lateral bias. The column controls the pace.
+  const box=el('matrix');
+  for(let i=0;i<16;i++){
+    if(i<4 || i%4===0){box.append(document.createElement('span'));continue}
+    const row=Math.floor(i/4)-1,col=i%4-1,a=3*row+col;
+    const b=document.createElement('button');
+    b.className='tile';b.dataset.action=a;
+    b.setAttribute('aria-keyshortcuts',String(a+1));
+    const tip=(row-1)*13;
+    const arrows=Array.from({length:col+1},(_,j)=>{
+      const y=6+5*j;
+      return '<path d="M-4 '+(y+4)+'l4 -4 4 4"/>';
+    }).join('');
+    b.innerHTML='<kbd aria-hidden="true">'+(a+1)+'</kbd>'+
+      '<svg viewBox="-30 0 60 39" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">'+
+      '<path opacity=".5" d="M0 36 C0 22 '+tip+' 24 '+tip+' 13"/>'+
+      '<g transform="translate('+tip+' 0)">'+arrows+'</g><circle cx="0" cy="35" r="2" fill="currentColor"/></svg>'+
+      '<strong hidden></strong><span class="badge" aria-hidden="true"><b></b><b></b></span>';
+    b.onclick=()=>assign(side,a);
+    box.append(b);
+  }
+}
+function paintTiles(){
+  const box=el('matrix');
+  el('coach').dataset.side=ids[side];
+  text('matrix-title',tr('为 '+(side?'B':'A')+' 选战术','Choose for '+(side?'B':'A')));
+  pressed(el('target-a'),side===0);pressed(el('target-b'),side===1);
+  const headers=tr(['','抬油','巡航','进攻','左偏','基准线','右偏'],['','Lift','Cruise','Attack','Left','Base','Right']);
+  [...box.children].filter(x=>x.tagName==='SPAN').forEach((s,i)=>s.textContent=headers[i]);
+  const best=actualMax();
+  [...box.querySelectorAll('button')].forEach((b,i)=>{
+    const isA = choices[0]===i, isB = !hiddenB() && choices[1]===i;
+    pressed(b,side ? isB : isA);
+    const marks=b.querySelectorAll('b');
+    marks[0].textContent=isA?'A':'';marks[1].textContent=isB?'B':'';
+    const score=scene.actions[i].actual;
+    const value=b.querySelector('strong');
+    value.hidden=!revealed;value.textContent=revealed?sign(score,3):'';
+    b.querySelector('svg').hidden=revealed;
+    b.querySelector('svg').style.display=revealed?'none':'block';
+    b.classList.toggle('best',revealed && score===best);
+    const describe=[String(i+1),tactic(i)];
+    if(isA)describe.push('A');
+    if(isB)describe.push('B');
+    if(revealed)describe.push(tr('实测回报 ','Measured return ')+sign(score,3));
+    if(revealed && score===best)describe.push(tr('本片段最高','Highest in this clip'));
+    b.title=describe.join(' · ');b.setAttribute('aria-label',b.title);
+  });
+  const same = !hiddenB() && choices[0]===choices[1];
+  text('guide',same ? tr('两侧选了相同战术，画面将一致。选另一格查看差异。','Both sides use the same tactic. Select another tile to see a difference.') :
+    revealed ? tr('格内是实测回报，白线标出最高分。点任意格在当前帧换线。','Tiles show measured returns. A white line marks the best. Pick another tile at this frame.') :
+    tr('行选走线，列选速度。按数字 1–9 或点选一格。','Rows set the line, columns set the pace. Click a tile or press 1–9.'));
+}
+function paintPickers(){
+  selectors.forEach((s,i)=>{
+    s.replaceChildren();
+    if(i===1){
+      s.add(new Option(!known?tr('策略待揭晓','Policy pick'):tactic(scene.greedy)+' ★','policy'));
+    }
+    for(let j=0;j<9;j++)s.add(new Option(tactic(j),String(j)));
+    s.value=i===1 && policyB?'policy':String(choices[i]);
+  });
+  text('role-b',policyB?tr('策略首选','Policy pick'):tr('对照','Compare'));
+  el('swap').disabled=hiddenB();
+  el('policy').disabled=policyB;
+  paintTiles();
+}
+function assign(which,action,auto=false){
+  side=which;
+  choices[which]=action;
+  if(which===1)policyB=auto;
+  refreshBranches();
+  announce((side?'B':'A')+' · '+(side && hiddenB()?tr('策略待揭晓','Policy pick'):tactic(action)));
+}
+function refreshBranches(){
+  paintPickers();
+  if(revealed)paintResults();
+  if(!broken && pending===null)drawCrops();
+  paintAvailability();
+  paintTrace();
+  remember();
+}
+function paintCopy(){
+  document.documentElement.lang=en?'en':'zh-CN';
+  document.title=tr('STK Racing Lab · 1.2 秒，九种选择','STK Racing Lab · Nine tactics in 1.2 seconds');
+  document.querySelectorAll('[data-t]').forEach(node=>node.textContent=tr(...node.dataset.t.split('|')));
+  document.querySelectorAll('[data-label]').forEach(node=>{
+    const label=tr(...node.dataset.label.split('|'));
+    node.setAttribute('aria-label',label);
+    if(node.tagName==='BUTTON' || node.tagName==='SELECT')node.title=label;
+  });
+  document.querySelectorAll('a[data-local]').forEach(node=>{
+    const href=node.getAttribute('href').split('?')[0];
+    node.setAttribute('href',href+(en?'?lang=en':''));
+  });
+  text('lang',en?'中文':'EN');
+  el('lang').setAttribute('aria-label',en?'切换到中文':'Switch to English');
+  [...el('scene-list').children].forEach((b,i)=>{
+    b.lastElementChild.textContent=scenes[i].title[en?1:0];
+    pressed(b,scenes[i]===scene);
+  });
+  text('actor',data.actor);text('seed',String(scene.seed));
+  text('engine','ENGINE '+scene.engine_seed);
+  text('level',String(scene.difficulty));text('prefix',String(scene.prefix));
+  text('race-time',trajectory(0,split)[0].toFixed(2)+' s');
+  text('end-time',sign(timeAt(last),1)+' s');
+  paintPickers();paintTransport();paintTrace();paintAvailability();
+  el('results').hidden=!revealed;el('locked').hidden=revealed;
+  if(revealed)paintResults();
+}
+
+function distance(side,i){ return trajectory(side,i)[1]-trajectory(side,split)[1] }
+function gap(i){ return distance(0,i)-distance(1,i) }
+const xAt=i=>600*(Math.max(i,split)-split)/(last-split);
+function marker(id,x){
+  el(id).setAttribute('x1',String(x));el(id).setAttribute('x2',String(x));
+}
+function paintGap(){
+  const value=gap(Math.max(frame,split));
+  text('gap-now',frame<split?'—':sign(value,2)+' m');
+  el('gap-now').className=value>0?'mint':value<0?'gold':'';
+  marker('at-frame',xAt(frame));
+  el('at-frame').style.visibility=frame<split?'hidden':'visible';
+}
+function paintResults(){
+  const picks=choices.map(i=>scene.actions[i]);
+  const diff=gap(end);
+  text('verdict',diff===0?
+    tr('1.2 秒后，A 和 B 前进距离相同','A and B cover the same distance in 1.2 s'):
+    Math.abs(diff)<0.005?
+    tr('1.2 秒后，A 和 B 的前进距离相差不到 1 厘米','A and B finish the 1.2 s hold less than 1 cm apart in progress'):
+    tr('1.2 秒后，'+(diff>0?'A 比 B':'B 比 A')+' 多前进 '+Math.abs(diff).toFixed(2)+' 米',
+      (diff>0?'A':'B')+' travels '+Math.abs(diff).toFixed(2)+' m farther in 1.2 s'));
+  const winners=scene.actions.filter(r=>r.actual===actualMax());
+  text('best-action',tr('策略选择 ','Policy choice ')+tactic(scene.greedy)+'　/　'+
+    tr('实测最高回报 ','Highest return ')+sign(actualMax(),3)+'　'+winners.map(x=>tactic(x.action)).join(' / '));
+  el('best').disabled=picks[1].actual===actualMax();
+  const table=el('numbers');table.replaceChildren();
+  function row(label,values,display,delta){
+    const line=document.createElement('tr');
+    const name=document.createElement('th');name.scope='row';name.textContent=label;line.append(name);
+    [...values.map(display),delta(values[0]-values[1])].forEach(s=>{
+      const cell=document.createElement('td');cell.textContent=s;line.append(cell);
+    });
+    table.append(line);
+  }
+  row(tr('前进距离 (m)','Progress (m)'),[distance(0,end),distance(1,end)],x=>x.toFixed(2),x=>sign(x,2));
+  row(tr('车速 (km/h)','Speed (km/h)'),picks.map(r=>r.trace[end][3]),x=>x.toFixed(1),x=>sign(x,1));
+  row(tr('名次','Rank'),picks.map(r=>r.trace[end][2]),x=>'P'+x,x=>sign(x,0));
+  row(tr('策略概率','Policy probability'),choices.map(i=>scene.probs[i]*100),x=>x.toFixed(1)+'%',x=>sign(x,1)+' pp');
+  row(tr('预测回报','Predicted return'),picks.map(r=>r.predicted),x=>sign(x,3),x=>sign(x,3));
+  row(tr('实测回报','Measured return'),picks.map(r=>r.actual),x=>sign(x,3),x=>sign(x,3));
+  const gaps=Array.from({length:last-split+1},(_,j)=>gap(split+j));
+  const extent=Math.max(0.5,Math.ceil(Math.max(...gaps.map(Math.abs))*2)/2);
+  const d=gaps.map((value,j)=>(j?'L':'M')+xAt(split+j).toFixed(2)+' '+(79-74*value/extent).toFixed(2)).join(' ');
+  el('gap-line').setAttribute('d',d);el('gap-area').setAttribute('d',d+' L600 79 L0 79Z');
+  text('gap-info',tr('图上半部表示 A 多前进，下半部表示 B 多前进。上下限为 ±','Above zero, A travels farther. Below zero, B does. Scale ±')+
+    extent.toFixed(1)+tr(' 米。金色虚线后策略恢复自主控制。',' m. The policy resumes control at the gold line.'));
+  paintGap();
+}
+function paintTransport(){
+  text('play',running?tr('Ⅱ 暂停','Ⅱ Pause'):frame===last?tr('↻ 重播','↻ Replay'):tr('▶ 播放','▶ Play'));
+  text('compare-go',broken?tr('查看 1.2 秒结果','See 1.2 s results'):running?tr('Ⅱ　暂停对比','Ⅱ　Pause both'):
+    revealed?tr('↻　从决策点重播','↻　Replay the decision'):frame===split?tr('▶　看两条路线','▶　Play both lines'):tr('▶　继续播放','▶　Resume both'));
+  el('play').disabled=broken;el('replay').disabled=broken;
+  pictures.forEach(p=>p.setAttribute('aria-label',broken ? tr('查看 1.2 秒结果','See 1.2 s results') :
+    running?tr('暂停双路回放','Pause both recordings'):tr('播放双路回放','Play both recordings')));
+}
+function paintTrace(){
+  ids.forEach((suffix,i)=>{
+    const [,m,rank,kmh]=trajectory(i,frame);
+    text('rank-'+suffix,'P'+rank);
+    text('metres-'+suffix,String(Math.round(m)));
+    text('speed-'+suffix,String(Math.round(kmh)));
+  });
+  const phase=frame<split ? tr('前情','Lead-in') :
+    frame===split ? tr('决策点','Decision') :
+    frame<=end ? tr('固定战术','Tactic held') : tr('策略接管','Policy control');
+  const clock=sign(timeAt(frame),2)+' s';
+  text('phase',phase);text('clock',clock);
+  el('phase').dataset.control=frame>end?'policy':'';
+  seek.value=String(frame);
+  seek.setAttribute('aria-valuetext',phase+' '+clock);
+  el('elapsed').style.width=(frame*100/last)+'%';
+  el('prev').disabled=frame<=0;el('next').disabled=frame>=last;
+  if(revealed)paintGap();
+}
+function setFrame(index){
+  const was=frame;
+  frame=bound(index);
+  const openNow=!revealed && frame>=end;
+  const showNow=!known && frame>split;
+  if(showNow)known=true;
+  if(openNow){
+    revealed=true;known=true;
+    el('locked').hidden=true;el('results').hidden=false;
+    paintResults();
+    announce(el('verdict').textContent+tr('。此后策略分别接管两车。','. The policy takes over each kart after the hold.'));
+  }
+  if(openNow || showNow)paintPickers();
+  paintTrace();
+  if(!running || frame===last || was===last || openNow)paintTransport();
+}
+
+// Numeric traces are local and can be scrubbed before a video seek completes.
+// Only show a crop if it belongs to the requested frame and tactic in this scene.
+function paintAvailability(){
+  pictures.forEach((picture,i)=>{
+    const matched=!broken && frame===drawnFrame && choices[i]===drawnChoices[i];
+    const preview=!matched && frame===split && readyPosters[i];
+    picture.dataset.state=matched?'ready':preview?'poster':broken || missedFrame?'error':'loading';
+    posters[i].hidden=!preview;
+    notes[i].hidden=matched;
+    if(!matched)text(notes[i].id,preview?tr('决策点预览','Decision preview'):
+      broken?tr('仅显示数据','Data only'):missedFrame?tr('未能定位画面，仅显示数据','Frame unavailable. Data only.'):
+      tr('画面载入中…','Loading frame…'));
+  });
+}
+// The encoded frame is a 3 by 3 grid. Read both tiles before the video advances.
+function drawCrops(){
+  if(broken || missedFrame || video.seeking || video.readyState<2 || !video.videoWidth)return;
+  const w=video.videoWidth/3,h=video.videoHeight/3;
+  for(let i=0;i<2;i++){
+    const a=choices[i],ctx=views[i];
+    if(!ctx){fail();return}
+    ctx.drawImage(video,a%3*w,Math.floor(a/3)*h,w,h,0,0,ctx.canvas.width,ctx.canvas.height);
+    drawnChoices[i]=a;
+  }
+  drawnFrame=frame;
+  if(pictures.some(p=>p.dataset.state!=='ready'))paintAvailability();
+}
+function loading(enabled){
+  clearTimeout(waitTimer);el('pending').hidden=true;
+  if(enabled && !broken)waitTimer=setTimeout(()=>{el('pending').hidden=false},650);
+}
+function presented(time){
+  if(broken || video.seeking || pending!==null || video.readyState<2)return;
+  const i=bound(Math.floor(time*fps+0.001));
+  missedFrame=false;
+  if(i!==frame)setFrame(i);
+  drawCrops();
+  if(video.readyState>=3)loading(false);
+}
+function stopClock(){
+  if(callback!==undefined && video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(callback);
+  cancelAnimationFrame(raf);
+  callback=undefined;
+}
+function startClock(){
+  stopClock();
+  const generation=revision;
+  lastDecoded=0;
+  function decoded(now,metadata){
+    if(!running || generation!==revision)return;
+    if(!video.seeking && pending===null){
+      lastDecoded=now;
+      presented(Number.isFinite(metadata.mediaTime)?metadata.mediaTime:video.currentTime);
+    }
+    callback=video.requestVideoFrameCallback(decoded);
+  }
+  // The hidden video may be throttled. currentTime also supports older engines.
+  function fallback(now){
+    if(!running || generation!==revision)return;
+    if(now-lastDecoded>140)presented(video.currentTime);
+    raf=requestAnimationFrame(fallback);
+  }
+  if(video.requestVideoFrameCallback)callback=video.requestVideoFrameCallback(decoded);
+  raf=requestAnimationFrame(fallback);
+}
+function pauseAtFrame(){
+  playId++;running=false;stopClock();video.pause();loading(false);
+  // A decoded frame's presentation time can lag currentTime. Pin the displayed frame.
+  requestFrame(frame);
+  paintTransport();remember();
+}
+function fail(){
+  playId++;running=false;broken=true;pending=null;
+  stopClock();video.pause();loading(false);
+  el('error').hidden=false;
+  paintAvailability();
+  paintTransport();
+}
+function play(){
+  if(broken)return;
+  const ticket=++playId;
+  running=true;
+  video.playbackRate=Number(rate.value);
+  paintTransport();loading(true);
+  const result=video.play();
+  if(result)result.catch(error=>{
+    if(ticket!==playId)return;
+    if(error.name==='NotSupportedError' || video.error){fail();return}
+    running=false;stopClock();loading(false);paintTransport();
+    announce(tr('请再次按播放。','Press Play again to continue.'));
+  });
+}
+function finishSeek(){
+  if(broken || pending===null || video.seeking || video.readyState<2)return;
+  const i=bound(Math.floor(video.currentTime*fps+0.001));
+  // Some browsers reduce currentTime precision. Never loop on rounded values.
+  if(!running && i!==pending){
+    if(seekAttempts<2){applySeek();return}
+    // Preserve the requested measurements without certifying a different frame.
+    pending=null;missedFrame=true;loading(false);paintAvailability();
+    announce(tr('未能定位画面。可继续播放或拖动时间轴。','Frame unavailable. Try playing or scrubbing again.'));
+    return;
+  }
+  pending=null;
+  if(running && i!==frame)setFrame(i);
+  drawCrops();
+  if(!running || video.readyState>=3)loading(false);
+}
+function applySeek(){
+  if(pending===null || !video.readyState || broken)return;
+  // Seek just inside the requested frame to avoid landing on the previous sample.
+  const target=(pending+0.20)/fps;
+  if(Math.abs(video.currentTime-target)<0.002 || seekAttempts>=2){finishSeek();return}
+  if(seekAttempts && video.seeking)return;
+  seekAttempts++;
+  video.currentTime=target;
+}
+function requestFrame(i){
+  setFrame(i);
+  if(broken){paintAvailability();return}
+  pending=frame;seekAttempts=0;missedFrame=false;
+  applySeek();
+  if(pending!==null){
+    paintAvailability();
+    if(frame!==split || running)loading(true);
+  }
+}
+function jump(i,resume=false){
+  playId++;running=false;stopClock();video.pause();loading(false);
+  requestFrame(i);
+  if(resume && !broken)play();
+  remember();
+}
+function toggle(){
+  if(running){pauseAtFrame();return}
+  if(broken){jump(end);return}
+  if(frame===last){jump(split,true);return}
+  play();
+}
+video.addEventListener('loadedmetadata',applySeek);
+video.addEventListener('loadeddata',applySeek);
+video.addEventListener('canplay',applySeek);
+video.addEventListener('seeked',finishSeek);
+video.addEventListener('playing',()=>{
+  if(!running || video.paused)return;
+  if(pending===null)loading(false);
+  startClock();
+});
+video.addEventListener('waiting',()=>{if(running)loading(true)});
+video.addEventListener('timeupdate',()=>{
+  if(running && performance.now()-lastDecoded>175)presented(video.currentTime);
+});
+video.addEventListener('pause',()=>{
+  if(running && video.paused && !video.ended)pauseAtFrame();
+});
+video.addEventListener('ended',()=>{
+  if(!running || !video.ended || broken || pending!==null)return;
+  running=false;missedFrame=false;stopClock();loading(false);
+  setFrame(last);drawCrops();paintTransport();remember();
+});
+video.addEventListener('error',()=>{if(video.error)fail()});
+
+function loadRecording(){
+  revision++;playId++;running=false;broken=false;
+  stopClock();video.pause();loading(false);
+  drawnFrame=-1;drawnChoices=[];readyPosters=[];
+  const src=base+scene.video;
+  el('download').href=src;el('open-file').href=src;
+  el('error').hidden=true;
+  const generation=revision;
+  posters.forEach((p,i)=>{
+    p.hidden=true;
+    p.onload=()=>{
+      if(generation!==revision || (p.currentSrc && p.currentSrc!==p.src))return;
+      readyPosters[i]=true;
+      paintAvailability();
+    };
+    p.src=base+scene.poster;
+  });
+  video.muted=true;video.defaultMuted=true;
+  video.src=src;video.load();
+  video.playbackRate=Number(rate.value);
+  requestFrame(frame);
+  paintCopy();
+}
+function resetPick(){
+  side=0;policyB=true;known=false;revealed=false;
+  choices=[defaultA(scene),scene.greedy];
+  frame=split;
+}
+function changeScene(next){
+  scene=next;
+  resetPick();loadRecording();remember();
+  announce(scene.title[en?1:0]);
+}
+function restart(){
+  resetPick();jump(split);paintCopy();
+  announce(tr('已回到决策点，策略暂时隐藏。','Decision reset. The policy pick is hidden.'));
+}
+function target(i){side=i;paintTiles()}
+el('lang').onclick=()=>{en=!en;paintCopy();remember()};
+el('left').onchange=e=>assign(0,Number(e.target.value));
+el('right').onchange=e=>{
+  const auto=e.target.value==='policy';
+  assign(1,auto?scene.greedy:Number(e.target.value),auto);
+};
+el('target-a').onclick=()=>target(0);el('target-b').onclick=()=>target(1);
+el('policy').onclick=()=>assign(1,scene.greedy,true);
+el('best').onclick=()=>assign(1,bestIndex());
+el('swap').onclick=()=>{
+  choices.reverse();known=true;policyB=false;
+  refreshBranches();announce(tr('两侧战术已交换。','Tactics swapped.'));
+};
+el('reset').onclick=restart;
+el('retry').onclick=()=>{loadRecording();el('play').focus()};
+el('play').onclick=toggle;
+el('compare-go').onclick=()=>{
+  if(broken){jump(end);return}
+  if(!running && revealed)jump(split,true);
+  else toggle();
+};
+el('replay').onclick=()=>jump(0,true);
+el('prev').onclick=()=>jump(frame-1);el('next').onclick=()=>jump(frame+1);
+el('first').onclick=()=>jump(0);el('split').onclick=()=>jump(split);
+el('skip').onclick=()=>{jump(end);el('verdict').focus()};
+el('reveal').onclick=()=>jump(end);
+el('last').onclick=()=>jump(last);
+el('share').onclick=copyFrame;
+rate.onchange=()=>{video.playbackRate=Number(rate.value);remember()};
+seek.oninput=()=>jump(+seek.value);
+el('gap-chart').onclick=e=>{
+  const rect=el('gap-chart').getBoundingClientRect();
+  jump(split+(last-split)*(e.clientX-rect.left)/rect.width);
+};
+pictures.forEach(p=>{
+  p.onclick=toggle;
+  p.onkeydown=e=>{
+    if(e.key==='Enter' || e.key===' '){e.preventDefault();if(!e.repeat)toggle()}
+  };
+});
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.isComposing)return;
+  const key=e.key.toLowerCase();
+  const tag=e.target.tagName;
+  if(tag==='SELECT' || (tag==='INPUT' && e.target!==seek))return;
+  if(key===' ' && (tag==='BUTTON' || tag==='A' || tag==='SUMMARY'))return;
+  if(key==='arrowleft' || key==='arrowright'){
+    jump(frame+(key==='arrowleft'?-1:1)*(e.shiftKey?Math.round(.3*fps):1));
+  } else if(e.repeat)return;
+  else if(key===' ' || key==='k')toggle();
+  else if(key==='r')jump(0,true);
+  else if(key==='a' || key==='b')target(key==='a'?0:1);
+  else if(/^[1-9]$/.test(key))assign(side,Number(key)-1);
+  else return;
+  e.preventDefault();
+});
+
+if([...rate.options].some(o=>o.value===query.get('v')))rate.value=query.get('v');
+seek.max=String(last);
+const rail=document.querySelector('.rail');
+rail.style.setProperty('--split',(split*100/last)+'%');
+rail.style.setProperty('--end',(end*100/last)+'%');
+marker('at-check',xAt(end));
+el('check-time').style.left=(xAt(end)/6)+'%';
+makeSceneButtons();makeTiles();loadRecording();
+</script>
+</body>
+</html>

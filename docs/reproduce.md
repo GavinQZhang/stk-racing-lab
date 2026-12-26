@@ -29,7 +29,7 @@ python -m scripts.play --method ai --seed 9000
 python -m scripts.play --method initial --seed 9000
 ```
 
-The verifier reads the released raw results and checks selection, weight hashes, split assignments, paired tables, standard agent ZIPs and event timestamps. With `--decode`, FFmpeg and FFprobe also decode the MP4 files and inspect frame counts. The audit does not rerun thousands of races. It should be run without `python -O`.
+The verifier reads the released logs and checks model selection, weight hashes, engine-seed assignments, paired tables, all standard agent ZIPs and overtake timing against frame telemetry. It rebuilds each static page and reevaluates the world model on the archived branch states. The smaller `--base-only` option focuses on Double DQN and the original line experiment. With `--decode`, FFmpeg and FFprobe also decode the MP4 files and inspect frame counts. The audit does not rerun thousands of races. It should be run without `python -O`.
 
 The first headless primary test race uses engine seed 16076 and ends in fourth at 42.7480 s with one confirmed pass on the reference machine. The rendered retry finishes at 42.8047 s. Compare [the benchmark table](../results/races.csv) with [its rendered retry](../media/benchmark.json). Different timing, graphics and simulator builds can change the exact trajectory.
 
@@ -82,7 +82,7 @@ python -m scripts.sprint_eval --out runs/sprint-eval --stage qualify
 python -m scripts.sprint_eval --out runs/sprint-eval --stage test
 ```
 
-The complete experiment runs 55,296 training races before screening. For one run use `--algorithms ppo --orders staged --seeds 17` on the training command. A full qualification requires all twelve runs. With a partially trained set, `--stage screen --partial` evaluates only the available checkpoints. The normal screening command finishes the table and verifies the training schedule. The training program writes a local optimizer snapshot every eight batches. Explicitly adding `--resume` to the same training invocation resumes the last saved batch and rewrites only the unsaved log tail. These local snapshots are excluded from the repository. See [sprint-protocol.md](sprint-protocol.md).
+The complete experiment runs 55,296 training races. Screening can begin as soon as the first checkpoints are ready. For one run use `--algorithms ppo --orders staged --seeds 17` on the training command. A full qualification requires all twelve runs. With a partially trained set, `--stage screen --partial` evaluates only the available checkpoints. The normal screening command finishes the table and verifies the training schedule. The training program writes a local optimizer snapshot every eight batches. Keep the optimizer snapshots and both logs for a restart. A published NPZ contains only inference weights. Explicitly adding `--resume` to the same training invocation resumes the last saved batch and rewrites only the unsaved log tail. These local snapshots are excluded from the repository. See [sprint-protocol.md](sprint-protocol.md).
 
 ## 6 · Render a film
 
@@ -116,6 +116,8 @@ Use one worker pool for every arm. The first command trains in a separate direct
 python -m scripts.efficiency --workers 2 --smoke --out runs/efficiency-smoke
 python -m scripts.efficiency --workers 2 --out runs/efficiency
 python -m scripts.time_eval --workers 4 --out runs/efficiency-eval
+python -m scripts.known_actions --source runs/efficiency --out runs/efficiency-eval
+python -m scripts.known_actions --verify --out runs/efficiency-eval
 python -m scripts.sprint_agent --timed --source runs/efficiency-eval --dest runs/agents
 python -m scripts.play --method world --sprint-root runs/efficiency-eval --difficulty 2 --seed 9000
 ```
@@ -152,6 +154,8 @@ python -m scripts.film --kind hard --dest runs/hard-camera
 python -m scripts.film --kind world --dest runs/world-camera
 python -m scripts.replay --all
 python -m scripts.explorer
+python -m scripts.lab
+python -m scripts.choices
 ```
 
 Scouting is separate from model selection. The hard film uses the preselected level-2 specialist. The world film uses the final world-only actor selected on the timed study's screening set. The scout ranks reserved recording seeds by wins, sustained passes, no rescues, later overtakes and close racing in a 30 Hz headless simulation. Re-render candidates with `scripts.play --fps 30 --difficulty 2 --method specialist` or `--method world`, specifying `--seed` and `--record`. Supply the resulting MP4 to the corresponding `scripts.film` command with `--recording` to create the HD and web versions and copy the matching sidecars. The rendered metrics come from the actual capture.
@@ -169,3 +173,27 @@ python -m scripts.play --method adapt --sprint-root runs/transfer-eval --difficu
 ```
 
 The five arms each train three times for 768 extra races. `--method transfer/tune-17-008` selects the eighth batch of level-2 PPO adaptation. The source actor is `transfer/source-17-000`. Use `scripts.explorer` to rebuild the static paired-race browser after installing the study outputs under `results/`.
+
+For a transfer run started from your own fresh Sprint weights, pass the same path to both the trainer and the evaluator. A published source checkpoint and a new local run may differ.
+
+```bash
+python -m scripts.train_transfer --source runs/sprint --workers 6 --out runs/my-transfer
+python -m scripts.transfer_eval --sprint runs/sprint --source runs/my-transfer --out runs/my-transfer-eval --workers 6
+python -m scripts.transfer_eval --sprint runs/sprint --stage report --out runs/my-transfer-eval --dest runs/my-transfer-check
+```
+
+## 12 · Rebuild graphs, interventions and web pages
+
+The following commands use the published tables and weights. Choose a separate directory for regenerated plots. Rebuilding the HTML from released media needs no display. The last recording command does require working OpenGL, the game files and FFmpeg.
+
+```bash
+python -m scripts.study_plots --root . --dest runs/figures
+python -m scripts.transfer_plot --root . --dest runs/figures
+python -m scripts.replay --all
+python -m scripts.lab
+python -m scripts.explorer
+python -m scripts.choices
+python -m scripts.choices --record runs/rendered-choices --cache runs/frame-cache
+```
+
+See [the recording protocol](choices.md) for matching conditions. The raw frame cache uses about 100 MB per attempt. The public site includes encoded video, numeric arrays and the identifiers of rejected prefixes. A graphics run can yield a different context or fail to match all nine attempts on a new system.

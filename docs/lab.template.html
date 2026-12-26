@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08131f">
+<title>STK Racing Lab · World model</title>
+<meta name="description" content="Inspect nine simulated racing tactics against learned predictions. Compare PPO and model-based training times on matched race seeds.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2308131f'/%3E%3Cpath stroke='%2349f6c1' stroke-width='4' d='M4 25l6-18m-1 18l6-18m1 18l6-18'/%3E%3C/svg%3E">
+<style>
+:root{
+ color-scheme:dark;--bg:#08131f;--panel:#0f2132;--edge:#284056;--dim:#a8c0d4;
+ --ink:#f2f8ff;--mint:#49f6c1;--gold:#ffbe59;--blue:#87aaff;--pink:#ee98d2;
+ --mono:ui-monospace,"DejaVu Sans Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1296px;margin:auto;padding:0 clamp(16px,4vw,52px) 36px}
+header,nav,footer,.row,.spread,.rail,.switch,.labels,.actions,.choice{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer,.spread{justify-content:space-between}
+header,footer{padding:18px 0}
+header,.rule{border-bottom:1px solid var(--edge)}
+footer{border-top:1px solid var(--edge);margin-top:24px}
+.brand{display:flex;align-items:center;gap:20px;white-space:nowrap;font:italic 900 21px Arial,sans-serif;letter-spacing:-.65px;color:var(--ink)}
+.brand::before{content:"";width:6px;height:21px;background:var(--mint);transform:skew(-19deg);box-shadow:8px 0 var(--mint),16px 0 white;margin:0 3px 0 4px}
+nav,footer{font-size:13px;gap:18px}
+a{text-decoration:none;color:var(--mint)}
+a:hover{text-decoration:underline}
+nav a{color:var(--dim)} nav a:first-child{color:var(--mint)}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer;padding:8px 12px;border-radius:5px;background:var(--panel);border:1px solid var(--edge);font-size:14px}
+select{color:var(--ink);min-width:0;max-width:100%;height:41px}
+button:hover:not(:disabled),select:hover{border-color:var(--mint)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid white;outline-offset:3px}
+input{accent-color:var(--mint)}
+#lang{padding:5px 11px;font-size:13px;font-weight:700}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,3.1vw,41px);line-height:1.22;letter-spacing:-.035em;text-wrap:balance}
+h2{font-size:19px;line-height:1.35;letter-spacing:-.02em}
+h3{font-size:16px;line-height:1.4}
+p,small,label,.muted,.sub,.labels,footer{color:var(--dim)}
+p{font-size:14px;line-height:1.65}
+small,.sub,.fine{font-size:12px;line-height:1.65}
+.mono,.tag,.pill,.readout,.axis-text,.tile strong,td{font-family:var(--mono)}
+.tag{font-size:12px;font-weight:700;letter-spacing:.09em;color:var(--mint)}
+.mint{color:var(--mint)}.gold{color:var(--gold)}
+.view-nav{justify-content:space-between;gap:18px;align-items:stretch}
+.view-nav button{background:none;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--dim);font-weight:600;padding:13px 0 10px}
+.view-nav button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+.view-nav button span:first-child{font:700 12px var(--mono);margin-right:7px}
+.view-nav .row{gap:26px}
+.view-nav .tag{align-self:center;font-size:11px;color:var(--dim)}
+.hero{padding:22px 0 20px}
+.hero p{margin-top:7px;max-width:84ch}
+.hero .tag{white-space:nowrap}
+.switch{border-radius:6px;background:var(--panel);gap:3px;padding:3px;flex-wrap:nowrap}
+.switch button{border:0;padding:6px 11px;font-size:13px;line-height:1.6;border-radius:4px;color:var(--dim);white-space:nowrap;font-weight:600}
+.switch button:hover{color:var(--ink)}
+.switch button[aria-pressed=true]{background:var(--mint);color:var(--bg)}
+.rail{gap:11px;align-items:flex-end}
+.rail label,.field{display:grid;gap:5px;font-size:12px;min-width:0}
+.rail select{font-size:14px}
+#seed,#prefix,#init{font-family:var(--mono)}
+#level{min-width:120px}
+.rail .field .switch{min-height:41px}
+.example{margin-left:auto}
+#example{min-width:135px}
+#scene-context{padding:13px 0;display:flex;gap:7px 18px;flex-wrap:wrap;font:13px/1.45 var(--mono);color:var(--dim)}
+#scene-context b{font-weight:500;color:var(--ink)}
+.grid{display:grid;gap:clamp(22px,3vw,42px);grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);align-items:start}
+section,article,div{min-width:0}
+.board{padding:17px 0 19px;border-block:1px solid var(--edge)}
+.labels,.actions{gap:8px 18px;font-size:13px}
+.labels span{display:inline-flex;gap:7px;align-items:center}
+.labels .mark:before{content:"";background:currentColor;width:8px;height:8px;border-radius:50%;display:inline-block}
+.labels .mark.gold:before{border-radius:1px}
+.labels .ring:before{content:"";border:1.5px solid white;width:7px;height:7px;border-radius:50%}
+#matrix{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));gap:5px;margin:11px 0}
+#matrix>span{color:var(--dim);font-size:13px;text-align:center;padding:4px 0;align-self:center}
+#matrix>span:nth-child(4n+1){text-align:left}
+.tile{background:var(--panel);border:1px solid transparent;display:grid;gap:2px;padding:9px 10px 7px;position:relative}
+.tile[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:#1b3549}
+.tile strong{line-height:1.45;font-size:16px;display:flex;justify-content:center;align-items:center;position:relative}
+.tile strong.top::after{content:"";position:absolute;right:0;width:6px;height:6px;background:currentColor;border-radius:50%}
+.tile strong.gold.top::after{border-radius:1px}
+.tile svg{display:block;width:100%;height:19px}
+#choice-title{font-size:20px;color:var(--ink)}
+#detail{background:var(--panel);padding:18px 21px 16px;border-radius:7px}
+#detail .spread{gap:8px}
+#detail .tag{color:var(--dim)}
+.choice{gap:24px;margin:12px 0 2px}
+.readout strong{font:italic 800 clamp(23px,2.05vw,31px)/1.35 Arial,sans-serif;display:block;letter-spacing:-.03em}
+.readout span{font:13px system-ui,sans-serif;color:var(--dim)}
+.graph{width:100%;display:block;min-width:0;overflow:visible}
+#trace{height:173px}
+#curve{height:263px}
+.axis-text{font-size:11px;fill:var(--dim)}
+#detail .fine{margin-top:6px}
+#outcome{font-size:14px;padding:10px 0 0;margin-top:7px;border-top:1px solid #35536b;color:var(--ink)}
+#outcome strong{font-weight:700}
+.note{padding-top:12px}
+.numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 10px}
+.numbers>div{padding:2px 15px 4px 21px;border-left:1px solid var(--edge)}
+.numbers>div:first-child{padding-left:0;border:0}
+.numbers .mono{font-size:12px;color:var(--dim)}
+.section{padding:24px 0 2px}
+.section p{margin-top:7px}
+.actions{margin-top:13px}
+summary{cursor:pointer;color:var(--ink);font-size:14px;font-weight:600}
+details{margin-top:15px;background:var(--panel);padding:13px 17px;border-radius:5px}
+details p{max-width:94ch}
+details table{margin-top:11px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 5px;text-align:right;border-bottom:1px solid var(--edge)}
+th{font-weight:500;color:var(--dim);font-size:12px}
+td:first-child,th:first-child{padding-left:0;text-align:left}
+td:last-child,th:last-child{padding-right:0}
+tbody tr:last-child td,tbody tr:last-child th{border:0}
+tbody th{color:var(--ink);font-size:14px}
+td{white-space:nowrap;font-size:13px}
+.table-wrap{overflow-x:auto}
+#time-controls{align-items:flex-end;gap:16px}
+#time-controls .rail{flex-wrap:wrap}
+#thresholds{padding:13px 17px;background:var(--panel);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-radius:6px;margin-top:12px}
+#thresholds label{display:grid;grid-template-columns:1fr auto;font-size:13px}
+#thresholds input{width:100%;grid-column:1/3}
+#gate-rule{padding:11px 0 15px}
+#time-grid{grid-template-columns:minmax(0,1.18fr) minmax(370px,1fr)}
+#epoch-step{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+#epochs{display:grid;grid-template-columns:repeat(8,minmax(24px,1fr));gap:4px;flex:1}
+#epochs button{padding:5px 1px;font:13px var(--mono)}
+#epochs button[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#123537}
+#legend{margin-top:9px;gap:8px 13px}
+#legend button{display:flex;align-items:center;gap:6px;background:none;color:var(--color);padding:0;border:0;font-size:13px}
+#legend button[aria-pressed=false]{opacity:.55}
+#legend svg{width:19px;height:14px}
+#clock-summary{padding:14px 16px;background:var(--panel);border-left:3px solid var(--blue);border-radius:0 5px 5px 0;margin:14px 0;font-size:14px;color:var(--ink)}
+#gate-table{margin-top:10px}
+#gate-table .active{background:#152c42;color:white}
+#gate-table .miss{color:#94acc0;font-weight:400}
+#gate-table .fast{font-weight:800;color:var(--mint)}
+#checkpoint{margin-top:17px;border-top:1px solid var(--edge);padding-top:13px}
+#checkpoint table{margin-top:4px}
+#checkpoint td,#checkpoint th{font-size:12px}
+#test-table{margin-top:11px}
+#swipe{display:none}
+#test-table .muted{font-size:12px}
+#budget-note{margin-top:12px}
+#pair-note{font-size:12px;color:var(--dim)}
+#timing .tag{letter-spacing:.03em}
+@media(max-width:1020px){
+ .rail{gap:9px}.example{margin-left:0}#matrix{grid-template-columns:52px repeat(3,minmax(0,1fr))}.tile strong{font-size:14px}
+ #detail{padding:16px}.choice{gap:15px}
+ .numbers .mono{font-size:11px}.numbers>div{padding-left:15px;padding-right:9px}
+ #time-grid{grid-template-columns:minmax(0,1.12fr) minmax(348px,1fr)}
+ #gate-table td,#gate-table th{font-size:12px}
+ .view-nav .tag{display:none}
+}
+@media(max-width:860px){
+ .grid,#time-grid{grid-template-columns:1fr}.grid{gap:18px}
+ .hero{padding:18px 0 16px}.hero .tag{display:none}
+ #matrix{grid-template-columns:68px repeat(3,minmax(0,1fr))}.tile strong{font-size:16px}
+ #detail .readout strong,.numbers .readout strong{font-size:26px}
+ .tile{padding:8px 10px}
+ header{gap:14px}nav{gap:13px}
+ .numbers{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 0}
+ .numbers>div:nth-child(odd){padding-left:0;border:0}.numbers>div:nth-child(even){padding-right:0}
+ #thresholds{gap:11px}
+ #test-table{min-width:670px}
+ #test-table th:first-child{position:sticky;left:0;background:var(--bg);box-shadow:4px 0 6px -4px #03080e}
+ #swipe{display:block;font-size:12px;color:var(--mint);margin-top:7px}
+}
+@media(max-width:600px){
+ header{padding:16px 0 12px;gap:10px}nav{width:100%;justify-content:space-between;gap:9px;font-size:12px}.brand{font-size:19px}
+ .view-nav .row{gap:20px}.view-nav button{font-size:13px;padding:10px 0}
+ .hero p{font-size:13px;line-height:1.6}
+ .rail{display:grid;grid-template-columns:1fr 1.05fr;gap:9px;width:100%}
+ .rail select{font-size:13px;padding-inline:7px}
+ #level,#example{min-width:0}
+ .rail .wide{grid-column:1/3;order:6}
+ .rail .wide .switch button{flex:1}
+ #matrix{grid-template-columns:42px repeat(3,minmax(0,1fr));gap:4px;margin-top:9px}
+ #matrix>span{font-size:12px}.tile{padding:7px 6px}.tile strong{font-size:14px}
+ .tile svg{height:15px}#scene-context{font-size:12px;gap:5px 13px}
+ h2,#choice-title{font-size:17px}
+ .board{padding-top:13px}
+ #branch-heading{gap:9px}.labels{gap:5px 17px;font-size:12px}
+ #detail{padding:13px 15px}.choice{gap:19px}.choice .readout strong{font-size:24px}
+ #detail .readout strong,.numbers .readout strong{font-size:23px}
+ .switch button{padding:6px 10px}
+ .section{padding-top:19px}
+ #thresholds{grid-template-columns:1fr;gap:12px;padding:12px}
+ #time-controls{gap:10px}#time-controls>.field{width:100%}
+ #time-controls>.field .switch button{flex:1}
+ #curve{height:238px}
+ #epoch-step{display:grid;grid-template-columns:1fr;gap:4px}
+ #checkpoint td,#checkpoint th{font-size:11px;padding:7px 2px}
+ #test-table td,#test-table th,#gate-table td,#gate-table th{font-size:12px;padding:8px 3px}
+ #gate-table th:first-child,#test-table th:first-child{padding-left:0}
+ #gate-table .active{color:var(--ink)}
+ details{padding:12px}
+ details td,details th{font-size:12px;padding:7px 3px}
+ .section p{font-size:13px}
+ .numbers .readout span{font-size:12px}
+ #timing .switch button{font-size:12px;padding-inline:9px}
+ #timing .rail{grid-template-columns:.95fr 1fr}
+ .actions{gap:8px 16px}
+}
+@media(max-width:385px){
+ main{padding-inline:12px}.tile strong{font-size:13px}.tile{padding-inline:4px}
+ .tile strong.top::after{right:-1px;width:5px;height:5px}
+ #matrix{grid-template-columns:35px repeat(3,minmax(0,1fr))}
+ #gate-table td,#gate-table th,#test-table td,#test-table th{font-size:11px;padding-inline:2px}
+ .choice{justify-content:space-between;gap:8px}
+ .view-nav .row{gap:15px}.view-nav button span:first-child{margin-right:4px}
+ #detail .readout strong,.numbers .readout strong{font-size:21px}
+ #scene-context{font-size:11px}
+ .hero h1{font-size:25px}
+ .switch button{font-size:12px;padding-inline:8px}
+ #lang{padding:5px 8px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><a class="brand" data-local href="__BASE__index.html">STK RACING LAB</a>
+<nav>
+<a data-local href="__BASE__choices.html" data-t="你来选战术 ↗|Pick a tactic ↗"></a>
+<a data-local href="__BASE__world.html" data-t="模型车手 ↗|World race ↗"></a>
+<a data-local href="__BASE__hard.html" data-t="困难组 ↗|Hard race ↗"></a>
+<a data-local href="__BASE__compare.html?p=efficiency" data-t="逐场对比 ↗|Compare ↗"></a>
+<a href="https://github.com/GavinQZhang/stk-racing-lab" data-t="源码|Code"></a>
+<button id="lang">EN</button>
+</nav></header>
+<div class="view-nav rule row">
+<div class="row" role="group" aria-label="Experiment">
+<button id="view-branches" aria-controls="branches"><span>01</span><span data-t="九种战术实测|Nine tactics"></span></button>
+<button id="view-time" aria-controls="timing"><span>02</span><span data-t="训练计时|Training time"></span></button>
+</div>
+<span class="tag">LIGHTHOUSE &nbsp; / &nbsp; WORLD MODEL LAB</span>
+</div>
+<section id="branches">
+<div class="spread hero"><div>
+<h1 data-t="换个战术，1.2 秒后会怎样？|What changes in 1.2 seconds?"></h1>
+<p data-t="在同一比赛时刻分别试九种走线和速度组合。每种战术连续执行四次，对照模型预测与游戏实跑。|Start from the same moment. Hold each line and pace combination for four decisions, then compare the model with the game."></p>
+</div><span id="actor" class="tag"></span></div>
+<div class="rail">
+<label><span data-t="难度|Level"></span><select id="level"></select></label>
+<label><span data-t="比赛种子|Race seed"></span><select id="seed"></select></label>
+<label><span data-t="已执行的决策数|Prior decisions"></span><select id="prefix"></select></label>
+<div class="field wide"><span data-t="向前预测|Look ahead"></span><div id="horizon" class="switch" role="group" aria-label="Prediction horizon"></div></div>
+<label class="example"><span data-t="在本难度中跳转|Examples at this level"></span><select id="example"></select></label>
+</div>
+<div id="scene-context"></div>
+<div class="grid board">
+<article>
+<div id="branch-heading" class="spread">
+<h2 data-t="选择一种战术|Pick a tactic"></h2>
+<div id="measure" class="switch" role="group" aria-label="Quantity"></div>
+</div>
+<div id="matrix" role="group" aria-label="Nine line and pace combinations"></div>
+<div class="labels">
+<span class="mark mint" data-t="模型预测|Model"></span><span class="mark gold" data-t="引擎实测|Game"></span>
+<span class="muted" data-t="色标标出每组最大值|Marks show each maximum"></span>
+</div>
+<p class="fine note" id="measure-note"></p>
+</article>
+<article id="detail">
+<div class="spread"><h2 id="choice-title"></h2><span class="tag" id="h-label"></span></div>
+<div class="choice" id="selected-values" aria-live="polite"></div>
+<svg id="trace" class="graph" role="img" aria-label="Model and observed trajectory"></svg>
+<p id="outcome"></p>
+<p id="selected-hint" class="fine"></p>
+</article>
+</div>
+<section class="section">
+<div class="spread"><h2 id="global-heading"></h2><span class="tag" id="panel-size"></span></div>
+<div id="metrics" class="numbers"></div>
+<p id="global-note"></p>
+<details><summary data-t="战术收益、误差与 95% 配对区间|Errors, choice quality and paired 95% intervals"></summary>
+<div class="table-wrap"><table>
+<thead><tr><th data-t="全部起始状态|All starting states"></th><th data-t="均值|Mean"></th><th data-t="区间下界|Lower"></th><th data-t="区间上界|Upper"></th></tr></thead>
+<tbody id="intervals"></tbody>
+</table></div>
+<p class="fine" id="sampling-note"></p>
+<p class="fine" data-t="将每种战术的回报减去同一状态九种战术的平均回报，得到相对回报。忽略动作的预测器始终给出零相对回报。模型和引擎分别减去各自的均值，再比较绝对误差。|Subtract the nine-action mean at each state separately for the model and the game. A predictor that ignores actions always predicts zero relative return. Compare the absolute errors of these centered values."></p>
+<p class="fine" data-t="计算动作选择效果时，用预测回报最高的战术在游戏中获得的回报，与随机均选的期望或实测最高值比较。预测并列选编号最小者。短时回报无法代表整场胜率。|Evaluate the highest predicted return in the game against the uniform-action expectation and the best measured return. Break ties by the lowest action ID. The comparison covers only this short horizon."></p>
+</details>
+<div class="actions">
+<a download href="__BASE__results/branches/forecasts.csv" data-t="分支明细 ↓|Branch data ↓"></a>
+<a download href="__BASE__results/branches/summary.csv" data-t="误差汇总 ↓|Summary ↓"></a>
+<a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/docs/branches.md" data-t="干预设计 ↗|Intervention design ↗"></a>
+<a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/src/imagination.py" data-t="世界模型代码 ↗|World model code ↗"></a>
+</div>
+</section>
+</section>
+<section id="timing" hidden>
+<div class="spread hero"><div>
+<h1 data-t="世界模型能让 PPO 更快达标吗？|Can a world model speed up PPO?"></h1>
+<p id="time-deck"></p>
+</div><span class="tag" id="time-size"></span></div>
+<div class="spread" id="time-controls">
+<div class="rail">
+<label><span data-t="训练种子|Training seed"></span><select id="init"></select></label>
+<label><span data-t="验证指标|Screen metric"></span><select id="metric"></select></label>
+</div>
+<div class="field"><span data-t="横轴 · 对数刻度|Horizontal axis · log scale"></span><div class="switch" role="group" aria-label="Training budget" id="axis"></div></div>
+<div class="field"><span data-t="达标规则|Thresholds"></span><div class="switch" role="group" aria-label="Gate definition" id="gate"></div></div>
+</div>
+<div id="thresholds" hidden>
+<label><span data-t="两档完赛率|Finish rate"></span><output for="completion"></output><input type="range" id="completion" min="0" max="100" step="1"></label>
+<label><span data-t="两档胜率|Combined wins"></span><output for="combined"></output><input type="range" id="combined" min="0" max="100" step="1"></label>
+<label><span data-t="困难胜率|Hard wins"></span><output for="hard"></output><input type="range" id="hard" min="0" max="100" step="1"></label>
+</div>
+<p id="gate-rule"></p>
+<div class="grid board" id="time-grid">
+<article>
+<div class="spread"><h2 id="plot-title"></h2><span id="xUnits" class="sub"></span></div>
+<div class="labels" id="legend" role="group" aria-label="Highlight a training method"></div>
+<svg id="curve" class="graph" role="img" aria-label="Screen outcomes by training budget"></svg>
+<div id="epoch-step"><span class="sub" data-t="查看第几批|Inspect batch"></span><div id="epochs" role="group" aria-label="Checkpoint"></div></div>
+<p class="fine note" id="curve-note"></p>
+</article>
+<article>
+<div class="spread"><h2 id="gate-title"></h2><span class="tag" id="unit"></span></div>
+<table id="gate-table"><thead></thead><tbody></tbody></table>
+<p id="clock-summary" aria-live="polite"></p>
+<div id="checkpoint"><div class="spread"><h3 id="check-title"></h3><span class="sub" id="count"></span></div>
+<table id="checkTable"><thead></thead><tbody></tbody></table></div>
+</article>
+</div>
+<section class="section">
+<div class="spread"><h2 data-t="独立测试，哪种车手赢得更多？|Who wins on fresh races?"></h2><div id="stage" class="switch" role="group" aria-label="Held-out test stage"></div></div>
+<p id="test-note"></p>
+<span id="swipe" data-t="左右滑动查看完赛率、名次和采集耗时 ↔|Scroll sideways for finishes, ranks and rollout time ↔"></span>
+<div class="table-wrap" tabindex="0" role="region" aria-labelledby="test-note">
+<table id="test-table">
+<thead><tr><th data-t="训练方法|Method"></th><th data-t="中等胜率|L1 wins"></th><th data-t="困难胜率|L2 wins"></th><th data-t="训练总耗时|Total"></th><th data-t="完赛率|Finish"></th><th data-t="平均名次 ↓|Rank ↓"></th><th data-t="PPO 场次|PPO races"></th><th data-t="采集耗时|Rollout"></th></tr></thead>
+<tbody></tbody></table></div>
+<p class="fine" id="budget-note"></p>
+<details id="paired">
+<summary data-t="相对 PPO 的胜率差与 95% 配对区间|Win-rate differences vs PPO with paired 95% intervals"></summary>
+<div class="table-wrap"><table><thead><tr><th data-t="方法|Method"></th><th data-t="中等 · 百分点|L1 · points"></th><th data-t="困难 · 百分点|L2 · points"></th></tr></thead><tbody id="differences"></tbody></table></div>
+<p id="pair-note"></p>
+</details>
+<details><summary data-t="四组实验如何保持可比？|How are the four runs matched?"></summary>
+<p id="method-note"></p>
+<p data-t="每次更新都需要游戏采样。世界模型用新轨迹学习状态和奖励，再从真实状态推演四次决策，将回报梯度传给策略。离散动作采用直通估计，梯度有偏。|Every update uses new game data. The model learns state changes and rewards, then unrolls four decisions from real states and backpropagates returns to the policy. A straight-through estimator for discrete actions gives biased gradients."></p>
+<p data-t="计时包含采样、传输、示范采集、模仿预训练、模型拟合和采样时等待工作进程轮换的时间。首次建池、此前训练教师、保存权重和独立评测不计入。秒数仅适用于本次共享硬件对照。|Timing includes rollouts, transfer, optimization and waits for replacement workers, including during demonstration collection. Initial pool setup, prior teacher training, saving weights and separate evaluations are excluded. Times refer to this shared machine."></p>
+<p><span data-t="训练日志的 48 维状态误差含两维已知动作。模型直接写入新动作，冻结基准保留旧动作。最后一批另算了去掉这两维后的平均绝对误差。|The 48-feature error includes two known commands. The model copies the supplied action while the baseline holds the previous one. The final batch also reports MAE without those two features."></span> <a download href="__BASE__results/efficiency/known-actions.csv" data-t="46 维误差表 ↓|46-feature check ↓"></a></p>
+</details>
+<div class="actions">
+<a download href="__BASE__results/efficiency/curves.csv" data-t="计时曲线 ↓|Timing curves ↓"></a>
+<a download href="__BASE__results/efficiency/summary.csv" data-t="逐次测试 ↓|Test scores ↓"></a>
+<a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/docs/imagination.md" data-t="实验方案 ↗|Study protocol ↗"></a>
+<a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/scripts/efficiency.py" data-t="训练代码 ↗|Training code ↗"></a>
+</div>
+</section>
+</section>
+<footer><span data-t="Lighthouse　·　单圈　·　第四位起步　·　三辆内置 AI|Lighthouse · One lap · P4 start · Three native rivals"></span>
+<a href="https://github.com/GavinQZhang/stk-racing-lab/tree/main/results" data-t="查看实验数据 ↗|Browse all data ↗"></a></footer>
+</main>
+<script type="application/json" id="recorded">__DATA__</script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const {study,branches,timing} = JSON.parse(el('recorded').textContent);
+const {scenes} = branches;
+const query = new URLSearchParams(location.search);
+const n = study.screen_per_level;
+let en = query.get('lang')==='en';
+let view = query.get('view')==='time' || location.hash==='#timing' ? 'time' : 'branches';
+const tr = (zh,english) => en ? english : zh;
+const txt = (id,value) => {el(id).textContent=value};
+const unique = values => [...new Set(values)];
+const mean = arr => arr.reduce((sum,x)=>sum+x,0)/arr.length;
+const num = (x,digits=3) => (Math.abs(x)<0.5*10**-digits?0:x).toFixed(digits);
+const pct = r => num(r*100,1)+'%';
+const count = x => x.toLocaleString('en-US',{maximumFractionDigits:1});
+const signed = (x,k=3) => (x>=0.5*10**-k?'+':'')+num(x,k);
+const choose = (choices,key,fallback) => choices.find(x=>String(x)===query.get(key)) ?? fallback;
+const range = (xs,padding=.08) => {
+  const lo=Math.min(...xs),hi=Math.max(...xs),p=(hi-lo||Math.max(.05,Math.abs(lo)))*padding;
+  return [lo-p,hi+p];
+};
+function add(parent,tag,text='',cls=''){
+  const node=document.createElement(tag);
+  if(text!=='')node.textContent=text;
+  if(cls)node.className=cls;
+  parent.append(node);
+  return node;
+}
+function pressed(button,active){button.setAttribute('aria-pressed',String(active))}
+function options(id,list,selected){
+  const s=el(id);s.replaceChildren();
+  for(const [key,label] of list)s.add(new Option(label,String(key)));
+  s.value=String(selected);
+}
+function group(id,list,active,update){
+  const root=el(id);
+  if(root.childElementCount!==list.length){
+    root.replaceChildren();
+    for(const [key] of list){
+      const btn=add(root,'button');
+      btn.onclick=()=>update(key);
+    }
+  }
+  list.forEach(([key,label],i)=>{
+    const btn=root.children[i];
+    btn.textContent=label;pressed(btn,key===active)
+  });
+}
+function readout(root,label,display,cls='',note=''){
+  const item=add(root,'div','','readout');
+  add(item,'span',label);
+  add(item,'strong',display,cls);
+  if(note)add(item,'div',note,'mono');
+}
+function vector(parent,tag,attrs={},text){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+  if(text!=null)node.textContent=text;
+  parent.append(node);
+  return node;
+}
+const line = (root,x1,y1,x2,y2,stroke,attrs={}) =>
+  vector(root,'line',{x1,y1,x2,y2,stroke,...attrs});
+const label = (root,x,y,text,anchor='middle') =>
+  vector(root,'text',{x,y,'text-anchor':anchor,class:'axis-text'},text);
+function series(root,xs,ys,color,width=2.1,dashes=''){
+  const points=xs.map((x,i)=>x+','+ys[i]).join(' ');
+  return vector(root,'polyline',{points,fill:'none',stroke:color,'stroke-width':width,
+    'stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':dashes||'none'});
+}
+function marker(root,shape,x,y,color,r=3.3,selected=false){
+  const s={fill:color,stroke:selected?'#fff':'#0c1e30','stroke-width':selected?1.8:1};
+  if(shape===1)return vector(root,'rect',{x:x-r,y:y-r,width:2*r,height:2*r,rx:1,...s});
+  if(shape===2)return vector(root,'polygon',{points:[[x,y-r*1.4],[x+r*1.3,y],[x,y+r*1.4],[x-r*1.3,y]].join(' '),...s});
+  if(shape===3)return vector(root,'polygon',{points:[[x,y-r*1.5],[x+r*1.3,y+r],[x-r*1.3,y+r]].join(' '),...s});
+  return vector(root,'circle',{cx:x,cy:y,r,...s});
+}
+function chart(root){
+  const w=Math.max(root.clientWidth,228),h=root.clientHeight;
+  root.replaceChildren();root.setAttribute('viewBox','0 0 '+w+' '+h);
+  return {w,h};
+}
+function grid(root,x0,x1,ticks,Y,fmt){
+  for(const value of ticks){
+    const y=Y(value);
+    line(root,x0,y,x1,y,Math.abs(value)<1e-9?'#52718b':'#2a4155');
+    label(root,x0-7,y+4,fmt(value),'end');
+  }
+}
+const colors=['#ffbe59','#49f6c1'];
+const levelLabel=d=>d===2?tr('L2 · 困难','L2 · Hard'):tr('L1 · 中等','L1 · Medium');
+const timeLabel=h=>num((h+1)*.3,1)+' s';
+const tactic=i=>[tr('左偏','Left'),tr('基准线','Base'),tr('右偏','Right')][Math.floor(i/3)]+' / '+
+                 [tr('收油','Lift'),tr('巡航','Cruise'),tr('进攻','Attack')][i%3];
+const levels=unique(scenes.map(s=>s.level));
+let horizon=choose([1,2,3,4],'h',4)-1;
+let measure=choose(['return','effect','speed'],'m','effect');
+const profile=(s,h,kind)=>{
+  const start=kind==='speed'?2:0;
+  const matrix=[0,1].map(i=>s.actions.map(a=>a[h][start+i]));
+  if(kind==='effect')return matrix.map(v=>{const avg=mean(v);return v.map(x=>x-avg)});
+  return matrix;
+};
+const maximum=values=>values.indexOf(Math.max(...values));
+const maxima=values=>values.flatMap((x,i)=>Math.max(...values)-x<1e-9?[i]:[]);
+const regret=s=>{
+  const [real,pred]=profile(s,horizon,'return');
+  return Math.max(...real)-real[maximum(pred)];
+};
+function example(level,kind){
+  const pool=scenes.filter(s=>s.level===level);
+  const spread=s=>{
+    const values=profile(s,horizon,'return')[0];
+    return Math.max(...values)-Math.min(...values)
+  };
+  if(kind==='miss')return pool.sort((a,b)=>regret(b)-regret(a))[0];
+  pool.sort((a,b)=>spread(a)-spread(b));
+  if(kind==='range')return pool.at(-1);
+  if(kind==='match')return pool.filter(s=>regret(s)<1e-9).at(-1);
+  return pool[Math.floor((pool.length-1)/2)];
+}
+const initialLevel=choose(levels,'d',levels.at(-1));
+const fromURL=scenes.filter(s=>s.level===initialLevel&&s.seed===Number(query.get('s')));
+let scene=fromURL.find(s=>s.prefix===Number(query.get('k')))??fromURL[0]??example(initialLevel,'median');
+let action=choose([0,1,2,3,4,5,6,7,8],'a',maximum(profile(scene,horizon,'return')[1]));
+function jump(s){
+  scene=s;action=maximum(profile(scene,horizon,'return')[1]);
+  renderBranches();
+}
+function branchControls(){
+  const level=scene.level;
+  const pool=scenes.filter(s=>s.level===level);
+  const seeds=unique(pool.map(s=>s.seed));
+  const prefixes=pool.filter(s=>s.seed===scene.seed);
+  options('level',levels.map(d=>[d,levelLabel(d)]),level);
+  options('seed',seeds.map(s=>[s,s]),scene.seed);
+  options('prefix',prefixes.map(s=>[s.prefix,s.prefix+' · '+num(s.time_s,1)+' s']),scene.prefix);
+  const examples=[
+    ['pick',tr('选择示例…','Jump to…')],
+    ['median',tr('收益极差中位','Median spread')],
+    ['range',tr('收益极差最大','Widest spread')],
+    ['miss',tr('选错代价最大','Largest regret')]
+  ];
+  if(example(level,'match'))examples.push(['match',tr('首选吻合','Best pick matches')]);
+  options('example',examples,'pick');
+  group('horizon',[0,1,2,3].map(h=>[h,timeLabel(h)]),horizon,h=>{horizon=h;renderBranches()});
+  group('measure',[
+    ['effect',tr('相对回报','Effect')],['return',tr('回报','Return')],['speed',tr('速度','Speed')]
+  ],measure,k=>{measure=k;renderBranches()});
+  const at=el('scene-context');
+  at.replaceChildren();
+  for(const [key,value] of [
+    [tr('时刻','TIME'),num(scene.time_s,2)+' s'],[tr('名次','RANK'),'P'+scene.rank],
+    [tr('里程','DISTANCE'),num(scene.metres,1)+' m'],[tr('前向速度','SPEED'),num(scene.speed,2)+' m/s'],
+    ['ENGINE',scene.engine_seed]
+  ]){
+    const span=add(at,'span',key+' ');add(span,'b',value)
+  }
+  txt('actor',branches.actor.toUpperCase());
+}
+el('level').onchange=e=>{
+  const d=+e.target.value;
+  const same=scenes.find(s=>s.level===d&&s.seed===scene.seed&&s.prefix===scene.prefix);
+  jump(same??example(d,'median'))
+};
+el('seed').onchange=e=>{
+  const pool=scenes.filter(s=>s.level===scene.level&&s.seed===+e.target.value);
+  jump(pool.find(s=>s.prefix===scene.prefix)??pool[0])
+};
+el('prefix').onchange=e=>jump(scenes.find(s=>s.level===scene.level&&s.seed===scene.seed&&s.prefix===+e.target.value));
+el('example').onchange=e=>{
+  if(e.target.value!=='pick')jump(example(scene.level,e.target.value));
+};
+const display=x=>measure==='speed'?num(x,2):signed(x);
+const wide=x=>measure==='speed'?num(x,2):signed(x,4);
+function renderMatrix(){
+  const box=el('matrix');
+  if(!box.children.length){
+    for(let i=0;i<16;i++){
+      if(i<4||i%4===0){add(box,'span');continue}
+      const a=3*(Math.floor(i/4)-1)+(i%4-1);
+      const b=add(box,'button','','tile');
+      add(b,'strong','','mint');add(b,'strong','','gold');
+      vector(b,'svg',{viewBox:'0 0 100 20',preserveAspectRatio:'none','aria-hidden':'true'});
+      b.onclick=()=>{action=a;renderSelected()};
+    }
+  }
+  const labels=['',tr('收油','Lift'),tr('巡航','Cruise'),tr('进攻','Attack'),tr('左偏','Left'),tr('基准线','Base'),tr('右偏','Right')];
+  [...box.querySelectorAll('span')].forEach((s,i)=>s.textContent=labels[i]);
+  const histories=[0,1,2,3].map(h=>profile(scene,h,measure));
+  const values=histories[horizon];
+  const [lo,hi]=range(histories.flat(2),.13);
+  const Y=v=>19-(v-lo)*18/(hi-lo);
+  const best=values.map(maxima);
+  const xs=[2,34,66,98];
+  [...box.querySelectorAll('button')].forEach((b,a)=>{
+    const svg=b.lastElementChild;svg.replaceChildren();
+    if(lo<0&&hi>0)line(svg,0,Y(0),100,Y(0),'#587285',{'stroke-width':.6});
+    for(const j of [1,0]){
+      const cell=b.children[1-j];
+      cell.textContent=display(values[j][a]);
+      cell.classList.toggle('top',best[j].includes(a));
+      const ys=histories.map(x=>Y(x[j][a]));
+      series(svg,xs,ys,colors[j],1.3,j?'':'3 2');
+      vector(svg,'circle',{cx:xs[horizon],cy:ys[horizon],r:1.9,fill:colors[j]});
+    }
+    b.setAttribute('aria-label',tactic(a)+tr('，预测 ', ', model ')+wide(values[1][a])+tr('，实测 ', ', game ')+wide(values[0][a]));
+  });
+  const notes={
+    effect:tr('各自减去九个战术的平均回报。正值表示高于平均值。','Each side subtracts its own nine-action mean. Positive means above average.'),
+    return:tr('从干预时刻开始累加奖励，折扣因子为 ','Discounted reward from the intervention, with a factor of ')+study.gamma+tr('。','.'),
+    speed:tr('前向速度特征，单位 m/s。转换后的范围为 5 至 41，与游戏仪表的总速度不同。','Forward speed feature in m/s, clipped to 5–41. The game HUD shows scalar speed.')
+  };
+  txt('measure-note',notes[measure]+' '+tr('小图共用纵轴。默认示例的实测回报极差接近该难度的中位数。','Mini charts share a vertical scale. The default example is near the median return spread for this level.'));
+}
+function drawTrace(){
+  const root=el('trace'),{w,h}=chart(root);
+  const values=[0,1,2,3].map(t=>profile(scene,t,measure).map(xs=>xs[action]));
+  const seriesData=[0,1].map(j=>values.map(pair=>pair[j]));
+  const [lo,hi]=range(seriesData.flat(),.15);
+  const x0=53,x1=w-23,y0=19,y1=h-29;
+  const X=i=>x0+i*(x1-x0)/3,Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
+  const xs=[0,1,2,3].map(X);
+  const digits=hi-lo>=2?1:hi-lo>=.06?2:3;
+  const ticks=[0,1,2,3].map(i=>lo+i*(hi-lo)/3);
+  grid(root,x0,x1,ticks,Y,x=>num(x,digits));
+  line(root,X(horizon),y0,X(horizon),y1,'#dbe8f4',{'stroke-dasharray':'3 3'});
+  for(const i of [0,1,2,3])label(root,X(i),h-6,timeLabel(i));
+  for(const j of [1,0]){
+    const ys=seriesData[j].map(Y);
+    series(root,xs,ys,colors[j],2.3,j?'':'5 4');
+    xs.forEach((x,i)=>marker(root,1-j,x,ys[i],colors[j],i===horizon?4.6:3.1,i===horizon));
+  }
+  root.setAttribute('aria-label',tactic(action)+' · '+values.map((v,i)=>timeLabel(i)+' '+tr('模型 ','model ')+wide(v[1])+tr(' 实测 ',' game ')+wide(v[0])).join(' · '));
+}
+function bestLabel(values){
+  const ids=maxima(values);
+  return tactic(ids[0])+(ids.length>1?tr(' 等 '+ids.length+' 项并列',' ('+ids.length+' tied)'):'');
+}
+function renderSelected(){
+  [...el('matrix').querySelectorAll('button')].forEach((b,i)=>pressed(b,i===action));
+  const [actual,model]=profile(scene,horizon,measure);
+  txt('choice-title',tactic(action));
+  txt('h-label','+'+timeLabel(horizon)+(measure==='speed'?'  ·  m/s':''));
+  const values=el('selected-values');values.replaceChildren();
+  readout(values,tr('模型预测','Predicted'),wide(model[action]),'mint');
+  readout(values,tr('游戏实跑','Observed'),wide(actual[action]),'gold');
+  readout(values,tr('绝对误差','Abs. error'),num(Math.abs(model[action]-actual[action]),measure==='speed'?2:4));
+  drawTrace();
+  const o=el('outcome');o.replaceChildren();
+  const [real,pred]=profile(scene,horizon,'return');
+  const p=maximum(pred),loss=regret(scene);
+  add(o,'span',tr('按回报，模型首选','By return, the model picks '));
+  add(o,'strong',tactic(p),'mint');
+  if(loss<1e-9){
+    add(o,'span',tr('，实测也达到最高回报。',' and reaches the highest observed return.'));
+  }else{
+    add(o,'span',tr('，实测最佳是 ','. The game favors '));
+    add(o,'strong',bestLabel(real),'gold');
+    add(o,'span',tr('，选错少得 '+num(loss,4)+'。','. The pick gives up '+num(loss,4)+'.'));
+  }
+  if(maxima(pred).length>1)add(o,'span',tr(' 预测并列时取最小编号。',' Ties use the lowest action ID.'));
+  const bestEngine=maxima(real).length;
+  if(loss<1e-9&&bestEngine>1)add(o,'span',tr(' 实测有 '+bestEngine+' 个并列最优。',' '+bestEngine+' tactics tie for the best measured return.'));
+  txt('selected-hint',tr('此刻车手原本会选 ','The deployed actor would pick ')+tactic(scene.greedy)+tr('。实际比赛中，车手每 0.3 秒重新决策。','. During racing it chooses again every 0.3 s.'));
+  updateURL();
+}
+function renderStudy(){
+  const stats=branches.stats[horizon];
+  const labels={
+    return_mae:tr('回报绝对误差','Return MAE'),
+    model_effect_mae:tr('相对回报误差','Effect MAE'),
+    blind_effect_mae:tr('忽略动作时的误差','Action-blind MAE'),
+    effect_gain:tr('动作效应误差减少量','Effect MAE reduction'),
+    advantage_random:tr('较均匀随机多得的回报','Gain over random'),
+    regret:tr('与实测最优的回报差','Regret'),
+    speed_mae:tr('速度误差 (m/s)','Speed MAE (m/s)'),
+    constant_speed_mae:tr('匀速假设误差 (m/s)','Constant speed MAE (m/s)')
+  };
+  const order=['model_effect_mae','blind_effect_mae','effect_gain','advantage_random','regret','return_mae','speed_mae','constant_speed_mae'];
+  const top=el('metrics'),body=el('intervals');
+  top.replaceChildren();body.replaceChildren();
+  txt('global-heading',tr('两档难度合计，向前预测 ','Both levels, looking ahead ')+timeLabel(horizon));
+  txt('panel-size',tr(scenes.length+' 个状态  /  '+count(scenes.length*9)+' 条分支',scenes.length+' STATES  /  '+count(scenes.length*9)+' BRANCHES'));
+  for(const key of order){
+    const [x,low,high]=stats[key];
+    const fmt=(v)=>['advantage_random','effect_gain'].includes(key)?signed(v,4):num(v,4);
+    if(order.indexOf(key)<4){
+      const cls=key==='model_effect_mae'?'mint':key==='blind_effect_mae'?'gold':'';
+      readout(top,labels[key],fmt(x),cls,'['+num(low,3)+', '+num(high,3)+']');
+    }
+    const trNode=add(body,'tr');
+    add(trNode,'th',labels[key]);
+    for(const value of [x,low,high])add(trNode,'td',fmt(value));
+  }
+  const [,low,high]=stats.effect_gain;
+  const direction=low>0?
+    tr('区间完全高于零，模型对战术差异的预测误差更小。','The interval is above zero. The model estimates action effects more accurately.'):
+    high<0?tr('区间完全低于零，模型预测战术差异的误差更大。','The interval is below zero. The model estimates action effects less accurately.'):
+    tr('区间含零，尚不能确认模型能稳定减少这类误差。','The interval spans zero. The data do not clearly establish an improvement.');
+  txt('global-note',tr('误差减少量等于忽略动作时的平均绝对误差减去模型误差。方括号给出 95% 配对区间。','Reduction is action-blind mean absolute error minus model error. Brackets show paired 95% intervals. ')+direction);
+  const seeds=unique(scenes.map(s=>s.engine_seed)).length;
+  txt('sampling-note',tr('每条分支独立启动游戏，核对干预前轨迹和 92 维输入。仅使用完整九项的起始状态，排除 '+branches.skipped+' 组。按 '+seeds+' 个引擎种子整组重采样 10,000 次，每次保留同一种子的两档难度和所有决策点。分支只跑部分赛程，不计入胜率。',
+    'A fresh process replays each prefix and checks its trace and 92 inputs. Only complete groups of nine are included. Excluded groups '+branches.skipped+'. The paired bootstrap resamples '+seeds+' engine seeds 10,000 times, keeping both levels and all prefixes together. Branches are partial laps excluded from win rates.'));
+}
+function renderBranches(){
+  branchControls();renderMatrix();renderSelected();renderStudy();
+}
+
+const arms=['ppo','clone','world','warm'];
+const hues={ppo:'#ffbe59',clone:'#ee98d2',world:'#49f6c1',warm:'#87aaff'};
+const armText=k=>({
+  ppo:'PPO',clone:tr('模仿 → PPO','BC → PPO'),world:tr('世界模型','World model'),
+  warm:tr('模型 → PPO','Model → PPO'),'sprint-rule':tr('固定战术','Fixed tactic')
+})[k];
+const metricNames=()=>({
+  combined:tr('两档胜率','Overall wins'),medium:tr('中等胜率','Medium wins'),
+  hard:tr('困难胜率','Hard wins'),completion:tr('完赛率','Finishes')
+});
+let init=choose(['all',...study.seeds],'init','all');
+let axis=choose(['seconds','races'],'x','seconds');
+let metric=choose(Object.keys(metricNames()),'metric','combined');
+let epoch=choose(study.checkpoints,'e',study.switch_after);
+let stage=choose(['final','stop'],'test','final');
+let gate=choose(['fixed','custom'],'gate','fixed');
+let focus=choose(arms,'focus','');
+const thresholds={...study.goal};
+for(const key of Object.keys(study.goal)){
+  const value=Number(query.get(key));
+  if(query.has(key)&&Number.isInteger(value)&&value>=0&&value<=100)thresholds[key]=value/100;
+  el(key).oninput=e=>{thresholds[key]=Number(e.target.value)/100;renderTiming()};
+}
+const target=()=>gate==='fixed'?study.goal:thresholds;
+const seedsNow=()=>init==='all'?study.seeds:[init];
+const run=(arm,seed)=>timing.runs[arm+'-'+seed];
+const groupRuns=arm=>seedsNow().map(s=>run(arm,s));
+const rates=p=>({
+  combined:p.wins/(2*n),medium:p.medium/n,hard:p.hard/n,completion:p.finishes/(2*n)
+});
+function clears(p){
+  if(gate==='fixed')return p.pass;
+  const scores=rates(p);
+  return Object.keys(thresholds).every(k=>scores[k]>=thresholds[k]);
+}
+function confirmed(r){
+  if(gate==='fixed')return r.curve.find(p=>p.epoch===r.gate);
+  return r.curve.find((p,i,arr)=>i>0&&clears(p)&&clears(arr[i-1]));
+}
+function combinedPoint(arm,i){
+  const samples=groupRuns(arm).map(r=>r.curve[i]);
+  const avg={};
+  for(const k of Object.keys(metricNames()))avg[k]=mean(samples.map(p=>rates(p)[k]));
+  avg.seconds=mean(samples.map(p=>p.seconds));
+  avg.races=samples[0].races;
+  avg.passed=samples.filter(clears).length;
+  return avg;
+}
+const budget=x=>axis==='seconds'?num(x,1)+' s':count(x);
+const unit=()=>axis==='seconds'?tr('秒','seconds'):tr('场','races');
+function trainingControls(){
+  options('init',[['all',tr('全部','All')],...study.seeds.map(s=>[s,s])],init);
+  options('metric',Object.entries(metricNames()),metric);
+  group('axis',[['seconds',tr('实际耗时','Time')],['races',tr('训练场次','Races')]],axis,k=>{axis=k;renderTiming()});
+  group('gate',[['fixed',tr('预设','Registered')],['custom',tr('自选','Explore')]],gate,k=>{gate=k;renderTiming()});
+  group('stage',[['final',tr('固定预算','Fixed budget')],['stop',tr('预设早停','Early stop')]],stage,k=>{stage=k;renderTiming()});
+  group('epochs',study.checkpoints.map(e=>[e,e]),epoch,e=>{epoch=e;renderTiming()});
+  el('thresholds').hidden=gate==='fixed';
+  for(const [key,value] of Object.entries(thresholds)){
+    const percent=Math.round(100*value);
+    el(key).value=percent;
+    el(key).previousElementSibling.textContent=percent+'%';
+  }
+  const g=target();
+  const value=k=>Math.round(g[k]*100)+'%';
+  const warning=gate==='custom'?tr('探索门槛只改变此处的计时，独立测试仍使用预设规则。','Exploration changes only the timing display. Held-out tests use the registered rule. '):'';
+  txt('gate-rule',warning+tr(
+    '连续两个相邻检查点均满足完赛率 ≥ '+value('completion')+'、两档合计胜率 ≥ '+value('combined')+'、困难胜率 ≥ '+value('hard')+'，计到第二次通过为止。',
+    'Require ≥ '+value('completion')+' finishes, ≥ '+value('combined')+' wins overall and ≥ '+value('hard')+' hard wins at two consecutive checkpoints. Count through the second pass.'));
+  txt('time-deck',tr(
+    '四种方法训练同一类车手。每次用 '+count(study.epochs*study.races_per_epoch)+' 场，按相同顺序分配比赛。比较首次连续达标的耗时，再看独立赛场的胜率。',
+    'Four methods train the same actor on '+count(study.epochs*study.races_per_epoch)+' matched races per run. Compare time to a confirmed target and wins on fresh races.'));
+  txt('time-size',study.seeds.length+tr(' 次初始化  /  ',' INITS  /  ')+study.checkpoints.length+tr(' 个检查点',' CHECKPOINTS'));
+  txt('plot-title',tr('验证集 · ','Screen · ')+metricNames()[metric]);
+  txt('xUnits',tr('累计','Cumulative ')+unit()+tr(' · 对数轴',' · log scale'));
+  const plotNote=init==='all'?
+    tr('横、纵坐标均取各次训练的均值。逐个种子判断是否达标。','Coordinates average across training runs. Check the gate separately for each seed. '):
+    tr('每个点是独立保存的策略。','Each point is a saved policy. ');
+  txt('curve-note',plotNote+tr('每个检查点重跑相同的 '+n+' 个种子 × 两档难度。点选图例可突出一条曲线。','Each checkpoint races on the same '+n+' seeds at both levels. Select a legend entry to focus a line.'));
+}
+el('init').onchange=e=>{init=e.target.value==='all'?'all':Number(e.target.value);renderTiming()};
+el('metric').onchange=e=>{metric=e.target.value;renderTiming()};
+function legend(){
+  const box=el('legend');
+  if(!box.children.length){
+    arms.forEach((a,j)=>{
+      const b=add(box,'button');
+      b.style.setProperty('--color',hues[a]);
+      const svg=vector(b,'svg',{viewBox:'0 0 19 14','aria-hidden':'true'});
+      line(svg,0,7,19,7,hues[a],{'stroke-width':2});
+      marker(svg,j,9.5,7,hues[a],3.8);
+      add(b,'span');
+      b.onclick=()=>{focus=focus===a?'':a;legend();drawCurve();updateURL()};
+    })
+  }
+  arms.forEach((a,j)=>{
+    const b=box.children[j];b.lastElementChild.textContent=armText(a);
+    pressed(b,!focus||focus===a)
+  });
+}
+function drawCurve(){
+  const root=el('curve'),{w,h}=chart(root);
+  const table=arms.map(a=>study.checkpoints.map((_,i)=>combinedPoint(a,i)));
+  const points=table.flat().map(p=>p[axis]);
+  const x0=41,x1=w-18,y0=25,y1=h-30;
+  const min=Math.min(...points),max=Math.max(...points);
+  const scale=Math.log2(max/min)||1;
+  const X=value=>x0+Math.log2(value/min)/scale*(x1-x0);
+  const Y=value=>y1-(y1-y0)*value;
+  const times=Array.from({length:Math.floor(scale)+1},(_,i)=>min*2**i);
+  const ticks=axis==='seconds'?times:study.checkpoints.map(e=>e*study.races_per_epoch);
+  const selected=study.checkpoints.indexOf(epoch);
+  let lastTick=-Infinity;
+  for(const t of ticks){
+    const x=X(t);
+    if(x-lastTick<(w<360?43:47))continue;
+    const text=axis==='seconds'?(t>=10?num(t,0):num(t,1)):String(t);
+    label(root,x,h-7,text);
+    line(root,x,y0,x,y1,'#1d3346');
+    lastTick=x;
+  }
+  grid(root,x0,x1,[0,.25,.5,.75,1],Y,v=>Math.round(v*100)+'%');
+  if(Object.hasOwn(target(),metric)){
+    const goal=target()[metric];
+    line(root,x0,Y(goal),x1,Y(goal),'#b5c8d8',{'stroke-dasharray':'5 4'});
+    label(root,x1,y0-11,tr('门槛 ','Target ')+Math.round(goal*100)+'%','end');
+  }
+  const selectedX=table.map(data=>X(data[selected][axis]));
+  const x0Mark=Math.min(...selectedX),width=Math.max(...selectedX)-x0Mark;
+  vector(root,'rect',{x:x0Mark-6,y:y0,width:width+12,height:y1-y0,fill:'#dceafb',opacity:'.08',rx:3});
+  const order=[0,1,2,3].sort((a,b)=>Number(arms[a]===focus)-Number(arms[b]===focus));
+  for(const j of order){
+    const arm=arms[j],data=table[j],color=hues[arm];
+    const xs=data.map(p=>X(p[axis])),ys=data.map(p=>Y(p[metric]));
+    const g=vector(root,'g',{opacity:!focus||focus===arm?1:.2});
+    series(g,xs,ys,color,focus===arm?2.8:2.1,['','6 3','','3 4'][j]);
+    data.forEach((p,i)=>{
+      const dot=marker(g,j,xs[i],ys[i],color,i===selected?5:3.4,i===selected);
+      vector(dot,'title',{},armText(arm)+' · '+budget(p[axis])+' · '+pct(p[metric]));
+    });
+  }
+  root.onclick=e=>{
+    const x=e.clientX-root.getBoundingClientRect().left;
+    const rows=table.flatMap((data,j)=>data.map((p,i)=>({x:X(p[axis]),i,j})));
+    const candidates=focus?rows.filter(r=>arms[r.j]===focus):rows;
+    epoch=study.checkpoints[candidates.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0].i];
+    renderTiming()
+  };
+  root.style.cursor='crosshair';
+}
+function header(id,labels){
+  const table=el(id);
+  const head=table.querySelector('thead'),body=table.querySelector('tbody');
+  head.replaceChildren();body.replaceChildren();
+  const row=add(head,'tr');
+  labels.forEach(label=>add(row,'th',label));
+  return body;
+}
+function armHeader(row,arm){
+  const label=add(row,'th',armText(arm));
+  label.style.color=hues[arm]||'var(--dim)';
+  label.scope='row';
+}
+function gateTable(){
+  txt('gate-title',tr('首次确认达标','First confirmed target'));
+  txt('unit',tr('单位 ','UNIT  ')+unit());
+  const body=header('gate-table',[tr('方法','Method'),...study.seeds,tr('达标','Met')]);
+  const times=arms.map(arm=>study.seeds.map(s=>confirmed(run(arm,s))?.[axis]));
+  const shortest=study.seeds.map((_,i)=>Math.min(...times.map(xs=>xs[i]??Infinity)));
+  arms.forEach((arm,j)=>{
+    const row=add(body,'tr');armHeader(row,arm);
+    times[j].forEach((t,i)=>{
+      const cell=add(row,'td',t==null?'—':axis==='seconds'?num(t,1):count(t));
+      if(study.seeds[i]===init)cell.classList.add('active');
+      if(t===shortest[i])cell.classList.add('fast');
+      if(t==null){cell.classList.add('miss');cell.title=tr('预算内未达标','Unreached within budget')}
+    });
+    add(row,'td',times[j].filter(t=>t!=null).length+'/'+study.seeds.length);
+  });
+  const pairs=seedsNow().map(s=>[confirmed(run('ppo',s)),confirmed(run('warm',s))]);
+  const eligible=pairs.filter(([a,b])=>a&&b);
+  let result='';
+  if(init==='all'){
+    const faster=eligible.filter(([a,b])=>b[axis]<a[axis]).length;
+    const tied=eligible.filter(([a,b])=>b[axis]===a[axis]).length;
+    const slower=eligible.length-faster-tied;
+    const time=axis==='seconds';
+    result=tr(
+      '在 '+pairs.length+' 个训练种子中，有 '+eligible.length+' 个让 PPO 和模型热启动的 PPO 都达标。',
+      'Both PPO and model-initialized PPO met the target on '+eligible.length+' of '+pairs.length+' training seeds.');
+    if(eligible.length){
+      result+=tr('热启动'+(time?'用时更短':'场次更少')+' '+faster+' 次、'+(time?'更长':'更多')+' '+slower+' 次、持平 '+tied+' 次。',
+        ' The warm start took '+(time?'less time':'fewer races')+' on '+faster+', more on '+slower+' and tied on '+tied+'.');
+      const displayMean=i=>budget(mean(eligible.map(pair=>pair[i][axis])))+(time?'':tr(' 场',' races'));
+      result+=tr('仅在这些配对中，PPO 平均用 '+displayMean(0)+'，热启动平均用 '+displayMean(1)+'。',
+                 ' Within these pairs, PPO averaged '+displayMean(0)+' and the warm start averaged '+displayMean(1)+'.');
+    }
+  }else{
+    const [a,b]=pairs[0];
+    if(a&&b){
+      const diff=a[axis]-b[axis];
+      result=diff===0?tr('两种方法的达标预算相同。','The two methods reached the gate on equal budgets.'):
+        tr('与 PPO 相比，模型热启动'+(diff>0?'少用':'多用')+' '+budget(Math.abs(diff))+(axis==='races'?' 场':'')+'，差异为 '+pct(Math.abs(diff)/a[axis])+'。',
+           'The warm start used '+budget(Math.abs(diff))+(axis==='races'?(diff>0?' fewer races':' more races'):(diff>0?' less':' more'))+' than PPO, a '+pct(Math.abs(diff)/a[axis])+' difference.');
+    }else{
+      result=tr('此训练种子未能让两组都达标，不能计算配对节省量。','At least one of these two runs missed the target. A paired saving is unavailable.');
+    }
+  }
+  const beforePPO=seedsNow().filter(s=>confirmed(run('warm',s))?.epoch<=study.switch_after);
+  if(beforePPO.length)result+=tr(
+    '种子 '+beforePPO.join('、')+' 的热启动组在世界模型阶段已达标，此时 PPO 更新次数为零。',
+    ' For '+beforePPO.join(', ')+', the warm-start arm met the target in the model-based stage, before any PPO updates.');
+  txt('clock-summary',result+tr('“—” 表示预算内未连续达标。',' A dash means the target was not confirmed within budget.'));
+  const i=study.checkpoints.indexOf(epoch);
+  txt('check-title',tr('第 '+epoch+' 批','Batch '+epoch));
+  txt('count',count(epoch*study.races_per_epoch)+tr(' 场 / 每次训练',' races per run'));
+  const inspect=header('checkTable',[tr('方法','Method'),tr('累计耗时','Elapsed'),tr('中等','L1'),tr('困难','L2'),tr('完赛','Finish'),tr('通过','Pass')]);
+  for(const arm of arms){
+    const p=combinedPoint(arm,i),row=add(inspect,'tr');
+    armHeader(row,arm);add(row,'td',num(p.seconds,1)+' s');
+    for(const metric of ['medium','hard','completion'])add(row,'td',pct(p[metric]));
+    add(row,'td',p.passed+'/'+seedsNow().length);
+  }
+}
+function tests(){
+  const fixed=stage==='final';
+  const text=fixed?
+    tr('各组在全部 '+count(study.epochs*study.races_per_epoch)+' 场训练完成后测试。','All arms use their final '+count(study.epochs*study.races_per_epoch)+'-race checkpoints. '):
+    tr('使用预设规则首次连续达标的检查点。未达标者用最后一批，调整自选门槛不会改变此表。','Use the first confirmed checkpoint under the registered rule. Unreached runs use the last checkpoint. Custom thresholds do not affect this table. ');
+  const panel=tr('每档 '+study.test_per_level+' 个新比赛种子。','Each level has '+study.test_per_level+' fresh race seeds. ');
+  txt('test-note',text+panel+(init==='all'?tr('显示各次训练的均值。','Values average across training runs.'):tr('训练种子 ','Training seed ')+init+tr('。','.')));
+  const table=el('test-table').querySelector('tbody');table.replaceChildren();
+  const rates=[];
+  for(const arm of [...arms,'sprint-rule']){
+    const rule=arm==='sprint-rule';
+    const vals=rule?[]:groupRuns(arm).map(r=>r.test[stage]);
+    const means=init==='all'||rule?timing.means[stage][arm]:vals[0].levels;
+    const row=add(table,'tr');armHeader(row,arm);
+    const cells=means.map(p=>add(row,'td',pct(p.win)));
+    rates.push({means,cells});
+    add(row,'td',rule?'—':num(mean(vals.map(r=>r.total)),1)+' s');
+    add(row,'td',pct(mean(means.map(p=>p.completion))));
+    add(row,'td',num(mean(means.map(p=>p.rank)),2));
+    add(row,'td',rule?'—':count(mean(vals.map(r=>r.ppo))));
+    add(row,'td',rule?'—':num(mean(vals.map(r=>r.collect)),1)+' s');
+  }
+  for(const i of [0,1]){
+    const best=Math.max(...rates.map(r=>r.means[i].win));
+    for(const r of rates)if(Math.abs(r.means[i].win-best)<1e-8)r.cells[i].classList.add('mint');
+  }
+  txt('budget-note',tr('高亮显示该档最高胜率，保留并列。训练总耗时包含采集和优化。固定战术沿用同一底层控制器，始终选择基准线和进攻档。','Highlighted wins include ties at each level. Total time includes sampling and optimization. The fixed control shares the same steering layer and always picks the base line and attack pace.'));
+  el('paired').hidden=!timing.pairs||init!=='all';
+  if(timing.pairs&&init==='all'){
+    const target=el('differences');target.replaceChildren();
+    for(const arm of arms.slice(1)){
+      const row=add(target,'tr');armHeader(row,arm);
+      for(const [delta,low,high] of timing.pairs[stage][arm]){
+        const cell=add(row,'td',signed(delta*100,1)+' ['+num(low*100,1)+', '+num(high*100,1)+']');
+        if(low>0||high<0)cell.className=low>0?'mint':'gold';
+      }
+    }
+    txt('pair-note',tr('同场景先对各训练种子取平均，再按比赛种子配对重采样 10,000 次。区间描述这一批已训练模型在不同赛况下的变化，无法充分反映重新训练的波动。','Average over trained policies on each race seed before 10,000 paired bootstrap draws of those seeds. Intervals describe race variation conditional on these actors. They do not capture the full variation of retraining.'));
+  }
+  const r=study.races_per_epoch,k=study.switch_after;
+  txt('method-note',tr('各组使用相同的网络结构和底层控制，每批 '+r+' 场，中等和困难各半。PPO 从随机参数开始。模仿组先用一批已有 Double DQN 车手的示范训练，再切换 PPO。世界模型组通过短期推演持续更新策略。热启动组先做 '+k+' 批世界模型训练，再把策略与价值网络交给 PPO。',
+    'The four arms share an architecture and steering controller, with '+r+' races per batch split evenly between levels. PPO starts from scratch. BC learns from one batch of existing Double DQN demonstrations before PPO. The model-only arm keeps learning through short rollouts. The warm start transfers policy and value weights to PPO after '+k+' model-based batches.'));
+}
+function renderTiming(){
+  trainingControls();legend();drawCurve();gateTable();tests();updateURL();
+}
+function updateURL(){
+  if(location.protocol==='file:')return;
+  const params=new URLSearchParams({view,d:scene.level,s:scene.seed,k:scene.prefix,h:horizon+1,a:action,m:measure});
+  if(view==='time'||init!=='all'||axis!=='seconds'||gate==='custom'||metric!=='combined'||stage!=='final'||focus||epoch!==study.switch_after){
+    for(const [key,value] of Object.entries({init,x:axis,metric,e:epoch,gate,test:stage}))params.set(key,value);
+    if(focus)params.set('focus',focus);
+    if(gate==='custom')for(const [key,value] of Object.entries(thresholds))params.set(key,Math.round(value*100));
+  }
+  if(en)params.set('lang','en');
+  history.replaceState(null,'','?'+params);
+}
+function render(){
+  document.documentElement.lang=en?'en':'zh-CN';
+  document.title='STK Racing Lab · '+(view==='time'?tr('训练计时','Training time'):tr('世界模型','World model'));
+  document.querySelectorAll('[data-t]').forEach(node=>node.textContent=tr(...node.dataset.t.split('|')));
+  document.querySelectorAll('a[data-local]').forEach(node=>{
+    const u=new URL(node.href);
+    if(en)u.searchParams.set('lang','en');else u.searchParams.delete('lang');
+    node.href=u.href;
+  });
+  txt('lang',en?'中文':'EN');
+  pressed(el('view-branches'),view==='branches');pressed(el('view-time'),view==='time');
+  el('branches').hidden=view!=='branches';el('timing').hidden=view!=='time';
+  if(view==='time')renderTiming();else renderBranches();
+}
+el('lang').onclick=()=>{en=!en;render()};
+el('view-branches').onclick=()=>{view='branches';render()};
+el('view-time').onclick=()=>{view='time';render()};
+window.addEventListener('resize',()=>{if(view==='time')drawCurve();else drawTrace()});
+render();
+</script>
+</body>
+</html>

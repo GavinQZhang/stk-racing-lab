@@ -22,12 +22,37 @@ The cloning arm queries the already available frozen DDQN tactic head on the Spr
 - Hold the fitted dynamics and value weights fixed. Start at real states, simulate four decisions (1.2 seconds) and maximize discounted model rewards plus the terminal value, entropy and a penalty for leaving the sampling policy. Backpropagate through state transitions. The straight-through Gumbel softmax selects a discrete one-hot in the forward pass and uses a soft surrogate in the backward pass. The gradient is biased. Model errors, especially around collisions and pickups, can compound.
 - Return to the engine for the next batch. Greedy evaluation only uses NumPy actor weights. Neither the model nor the critic is in the deployment loop.
 
+## How much of the state error comes from the known action?
+
+The original 48-feature local-state curves compare the complete predictor against holding all local features at their starting values. Two of those features, columns 18 and 19 counting from zero, store the previous tactic's lateral and pace commands. The model writes both directly from the supplied action. Holding the starting state incurs an error whenever either command changes. This gives the complete predictor an advantage even before it learns any dynamics.
+
+The [46-feature check](../results/efficiency/known-actions.csv) covers all three world-only runs on the **last incoming batch**. Each model had trained through batch 63 when it predicted batch 64. The saved buffer provides the action changes for those same windows. The check uses the original pre-update errors from [updates.csv](../results/efficiency/updates.csv), without evaluating the updated weights on their own training data.
+
+For each race with `D` decisions, use `max(D − 4, 0)` four-decision windows, excluding the terminal transition. At step 1 or 3, compare the two starting commands to those at the prediction target. Each command is −1, 0 or 1. The counts `d0` through `d4` give the number of windows at each absolute error summed over both commands.
+
+```text
+N = windows = d0 + d1 + d2 + d3 + d4
+abs_error_sum = d1 + 2 × d2 + 3 × d3 + 4 × d4
+C = action_mae_48 = abs_error_sum / (48 × N)
+model_mae_46 = 48 × model_mae_48 / 46
+hold_mae_46  = 48 × (hold_mae_48 − C) / 46
+```
+
+The subtraction uses the exact counts. Original float32 means were logged to eight decimal places, so the converted means inherit that rounding. The public audit checks the window counts against [train.csv](../results/efficiency/train.csv) and recomputes all reported quantities from the histogram and logged means. Recreating the histogram itself requires the local training buffer.
+
+```bash
+# Recheck the public table using only the Python standard library.
+python -m scripts.known_actions --verify --out results/efficiency
+# Regenerate from all three final local snapshots after training.
+python -m scripts.known_actions --source runs/efficiency --out runs/efficiency-eval
+```
+
 ## Decision rule fixed before evaluation
 
 Screen batches **1, 2, 4, 8, 16, 32, 48 and 64** on the same 48 new engine seeds at each level. Reserve the next 100 for testing at both levels. Candidate wrapper seeds start at 41,000. Reject all engine-seed collisions with the earlier training, evaluation, development and recording panels.
 
-1. For each training seed, a checkpoint clears the gate at ≥95% overall completion, ≥50% wins across levels and ≥40% hard wins. Require **two adjacent saved checkpoints** to clear it. Charge elapsed time, races and engine ticks to the **second** checkpoint. Report failures as unreached. Avoid extrapolation from a single early spike.
-2. Report time-to-gate alongside per-seed outcomes. Timing covers fresh rollouts, data transfer and optimization, including demonstration collection, BC and fitting the world model. Pool creation, loading initial models, checkpoint writes and separate evaluation are excluded. This measures active training on shared hardware. It is not a full job runtime or a universal hardware benchmark.
+1. For each training seed, a checkpoint clears the gate at ≥95% overall completion, ≥50% wins across levels and ≥40% hard wins. Require **two adjacent saved checkpoints** to clear it. Charge elapsed time, races and engine ticks to the **second** checkpoint. Report failures as unreached. If the warm-start arm confirms by batch 8, the model-based stage alone met the target. PPO had made zero updates at that point.
+2. Report time-to-gate alongside per-seed outcomes. Timing covers fresh rollouts, data transfer and optimization, including demonstration collection, BC and fitting the world model. Each worker handles one four-race job. The timer includes waiting for replacement workers during collection. Initial pool creation, learner initialization before training, checkpoint writes and separate evaluation are excluded. The reported seconds measure active training on this shared machine.
 3. Freeze the gate-confirming checkpoint per run (use batch 64 for censored runs). Test those and the fixed-budget final checkpoints on the independent 100-seed panel. Keep a fixed Sprint control. For every group compare both difficulties, with paired uncertainty over the same races and all three training seeds visible. Treat small estimated differences cautiously. With three training seeds there is limited evidence about training variance.
 4. For a playable model choose the strongest fixed-budget actor of each arm on the **screen**, by finish count, wins, lower rank, then lower time, with seed order breaking ties. Never use the test panel to choose weights.
 
