@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STK Racing Lab · Lighthouse</title>
+<meta name="description" content="Inspect a real four-kart race from the back of the grid. Synced telemetry, three opponents, Double DQN and a paired benchmark.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2308131f'/%3E%3Cpath stroke='%2349f6c1' stroke-width='4' d='M4 25l6-18m-1 18l6-18m1 18l6-18'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#08131f;--panel:#0e1e2e;--ink:#f0f6ff;--muted:#a6bdd0;--rule:#263c50;--mint:#49f6c1;--gold:#ffbd53}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.52 system-ui,"Noto Sans CJK SC",sans-serif}
+main{max-width:1360px;margin:auto;padding:0 34px 40px}
+a{color:inherit;text-decoration:none}
+header,.row,nav,.controls,.key,.foot{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header,.foot{justify-content:space-between;border-bottom:1px solid var(--rule);padding:18px 0}
+.brand{display:flex;align-items:center;gap:14px;font:bold italic 21px Arial;letter-spacing:-.5px}
+.slash{display:inline-block;width:27px;height:22px;transform:skew(-19deg);background:linear-gradient(90deg,var(--mint) 0 26%,transparent 26% 37%,var(--mint) 37% 63%,transparent 63% 74%,white 74%)}
+nav,.meta,.caption,.foot{color:var(--muted);font-size:13px}
+.tag,.mono,.key,output,.caption b{font:13px/1.4 ui-monospace,"DejaVu Sans Mono",monospace;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.tag{color:var(--mint);font-weight:700}
+h1{font-size:clamp(26px,3.3vw,43px);line-height:1.15;letter-spacing:-1px;margin:9px 0 14px}
+.title{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;padding:27px 0 19px}
+.title strong{font:italic 900 36px Arial;color:var(--mint)}
+.layout{display:grid;grid-template-columns:minmax(0,2.65fr) minmax(270px,1fr);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+section{min-width:0}
+h1{text-wrap:balance}
+.screen{position:relative;display:block;background:#060d16;isolation:isolate}
+.screen button,.screen #waiting{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:28px;padding:12px 23px;border:none;background:var(--mint);color:var(--bg);box-shadow:0 0 0 6px #09132044;font-weight:800;white-space:nowrap}
+.screen #waiting{pointer-events:none;background:#08131fdc;color:white;font-size:13px}
+.screen button:hover{background:#fff;color:var(--bg)}
+button[hidden],div[hidden]{display:none!important}
+.screen:fullscreen{display:flex;align-items:center;justify-content:center}
+.screen:fullscreen video{max-width:100vw;max-height:100vh}
+.screen:fullscreen button{display:block}
+#expand{font:18px/1 monospace;padding:7px 9px}
+@media (max-width:450px){#expand{padding:6px}#seek{min-width:25px}.controls{gap:6px}output{font-size:10px;letter-spacing:0}}
+video{width:100%;display:block;aspect-ratio:16/9;background:#060d16;cursor:pointer}
+aside{padding:20px 22px;background:var(--panel)}
+button,select{font:inherit;background:transparent;border:1px solid var(--rule);border-radius:6px;color:var(--ink);padding:8px 11px;cursor:pointer}
+button:hover,select:hover,a:hover{color:var(--mint);border-color:var(--mint)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+nav button{padding:5px 12px}
+.controls{padding:13px 17px 13px 0;gap:13px;flex-wrap:nowrap}
+#play{color:var(--bg);background:var(--mint);font-weight:700;width:82px;min-width:66px;font-size:14px}
+#seek{width:100%;min-width:50px;margin:0;accent-color:var(--mint);cursor:pointer}
+output{white-space:nowrap;color:var(--muted);font-size:12px}
+select{padding:7px 4px;font-size:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px 6px;padding-bottom:13px}
+.value{font:italic 900 33px/1.25 Arial;font-variant-numeric:tabular-nums}
+.value small{font:12px system-ui;color:var(--muted);margin-left:6px}
+#place{color:var(--mint)}
+#passes{color:var(--gold)}
+.tag2{font-size:13px;letter-spacing:.06em;color:var(--muted);margin-bottom:3px}
+h2{font-size:17px;margin:17px 0 12px;letter-spacing:.02em}
+.event{border-left:3px solid var(--gold);background:var(--bg);width:100%;display:flex;gap:12px;align-items:center;margin:7px 0;padding:10px 9px;text-align:left}
+.event b{font:600 13px monospace;color:var(--gold)}
+.event span{flex:1;font-size:13px}
+.event:hover{border-left-color:var(--mint)}
+.info{padding:12px 0;font-size:13px;color:var(--muted)}
+.action{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-block:1px solid var(--rule);gap:7px}
+#choice{font:700 14px monospace;text-transform:uppercase;color:var(--mint)}
+.graph{padding:10px 0 0}
+.graph .row{justify-content:space-between}
+.key span:before{content:"";display:inline-block;vertical-align:middle;width:11px;height:4px;background:var(--c);margin-right:7px}
+canvas{display:block;width:100%;height:180px;cursor:crosshair}
+.foot{border-top:1px solid var(--rule);border-bottom:0;margin-top:19px;font-size:12px}
+.foot a{color:var(--mint)}
+#fallback{padding:9px 13px;background:#402f19;color:#ffe2ae;font-size:13px}
+@media(max-width:920px){main{padding:0 18px 26px}.layout{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(4,1fr)}aside{padding:16px}.event{min-height:42px}.title{padding-top:19px}.controls{padding-right:0}#events{display:flex;gap:8px;flex-wrap:wrap}#events button{flex:1;min-width:165px}.value{font-size:26px}.info{padding:8px 0}.title strong{font-size:32px}}
+@media(max-width:540px){main{padding-inline:12px}.tiles{grid-template-columns:1fr 1fr}.title .result{display:none}nav{gap:10px;font-size:12px}.brand{font-size:18px}.controls{gap:8px}output{font-size:11px}.graph .row{gap:2px}#play{min-width:57px;padding:8px 4px}.tag,.mono{font-size:11px}h1{font-size:26px}}
+
+.featured, .results a{color:var(--mint)}
+select option{color:var(--ink);background:var(--panel)}
+.tag2{letter-spacing:.02em}
+.results{padding-top:24px;margin-top:28px;border-top:1px solid var(--rule)}
+.results h2{font-size:24px;letter-spacing:-.35px;margin:6px 0 10px}
+.results p{color:var(--muted);margin:0 0 10px;font-size:14px}
+.board{display:grid;grid-template-columns:1.2fr 1fr;gap:40px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--muted);font-weight:500}
+td,th{border-bottom:1px solid var(--rule);padding:10px 5px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+tr.active{color:var(--mint);font-weight:700}
+.results a{font-size:13px}
+.results img{display:block;width:100%;border-radius:5px;margin:12px 0 0}
+.results .row{gap:10px 20px;margin-top:17px}
+@media(max-width:840px){.board{grid-template-columns:1fr;gap:22px}.results h2{font-size:21px}}
+@media(max-width:540px){.results p{font-size:13px}td,th{padding-inline:2px}table{font-size:12px}th{font-size:11px}header{gap:11px}nav{width:100%;justify-content:space-between}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><i class="slash"></i>STK RACING LAB</div><nav><a class="featured" href="__BASE__media/showcase.mp4" data-zh="看精华短片 ↗" data-en="Watch the reel ↗">看精华短片 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-zh="方法与复现" data-en="Methods">方法与复现</a><a href="__BASE__results/races.csv" download data-zh="逐场数据 ↗" data-en="Race data ↗">逐场数据 ↗</a><button id="lang">EN</button></nav></header>
+<div class="title"><div><div class="tag">01 / LIGHTHOUSE &nbsp; · &nbsp; DOUBLE DQN</div>
+<h1 data-zh="末位发车，冲线前夺回第一" data-en="From fourth to a late pass for the win">末位发车，冲线前夺回第一</h1>
+<div class="meta mono" id="run"></div></div><div class="result"><div class="tag2" data-zh="本场终点名次" data-en="FINAL POSITION">本场终点名次</div><strong id="finish"></strong></div></div>
+<div class="layout"><section>
+<div class="screen" id="screen"><video preload="auto" muted playsinline id="race" aria-label="SuperTuxKart replay" src="__STREAM__" poster="__POSTER__"></video>
+<button id="start" data-zh="▶　播放完整一圈" data-en="▶　Watch the lap">▶　播放完整一圈</button>
+<div id="waiting" hidden data-zh="正在加载比赛画面…" data-en="Loading the race…">正在加载比赛画面…</div></div>
+<div id="fallback" hidden data-zh="浏览器无法播放视频。仍可拖动时间轴读取真实比赛数据，或直接打开 MP4。" data-en="Video unavailable. Scrub the recorded data or open the MP4 separately.">浏览器无法播放视频。仍可拖动时间轴读取真实比赛数据，或直接打开 MP4。</div>
+<div class="controls"><button id="play">播放</button><input aria-label="Replay position" type="range" id="seek" min="0" step="1" value="0"><output id="clock"></output><select id="rate" aria-label="Speed"><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select><button id="expand" aria-label="Fullscreen" title="Fullscreen">⛶</button></div>
+</section>
+<aside>
+<div class="tiles">
+<div><div class="tag2" data-zh="当前名次" data-en="POSITION">当前名次</div><div id="place" class="value"></div></div>
+<div><div class="tag2" data-zh="有效超车" data-en="PASSES">有效超车</div><div id="passes" class="value"></div></div>
+<div><div class="tag2" data-zh="车速" data-en="SPEED">车速</div><div class="value"><span id="velocity"></span><small>km/h</small></div></div>
+<div><div class="tag2" data-zh="比赛时间" data-en="RACE TIME">比赛时间</div><div class="value"><span id="elapsed"></span><small>s</small></div></div>
+</div>
+<div class="action"><span class="tag2" data-zh="战术动作" data-en="TACTIC">战术动作</span><span id="choice"></span></div>
+<h2 data-zh="跳转到超车前" data-en="Jump to a pass">跳转到超车前</h2>
+<div id="events"></div>
+<button class="event" id="lastPass" style="border-color:var(--mint)"><b style="color:var(--mint)" id="lastTime"></b><span data-zh="夺回第一" data-en="Retake P1">夺回第一</span> ↗</button>
+<div class="info" data-zh="金色时间为首次确认时刻。领先超过 0.5 米并持续 1 秒才计数。同一对手只计一次。" data-en="Gold marks confirmation. A lead over 0.5 m must last 1 s. Each rival counts once.">金色时间为首次确认时刻。领先超过 0.5 米并持续 1 秒才计数。同一对手只计一次。</div>
+</aside></div>
+<section class="graph"><div class="row"><h2 data-zh="我方相对每辆对手的领先距离（米）" data-en="Lead over each opponent (m)">我方相对每辆对手的领先距离（米）</h2><div class="key" id="legend"></div></div>
+<canvas id="chart" aria-label="Gap to each opponent over time"></canvas>
+<div class="caption" data-zh="点击曲线即可定位。零线下方表示落后。名次以游戏判定为准，车辆相对进度仅用于分析。" data-en="Select a time on the chart to seek. Below zero means behind. Official rank comes from the game.">点击曲线即可定位。零线下方表示落后。名次以游戏判定为准，车辆相对进度仅用于分析。</div></section>
+<section class="results">
+<div class="tag">02 / BENCHMARK</div>
+<div class="board">
+<div>
+<h2 data-zh="固定末位发车，连续测试 30 个种子" data-en="30 paired starts from fourth">固定末位发车，连续测试 30 个种子</h2>
+<p data-zh="Lighthouse 单圈，难度 1。每种方法都对阵相同的三辆 AI 车。表中超车率指至少确认一次超车的场次占比。" data-en="One lap at level 1 on Lighthouse, against the same three native rivals. Pass rate counts races with at least one confirmed pass.">Lighthouse 单圈，难度 1。每种方法都对阵相同的三辆 AI 车。表中超车率指至少确认一次超车的场次占比。</p>
+<table aria-label="Paired race outcomes">
+<thead><tr><th data-zh="策略" data-en="Policy">策略</th><th data-zh="完赛" data-en="Finished">完赛</th><th data-zh="冠军" data-en="Wins">冠军</th><th data-zh="平均名次" data-en="Avg. rank">平均名次</th><th data-zh="超车率" data-en="Pass rate">超车率</th></tr></thead>
+<tbody>__TABLE__</tbody></table>
+<div class="row"><a href="__BASE__media/benchmark.mp4" data-zh="看失利复盘（10 Hz）↗" data-en="A fourth-place run ↗">看失利复盘（10 Hz）↗</a><a href="__BASE__results/summary.csv" download data-zh="全部难度结果 ↓" data-en="All levels ↓">全部难度结果 ↓</a><a href="__BASE__agents/stk-racing-lab.zip" download data-zh="车手包 ↓" data-en="Agent ZIP ↓">车手包 ↓</a></div>
+</div>
+<div>
+<h2 data-zh="对手信息会改变决策吗？" data-en="Do opponents change the decision?">对手信息会改变决策吗？</h2>
+<p data-zh="__SHADOWZH__" data-en="__SHADOWEN__">__SHADOWZH__</p>
+<a href="__BASE__media/ablation.png"><img loading="lazy" src="__BASE__media/ablation.png" alt="Opponent feature and return horizon ablations over 150 matched races"></a>
+<div class="row"><a href="__BASE__media/learning.png" data-zh="训练曲线 ↗" data-en="Learning curves ↗">训练曲线 ↗</a><a href="__BASE__results/decisions.csv" download data-zh="逐次决策 ↓" data-en="Decisions ↓">逐次决策 ↓</a><a href="__BASE__results/probe_summary.csv" download data-zh="跨赛道评测 ↓" data-en="Other tracks ↓">跨赛道评测 ↓</a></div>
+</div></div></section>
+<div class="foot"><span data-zh="精选录像和失利录像均为开启渲染后的独立实跑。统计只采用无画面测试，策略只读取数值观测。" data-en="Rendered races are separate from the headless benchmark. The policy uses numerical observations only.">精选录像和失利录像均为开启渲染后的独立实跑。统计只采用无画面测试，策略只读取数值观测。</span><div class="row"><a href="__TRACE__" download>CSV ↓</a><a href="__MP4__" download>HD MP4 ↓</a></div></div>
+</main>
+<script>
+const logData=__ROWS__, meta=__META__;
+const el=id=>document.getElementById(id),video=el('race'),bar=el('seek'),plot=el('chart'),ctx=plot.getContext('2d'),last=logData.length-1;
+let en=false,index=0,anchor=0,manual=false,lastIndex=-1,simulation=false;
+const rivals=['GNU','Konqi','Xue'],colors=['#ffbd53','#87a3ff','#49f6c1'];
+bar.max=last;
+el('run').textContent='SEED '+meta.seed+'   /   LEVEL '+meta.difficulty+'   /   '+meta.fps+' FPS   /   '+meta.method.toUpperCase();
+el('finish').textContent=meta.finished?'P'+meta.rank+'  /  '+meta.finish_s.toFixed(3)+' s':'DNF';
+const comeback=logData.findLastIndex((r,i)=>i>0&&r[1]===1&&logData[i-1][1]!==1);
+if(comeback>0){
+  el('lastTime').textContent=logData[comeback][0].toFixed(2)+' s';
+  el('lastPass').onclick=()=>raceJump(comeback-2.6*meta.fps)
+}else el('lastPass').hidden=true;
+function raceJump(i){
+  go(i);
+  if(manual){simulation=true;label()}else video.play().catch(e=>{if(e.name!=="AbortError")broken()})
+}
+el('legend').innerHTML=rivals.map((n,i)=>'<span style="--c:'+colors[i]+'">'+n+'</span>').join('');
+const bound=Math.max(10,Math.ceil(Math.max(...logData.flatMap(r=>r.slice(7).map(Math.abs)))/10)*10);
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function buttons(){
+  el('events').replaceChildren();
+  meta.events.forEach((e,i)=>{
+    const b=document.createElement('button');b.className='event';
+    b.innerHTML='<b>'+e.confirmed_s.toFixed(2)+' s</b><span>'+(en?'Pass ':'超过 ')+rivals[e.rival]+'</span> ↗';
+    b.onclick=()=>raceJump(logData.findIndex(r=>r[0]>=Math.max(0,e.ahead_s-2)));
+    el('events').append(b);
+  });
+}
+function chart(){
+  const w=plot.clientWidth,h=plot.clientHeight,ratio=devicePixelRatio||1;
+  if(plot.width!==Math.round(w*ratio)||plot.height!==Math.round(h*ratio)){plot.width=Math.round(w*ratio);plot.height=Math.round(h*ratio)}
+  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+  const X=i=>42+(w-54)*i/last,Y=g=>13+(h-42)*(bound-g)/(bound*2);
+  ctx.font='12px monospace';ctx.textAlign='right';ctx.lineWidth=1;
+  for(const n of [-bound,-bound/2,0,bound/2,bound]){
+    ctx.strokeStyle=n===0?'#708fa3':'#23394d';ctx.fillStyle='#a6bdd0';
+    ctx.beginPath();ctx.moveTo(42,Y(n));ctx.lineTo(w-12,Y(n));ctx.stroke();ctx.fillText(n,34,Y(n)+4)
+  }
+  ctx.textAlign='center';
+  for(let t=0;t<logData[last][0];t+=w<520?10:5){
+    const k=logData.findIndex(r=>r[0]>=t&&r[0]>0);
+    if(k>=0&&X(k)<w-15)ctx.fillText(t+'s',X(k),h-5);
+  }
+  for(let c=0;c<3;c++){
+    ctx.beginPath();ctx.strokeStyle=colors[c];ctx.lineWidth=1.8;
+    logData.forEach((r,i)=>i?ctx.lineTo(X(i),Y(r[7+c])):ctx.moveTo(X(i),Y(r[7+c])));
+    ctx.stroke();ctx.beginPath();ctx.arc(X(index),Y(logData[index][7+c]),4,0,Math.PI*2);ctx.fillStyle=colors[c];ctx.fill()
+  }
+  ctx.lineWidth=1.2;ctx.strokeStyle='#ffffff';ctx.beginPath();ctx.moveTo(X(index),3);ctx.lineTo(X(index),h-22);ctx.stroke()
+}
+function update(i,force=false){
+  index=Math.max(0,Math.min(last,Math.floor(i)));
+  if(!force&&lastIndex===index)return; lastIndex=index;
+  bar.value=index;
+  let [t,r,p,v,l,a,q]=logData[index];
+  el('clock').textContent=clock(index/meta.fps)+' / '+clock((last+1)/meta.fps);
+  el('place').textContent='P'+r;el('passes').textContent=p+' / 3';el('velocity').textContent=Math.round(v);el('elapsed').textContent=t.toFixed(2);
+  const dict={left:'左偏',center:'基准线',right:'右偏',lift:'收油',cruise:'巡航',attack:'进攻'};
+  el('choice').textContent=(!q?(en?'Grid':'等待发车'):(en?l+' / '+a:dict[l]+' / '+dict[a]));
+  chart();
+}
+function go(i){el('start').hidden=true;update(i,true);if(!manual)video.currentTime=index/meta.fps;anchor=performance.now()}
+function broken(){
+  if(video.getAttribute("src")!=="__MP4__"){
+    const restart=!video.paused;
+    video.src="__MP4__";video.currentTime=index/meta.fps;
+    if(restart)video.play().catch(()=>{if(video.error)broken()});
+    return
+  }
+  manual=true;el('waiting').hidden=true;el('start').hidden=true;el('fallback').hidden=false;label()
+}
+function label(){el('play').textContent=(manual?!simulation:video.paused)?(en?'Play':'播放'):(en?'Pause':'暂停')}
+const callback=typeof video.requestVideoFrameCallback==='function';
+function onVideoFrame(_,frame){
+  if(!manual&&!video.seeking&&!video.paused)update(Math.round(frame.mediaTime*meta.fps));
+  video.requestVideoFrameCallback(onVideoFrame);
+}
+if(callback)video.requestVideoFrameCallback(onVideoFrame);
+function tick(){
+  if(manual&&simulation){
+    const delta=(performance.now()-anchor)/1000*meta.fps*parseFloat(el('rate').value);
+    if(delta>=1){update(index+Math.floor(delta));anchor+=Math.floor(delta)*1000/meta.fps/parseFloat(el('rate').value)}
+    if(index>=last){simulation=false;label()}
+  }else if(!manual&&!video.paused&&!callback)update(video.currentTime*meta.fps);
+  requestAnimationFrame(tick)
+}
+function toggle(){
+  if(document.fullscreenElement)return;
+  if(manual){if(index===last)go(0);simulation=!simulation;anchor=performance.now();label();return}
+  if(video.paused){video.play().catch(e=>{if(e.name!=="AbortError")broken()})}else video.pause()
+}
+el('play').onclick=el('start').onclick=video.onclick=toggle;
+function buffer(){el('waiting').hidden=manual||video.paused||(!video.seeking&&video.readyState>=3)}
+video.onwaiting=video.onseeking=video.onseeked=video.oncanplay=video.onplaying=buffer;
+video.onpause=()=>{update(video.currentTime*meta.fps,true);label();buffer()};
+video.onplay=()=>{el('start').hidden=true;label();buffer()};
+video.onerror=broken;
+video.onended=()=>{update(last,true);label()};
+el('expand').onclick=async()=>{
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else if(video.requestFullscreen)await video.requestFullscreen();
+    else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
+    else window.open('__MP4__','_blank','noopener')
+  }catch{window.open('__MP4__','_blank','noopener')}
+};
+document.addEventListener('fullscreenchange',()=>{video.controls=!!document.fullscreenElement});
+bar.oninput=()=>go(+bar.value);el('rate').onchange=()=>{video.playbackRate=parseFloat(el('rate').value)};
+plot.onclick=e=>go(Math.round((e.offsetX-42)/(plot.clientWidth-54)*last));
+el('lang').onclick=()=>{en=!en;document.documentElement.lang=en?'en':'zh-CN';document.querySelectorAll('[data-zh]').forEach(n=>n.textContent=en?n.dataset.en:n.dataset.zh);el('lang').textContent=en?'中文':'EN';buttons();label();update(index,true)};
+window.addEventListener('resize',chart);
+if(video.error)broken();
+buttons();update(0,true);tick();
+if(new URLSearchParams(location.search).get('lang')==='en')el('lang').click();
+document.addEventListener('keydown',e=>{
+  if(document.fullscreenElement||['BUTTON','SELECT','INPUT','A'].includes(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();video.pause();go(index+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?1:meta.fps))
+  }
+})
+</script>
+</body></html>
