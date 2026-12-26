@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08131f">
+<title>STK Racing Lab · Paired races</title>
+<meta name="description" content="Compare reinforcement learning agents on matched SuperTuxKart seeds. Check each pass and inspect both finish positions.">
+<style>
+:root{color-scheme:dark;--bg:#08131f;--panel:#0f2132;--line:#294156;--pale:#acc1d2;--ink:#f3f9ff;--a:#48f6c0;--b:#ffbe59;--m:ui-monospace,Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',Arial,'Noto Sans CJK SC',sans-serif}main{max-width:1280px;margin:auto;padding:0 clamp(18px,4vw,56px) 32px}
+header,nav,.row,.controls,.split,footer,.legend,.toolbar,.seednav{display:flex;align-items:center;gap:16px}
+header,footer,.split,.toolbar{justify-content:space-between}header{border-bottom:1px solid var(--line);padding:20px 0;gap:14px}
+.brand{display:flex;align-items:center;gap:20px;color:var(--ink);font:italic 900 21px Arial,sans-serif;letter-spacing:-.7px;white-space:nowrap}
+.brand::before{content:'';width:6px;height:21px;transform:skew(-20deg);background:var(--a);box-shadow:8px 0 var(--a),16px 0 white;margin:0 4px 0 5px}
+a{color:var(--a);text-decoration:none}a:hover{text-decoration:underline}button,select{background:var(--panel);border:1px solid var(--line);border-radius:5px;font:inherit;color:var(--ink);padding:8px 12px;cursor:pointer}button:hover,select:hover{border-color:var(--a)}:focus-visible{outline:2px solid white;outline-offset:3px}button:disabled{opacity:.35;cursor:default}
+nav,footer{font-size:13px;color:var(--pale)}nav a:nth-child(2){color:inherit}nav button{padding:5px 10px;font-weight:bold}#lang{white-space:nowrap}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.25vw,43px);line-height:1.2;letter-spacing:-.035em;margin:8px 0}h2{font-size:19px;letter-spacing:-.02em}h3{font-size:17px}
+p,.muted{color:var(--pale);font-size:14px}.tag,small{font:600 12px/1.4 var(--m);letter-spacing:.08em}.tag{color:var(--a)}small{color:var(--pale)}.hero{padding:26px 0 21px;align-items:flex-end}
+.hero .row{gap:10px;flex-wrap:wrap}label{display:grid;gap:6px;color:var(--pale);font-size:13px}select{min-height:40px;color:var(--ink)}
+.controls{display:grid;grid-template-columns:1fr 38px 1fr;align-items:end;gap:12px;margin:0 0 19px}
+.controls label{background:var(--panel);padding:14px 18px;border-left:4px solid currentColor;min-width:0}
+.controls select{line-height:1.2;font-size:18px;font-weight:700;padding:4px 36px 4px 0;width:100%;border:none;min-height:29px}
+.a{color:var(--a)}.b{color:var(--b)}.controls .tag{color:inherit}
+#swap{align-self:center;font-size:22px;padding:0;height:38px;background:transparent;border-radius:50%}
+.main-grid{display:grid;grid-template-columns: minmax(0,1fr) minmax(380px,1fr);gap:34px;border-bottom:1px solid var(--line);padding-bottom:22px}
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.score b{font:italic 800 38px Arial}.score div:nth-child(2){text-align:center}.score div:nth-child(3){text-align:right}
+.score span{display:block;font-size:13px;color:var(--pale)}
+.ribbon{display:flex;gap:3px;width:100%;height:11px;transform:skew(-18deg);margin:10px 0 14px}.ribbon i{background:var(--a)}.ribbon i:nth-child(2){background:#58738b}.ribbon i:nth-child(3){background:var(--b)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}th,td{padding:9px 0;border-bottom:1px solid var(--line);text-align:right}th{color:var(--pale);font-weight:500}th:first-child,td:first-child{text-align:left}td{font:600 15px var(--m)}tr:last-child *{border-bottom:0}.micro{font-size:12px;margin-top:10px;color:var(--pale);line-height:1.65}
+#matrix{display:grid;gap:5px;grid-template-columns:40px repeat(var(--cols,4),1fr);margin-top:13px}
+#matrix span{display:grid;place-items:center;font:700 13px/1.8 var(--m)}#matrix button{height:53px;background:var(--fill);border-color:transparent;font:700 19px var(--m);color:var(--fg);border-radius:3px}
+#matrix button:hover:not(:disabled),#matrix button[aria-pressed=true]{border-color:white;box-shadow:inset 0 0 0 1px white}
+#matrix button:disabled{background:#112234;opacity:.5;color:#7791a9}
+.toolbar{gap:6px;flex-wrap:wrap}.toolbar .muted{font:13px var(--m)}
+#detail{padding:25px 0 26px}.seednav{gap:6px}.seednav button{padding:6px 12px;font:bold 18px var(--m)}
+#seed{font:14px var(--m);min-height:35px;padding:4px 7px}
+#all{font-size:13px;padding:5px 12px}#all:disabled{display:none}
+#strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(11px,1fr));gap:4px;margin:14px 0 10px}
+#strip button{border-radius:2px;background:var(--fill);border:0;padding:0;height:17px;opacity:.75}
+#strip button:hover,#strip button[aria-pressed=true]{opacity:1;outline:2px solid var(--ink);outline-offset:1px}
+#strip button:disabled{opacity:.1}
+#context{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:14px}
+.run{padding:17px 22px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.run:last-child{border-bottom:0}
+.run h3{overflow-wrap:anywhere}.final{white-space:nowrap;font:italic 800 24px Arial}.final em{font:14px var(--m);color:var(--pale);margin-left:10px}
+.line{position:relative;height:12px;background:#264056;border-radius:2px;margin:20px 2px 12px}.line i{height:100%;position:absolute;border-radius:2px;left:0;background:currentColor;opacity:.52}.line b{position:absolute;transform:translate(-50%,-4px);width:3px;height:20px;background:#f8fdff;box-shadow:0 0 0 1px #132234}
+.legend{font:13px var(--m);flex-wrap:wrap;gap:5px 22px}.legend span{white-space:nowrap}.cmd{font:12px/1.7 var(--m);color:#a9c1d4;user-select:all;overflow-wrap:anywhere;margin-top:9px}
+footer{padding-top:18px;flex-wrap:wrap;border-top:1px solid var(--line)}
+@media(max-width:970px){.hero{align-items:flex-start;flex-direction:column}.main-grid{gap:24px}.hero .row{width:100%}.hero label:first-child{flex:1}#panel{width:100%}}
+@media(max-width:800px){.main-grid{grid-template-columns:1fr}.controls label{padding:10px 12px;gap:0}.controls select{font-size:16px;padding-right:4px}.controls{gap:8px}#matrix button{height:45px}.toolbar{gap:10px}header{flex-wrap:wrap}nav{gap:14px}.hero{padding:20px 0 15px}.run{padding:13px}.run .split{align-items:flex-start}.run h3{font-size:15px}.final{font-size:22px}.final em{font-size:12px}#strip{grid-template-columns:repeat(auto-fit,minmax(14px,1fr))}.cmd{font-size:11px}}
+@media(max-width:540px){header{padding:16px 0 12px}.brand{font-size:19px}nav{width:100%;justify-content:space-between;font-size:13px}.controls{grid-template-columns:1fr;position:relative;gap:6px}.controls select{width:calc(100% - 47px)}#swap{position:absolute;right:14px;z-index:1;transform:rotate(90deg);width:34px;height:34px;background:#091727}.hero label:first-child{min-width:175px}#panel{max-width:66vw}.hero label select{font-size:13px;padding-inline:7px}.score b{font-size:31px}h2{font-size:17px}.run .split{gap:6px}.final em{display:block;text-align:right;margin-left:0}.legend{font-size:12px}.tag{font-size:11px}}
+</style>
+</head>
+<body><main>
+<header><a class="brand" href="__BASE__index.html">STK RACING LAB</a>
+<nav><a id="back" href="__BASE__index.html" data-t="看完整回放 ↗|Watch the race ↗">看完整回放 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-t="源码与方法|Methods">源码与方法</a><button id="lang">EN</button></nav></header>
+<div class="split hero"><div><div class="tag">LIGHTHOUSE &nbsp; / &nbsp; PAIRED RACES</div>
+<h1 data-t="同一起点，两种策略|Two drivers, matched starts">同一起点，两种策略</h1>
+<p id="hint"></p></div>
+<div class="row"><label><span data-t="实验组|Study">实验组</span><select id="panel"></select></label>
+<label><span data-t="难度|Level">难度</span><select id="level"></select></label></div>
+</div>
+<div class="controls"><label class="a"><span class="tag" data-t="A  /  车手|A  /  DRIVER">A  /  车手</span><select id="A"></select></label>
+<button id="swap" aria-label="Swap A and B">⇄</button>
+<label class="b"><span class="tag" data-t="B  /  车手|B  /  DRIVER">B  /  车手</span><select id="B"></select></label></div>
+<div class="main-grid"><section>
+<div class="toolbar"><h2 data-t="同一种子下，谁的最终名次更好？|Who placed higher on the same seed?">同一种子下，谁的最终名次更好？</h2><span id="n" class="muted"></span></div>
+<div class="score" aria-live="polite"><div><b class="a" id="better"></b><span data-t="A 名次更好|A ahead">A 名次更好</span></div><div><b id="same"></b><span data-t="名次相同|Same rank">名次相同</span></div><div><b class="b" id="worse"></b><span data-t="B 名次更好|B ahead">B 名次更好</span></div></div>
+<div class="ribbon" aria-hidden="true"><i></i><i></i><i></i></div>
+<table><thead><tr><th data-t="全部配对场次|All pairs">全部配对场次</th><th class="a">A</th><th class="b">B</th></tr></thead><tbody id="stats"></tbody></table>
+<p class="micro" data-t="同一种子分别运行两场，其余三辆车由引擎控制。名次越低越好，统计超车须领先超过 0.5 米且持续一秒。|Two runs per seed against three native rivals. Lower rank is better. Each pass requires over 0.5 m of sustained lead for one second.">同一种子分别运行两场，其余三辆车由引擎控制。名次越低越好，统计超车须领先超过 0.5 米且持续一秒。</p>
+</section>
+<section>
+<div class="toolbar"><h2 data-t="完赛名次分布|Finish position matrix">完赛名次分布</h2><span class="muted"><span class="a" data-t="行 A|A rows">行 A</span>　/　<span class="b" data-t="列 B|B columns">列 B</span></span></div>
+<div id="matrix"></div>
+<p class="micro" data-t="数字是对应名次组合的场数。点选任意有数值的格子，可查看下方对应比赛。对角线表示同名次。|Each cell counts matched outcomes. Select a non-empty cell to inspect those seeds below. Ties fall on the diagonal.">数字是对应名次组合的场数。点选任意有数值的格子，可查看下方对应比赛。对角线表示同名次。</p>
+</section></div>
+<section id="detail">
+<div class="toolbar"><h2 data-t="逐场查看|Inspect one pair">逐场查看</h2><button id="all" data-t="显示全部|Show all">显示全部</button>
+<div class="seednav"><button id="prev" aria-label="Previous seed">‹</button><select id="seed" aria-label="Seed"></select><button id="next" aria-label="Next seed">›</button></div></div>
+<div id="strip"></div><div id="context"><small id="seedInfo"></small><small id="count"></small></div>
+<div id="times"></div>
+<p class="micro" data-t="白线对应首次确认超车。灰底时间轴共用同一量程，彩色条末端代表冲线时刻。选中命令即可复制到仓库根目录运行。|White marks show first confirmed passes. Both timelines share the same scale. The colored bar ends at the finish. Select a command to copy it into your terminal at the repo root.">白线对应首次确认超车。灰底时间轴共用同一量程，彩色条末端代表冲线时刻。选中命令即可复制到仓库根目录运行。</p>
+</section>
+<footer><span data-t="固定第四位发车　·　独立进程　·　10 Hz　·　单圈|Fourth on the grid · Fresh processes · 10 Hz · One lap">固定第四位发车　·　独立进程　·　10 Hz　·　单圈</span><a download id="csv" data-t="下载本组逐场数据 ↓|Download the source CSV ↓">下载本组逐场数据 ↓</a></footer>
+</main>
+<script>
+'use strict';
+const docs=__DATA__;
+const el=id=>document.getElementById(id), q=new URLSearchParams(location.search);
+let en=q.get('lang')==='en', current=q.get('p'), level=q.get('d'), left=q.get('a'), right=q.get('b'), seed=Number(q.get('s'));
+let filter=null, group, set, allow=[];
+const pick=([zh,eng])=>en?eng:zh;
+const key=(a,b)=>a+'-'+b;
+const place=n=>n===5?'DNF':'P'+n;
+const tone=(a,b)=>a<b?'var(--a)':a>b?'var(--b)':'#7894ad';
+const add=(parent,tag,txt,cls)=>{let x=document.createElement(tag);x.textContent=txt;if(cls)x.className=cls;parent.append(x);return x};
+function driver(name){
+ const labels={
+  ai:['内置 AI','Native AI'], pursuit:['中心线追踪','Centerline pursuit'],rule:['调优规则','Tuned rule'],random:['随机战术','Random tactics'],
+  deployed:['原版 Double DQN','Original Double DQN'],'line-rule':['走线优化 + 规则','Line + rule'],'line-ddqn':['走线优化 + DDQN','Line + DDQN'],
+  'sprint-rule':['进阶固定规则','Sprint rule'],'all-vote':['全部模型投票','All-model vote']};
+ if(labels[name])return pick(labels[name]);
+ const [kind,mode,seed]=name.split('-');
+ if(kind==='ppo'||kind==='sac'){
+   const badge=group.winners?.overall===name?pick(['通用 · ','Overall · ']):group.winners?.[level]===name?pick(['专用 · ','Specialist · ']):'';
+   return badge+kind.toUpperCase()+' · '+(mode==='staged'?pick(['课程','staged']):pick(['混合','mixed']))+' · '+(seed==='vote'?pick(['投票','vote']):seed);
+ }
+ const masked=kind.startsWith('masked'),step=kind.endsWith('5')?5:1;
+ return 'DDQN · '+(masked?pick(['屏蔽','masked']):pick(['完整','full']))+' · '+step+pick([' 步','-step'])+' · '+mode;
+}
+function select(id,keys,selected,text){
+ const s=el(id);s.replaceChildren();
+ for(const k of keys)s.add(new Option(text(k),k,false,k===selected));
+ s.value=selected;
+}
+function refresh(reset=false){
+ if(!Object.hasOwn(docs,current))current='primary';
+ group=docs[current];
+ const levels=Object.keys(group.levels);
+ if(!levels.includes(level))level=current==='sprint'?'2':'1';
+ set=group.levels[level];
+ const drivers=Object.keys(set.data);
+ if(reset||!drivers.includes(left)||!drivers.includes(right)||left===right)[left,right]=group.pair;
+ select('panel',Object.keys(docs),current,k=>pick(docs[k].name));
+ select('level',levels,level,k=>'L'+k+' · '+(k==='0'?pick(['简单','Easy']):k==='1'?pick(['中等','Medium']):pick(['困难','Hard'])));
+ select('A',drivers,left,driver);select('B',drivers,right,driver);
+ el('hint').textContent=pick(group.hint);
+ el('csv').href='__BASE__'+group.file;
+ el('back').href='__BASE__index.html'+(en?'?lang=en':'');
+ el('n').textContent='N = '+set.seeds.length;
+ el('lang').textContent=en?'中文':'EN';
+ const a=set.data[left], b=set.data[right], count=a.length;
+ const pairs=a.map((x,i)=>key(x[0],b[i][0]));
+ const ranks=[1,2,3,4];
+ if(a.some(x=>x[0]===5)||b.some(x=>x[0]===5))ranks.push(5);
+ const pos=a.filter((x,i)=>x[0]<b[i][0]).length, neg=a.filter((x,i)=>x[0]>b[i][0]).length;
+ const bars=[pos,count-pos-neg,neg];
+ document.querySelectorAll('.ribbon i').forEach((x,i)=>{x.style.flex=bars[i];x.hidden=!bars[i]});
+ ['better','same','worse'].forEach((id,i)=>el(id).textContent=bars[i]);
+ const stat=el('stats');stat.replaceChildren();
+ const mean=(rs,map,unit='')=>rs.length?(rs.reduce((sum,r)=>sum+map(r),0)/rs.length).toFixed(2)+unit:'—';
+ const metrics=[
+  [['夺冠','Wins'],rs=>rs.filter(r=>r[0]===1).length+' / '+rs.length],
+  [['平均名次 ↓','Mean rank ↓'],rs=>mean(rs,r=>r[0])],
+  [['每场超车','Passes / lap'],rs=>mean(rs,r=>r[3].length)],
+  [['平均用时 ↓','Mean time ↓'],rs=>mean(rs.filter(r=>r[1]!=null),r=>r[1],' s')],
+  [['离道比例 ↓','Off road ↓'],rs=>mean(rs,r=>r[2],'%')]];
+ for(const [label,fn] of metrics){
+  const row=add(stat,'tr','');add(row,'th',pick(label));add(row,'td',fn(a));add(row,'td',fn(b));
+ }
+ const matrix=el('matrix');matrix.replaceChildren();matrix.style.setProperty('--cols',ranks.length);
+ add(matrix,'span','A/B','muted');for(const j of ranks)add(matrix,'span',place(j),'b');
+ if(filter&&!pairs.includes(filter))filter=null;
+ for(const i of ranks){
+  add(matrix,'span',place(i),'a');
+  for(const j of ranks){
+   const id=key(i,j), n=pairs.filter(p=>p===id).length;
+   const x=add(matrix,'button',n||'·');x.disabled=n===0;
+   x.style.setProperty('--fg',i===j?'#e0eeff':tone(i,j));
+   const rgb=i===j?'132,169,201':i<j?'51,232,178':'255,173,52';
+   x.style.setProperty('--fill','rgba('+rgb+','+(0.08+0.6*Math.sqrt(n/count))+')');
+   x.setAttribute('aria-label','A '+place(i)+' / B '+place(j)+' / '+n);
+   x.setAttribute('aria-pressed',String(filter===id));
+   x.onclick=()=>{filter=filter===id?null:id;refresh();if(innerWidth<800)el('detail').scrollIntoView({block:'nearest'})}
+  }
+ }
+ el('all').disabled=!filter;
+ allow=set.seeds.filter((s,i)=>!filter||pairs[i]===filter);
+ if(!allow.includes(seed))seed=allow[0];
+ select('seed',allow,seed,s=>'SEED '+s);
+ const strip=el('strip');strip.replaceChildren();
+ for(let i=0;i<set.seeds.length;i++){
+  const n=set.seeds[i], x=add(strip,'button','');
+  x.title='Seed '+n+' · A '+place(a[i][0])+' / B '+place(b[i][0]);
+  x.setAttribute('aria-label',x.title);
+  x.style.setProperty('--fill',tone(a[i][0],b[i][0]));x.disabled=!allow.includes(n);
+  x.onclick=()=>detail(n)
+ }
+ detail(seed)
+}
+function detail(num){
+ seed=num;
+ const i=set.seeds.indexOf(seed), j=allow.indexOf(seed);
+ el('seed').value=seed;
+ el('prev').disabled=j===0;el('next').disabled=j===allow.length-1;
+ el('seedInfo').textContent='SEED '+seed+'  /  ENGINE '+set.inner[i];
+ el('count').textContent=(j+1)+' / '+allow.length+(filter?' · '+filter.split('-').map(n=>place(+n)).join(' vs '):'');
+ Array.from(el('strip').children).forEach((x,k)=>x.setAttribute('aria-pressed',String(i===k)));
+ const times=el('times');times.replaceChildren();
+ const dur=Math.max(set.data[left][i][1]||150,set.data[right][i][1]||150);
+ for(const [side,name] of [['A',left],['B',right]]){
+   const [rank,seconds,off,events]=set.data[name][i];
+   const row=add(times,'div','','run '+side.toLowerCase()),head=add(row,'div','','split');
+   add(head,'h3',side+'  ·  '+driver(name));
+   const final=add(head,'div',place(rank),'final');
+   add(final,'em',seconds?seconds.toFixed(3)+' s':'—');
+   const line=add(row,'div','','line');
+   add(line,'i','').style.width=100*(seconds||150)/dur+'%';
+   const list=add(row,'div','','legend');
+   if(!events.length)add(list,'span',pick(['无确认超车','No confirmed pass']));
+   for(const [id,t] of events){
+     const text=['GNU','Konqi','Xue'][id]+'  '+t.toFixed(2)+' s';
+     add(list,'span',text);
+     const b=add(line,'b','');b.style.left=Math.min(100,100*t/dur)+'%';b.title=text;
+   }
+   add(list,'span',pick(['离道 ','Off road '])+off.toFixed(2)+'%','muted');
+   let method=name;
+   if(name.startsWith('line-'))method=(name==='line-rule'?'rule':'deployed')+' --profile results/line/profile.json';
+   add(row,'div','python -m scripts.play --difficulty '+level+' --seed '+seed+' --method '+method,'cmd');
+ }
+ const params=new URLSearchParams({p:current,d:level,a:left,b:right,s:seed});
+ if(en)params.set('lang','en');
+ if(location.protocol!=='file:')history.replaceState(null,'','?'+params);
+}
+el('panel').onchange=e=>{current=e.target.value;level=null;filter=null;refresh(true)};
+el('level').onchange=e=>{level=e.target.value;filter=null;refresh()};
+el('A').onchange=e=>{if(right===e.target.value)right=left;left=e.target.value;filter=null;refresh()};
+el('B').onchange=e=>{if(left===e.target.value)left=right;right=e.target.value;filter=null;refresh()};
+el('swap').onclick=()=>{[left,right]=[right,left];filter=null;refresh()};
+el('prev').onclick=()=>detail(allow[allow.indexOf(seed)-1]);
+el('next').onclick=()=>detail(allow[allow.indexOf(seed)+1]);
+el('all').onclick=()=>{filter=null;refresh()};
+el('seed').onchange=e=>detail(+e.target.value);
+function translate(){
+ document.documentElement.lang=en?'en':'zh-CN';
+ document.querySelectorAll('[data-t]').forEach(x=>x.textContent=pick(x.dataset.t.split('|')));
+ refresh()
+}
+el('lang').onclick=()=>{en=!en;translate()};
+translate();
+</script>
+</body>
+</html>

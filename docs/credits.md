@@ -23,3 +23,7 @@ For the applicable game artwork, see [CC BY-SA 4.0](https://creativecommons.org/
 - Hado van Hasselt, Arthur Guez and David Silver, [Deep Reinforcement Learning with Double Q-learning](https://arxiv.org/abs/1509.06461).
 - Gymnasium, [Handling Time Limits](https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/).
 - R. Craig Coulter, [Implementation of the Pure Pursuit Path Tracking Algorithm](https://www.ri.cmu.edu/publications/implementation-of-the-pure-pursuit-path-tracking-algorithm/).
+- John Schulman and colleagues, [Proximal Policy Optimization Algorithms](https://arxiv.org/abs/1707.06347) and [High-Dimensional Continuous Control Using Generalized Advantage Estimation](https://arxiv.org/abs/1506.02438).
+- Tuomas Haarnoja and colleagues, [Soft Actor-Critic](https://arxiv.org/abs/1801.01290), and Petros Christodoulou, [Soft Actor-Critic for Discrete Action Settings](https://arxiv.org/abs/1910.07207).
+- Qiayuan Liao and colleagues, [SuperMimic](https://arxiv.org/abs/2610.28480). The racing adaptation uses learned transition gradients and validates the policies in the game.
+- Eric Jang, Shixiang Gu and Ben Poole, [Categorical Reparameterization with Gumbel-Softmax](https://arxiv.org/abs/1611.01144).

@@ -107,3 +107,25 @@ The actor chooses at 0.3 s intervals in both modes. The showcase uses three smal
 - **Selection.** Compare deployment panel scores, seed maps and the SHA-256 values in the manifests. Re-training can choose different weights. Keep separate output roots for regenerated and released results.
 - **Timing.** Re-run `python -m scripts.repeatability --out runs/reset.csv` to compare repeated resets with process isolation. The study makes no cross-platform bitwise determinism guarantee.
 - **Media.** Use the [interactive replay](https://gavinqzhang.github.io/stk-racing-lab/?lang=en) without any game install. Its offline copy requires the relative `media/` files. All released footage is silent. [Credits](credits.md)
+
+## 8 · Time the model-based and PPO runs
+
+Use one worker pool for every arm. The first command trains in a separate directory with reduced batches and updates. The full comparison uses two simulation workers and one Torch thread on CPU. A machine under other load can have different wall times even when its weights agree.
+
+```bash
+python -m scripts.efficiency --workers 2 --smoke --out runs/efficiency-smoke
+python -m scripts.efficiency --workers 2 --out runs/efficiency
+python -m scripts.time_eval --workers 4 --out runs/efficiency-eval
+python -m scripts.sprint_agent --timed --source runs/efficiency-eval --dest runs/agents
+python -m scripts.play --method world --sprint-root runs/efficiency-eval --difficulty 2 --seed 9000
+```
+
+The [timing protocol](imagination.md) specifies each budget, what is counted, the gate, the repeat requirement and the independent test. The full run uses 18,432 training races across four arms. To resume your own saved run, add `--resume` to its training command with the same settings. Timing excludes interrupted batches that have to be discarded and recomputed. The evaluator accepts `--stage screen --partial` while training and `--stage screen` to freeze all selections. The separate `--stage test` verifies them before collecting the independent panel.
+
+The timed methods are `ppo-short`, `clone`, `world` and `warm`. A particular tested actor is addressable as `--method timed/ppo-17-064` using its exact identifier from `frozen.json`. The same `--sprint-root` option can point at the larger Sprint study for `--method sprint`, `--method specialist`, or a named PPO or SAC finalist. For that study use the following commands after evaluation.
+
+```bash
+python -m scripts.sprint_analysis --out runs/sprint-eval --dest runs/sprint-eval
+python -m scripts.sprint_agent --source runs/sprint-eval --dest runs/agents
+python -m scripts.play --method specialist --difficulty 2 --sprint-root runs/sprint-eval --seed 9000
+```
