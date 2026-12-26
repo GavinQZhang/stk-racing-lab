@@ -1,0 +1,20 @@
+{
+  "seeds": [17, 37, 73],
+  "arms": ["fresh", "stay", "tune", "assist", "soft"],
+  "source_epoch": 32,
+  "epochs": 32,
+  "races_per_epoch": 24,
+  "checkpoints": [8, 32],
+  "qualification": 32,
+  "test": 100,
+  "seed_start": 55000,
+  "control": {
+    "weight": 0.75,
+    "clip": 0.70,
+    "horizon": 1,
+    "minibatch": 256,
+    "model_lr": 0.0018,
+    "model_updates": 48,
+    "capacity": 18000
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "seed_start": 51000,
+  "seed_count": 12,
+  "levels": [1, 2],
+  "decisions": [10, 22, 34, 46, 58, 70, 82, 94],
+  "horizon": 4,
+  "actions": 9,
+  "policy": "world"
+}
