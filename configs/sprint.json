@@ -1,0 +1,17 @@
+{
+  "seeds": [17, 37, 73],
+  "epochs": 192,
+  "races_per_epoch": 24,
+  "checkpoint_every": 32,
+  "gamma": 0.993,
+  "ppo": {
+    "gae": 0.945, "clip": 0.18, "epochs_per_batch": 6, "minibatch": 256,
+    "actor_lr": 0.00055, "critic_lr": 0.0015, "target_kl": 0.025,
+    "entropy_start": 0.012, "entropy_end": 0.001
+  },
+  "sac": {
+    "capacity": 120000, "updates_per_batch": 192, "minibatch": 192,
+    "actor_lr": 0.00035, "critic_lr": 0.0005,
+    "tau": 0.008, "alpha_start": 0.045, "alpha_end": 0.008
+  }
+}
