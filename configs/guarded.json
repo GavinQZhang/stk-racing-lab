@@ -1,0 +1,8 @@
+{
+  "variants": ["vertices", "blend", "actor_only"],
+  "controls": ["world", "ppo"],
+  "seed_start": 66000,
+  "panel": 128,
+  "resamples": 10000,
+  "bootstrap_seed": 20261227
+}

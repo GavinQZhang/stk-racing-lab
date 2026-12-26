@@ -1,0 +1,14 @@
+{
+  "seeds": [17, 37, 73],
+  "arms": ["race", "win"],
+  "training_offset": 900,
+  "epochs": 128,
+  "pairs": 16,
+  "checkpoints": [32, 64, 96, 128],
+  "sigma_start": 0.52, "sigma_end": 0.12,
+  "lr_start": 0.110, "lr_end": 0.022,
+  "beta1": 0.9, "beta2": 0.999, "eps": 1e-8,
+  "limit": 3.0, "neighbor": 0.35,
+  "seed_start": 63000,
+  "screen": 64, "qualify": 128, "test": 512
+}
