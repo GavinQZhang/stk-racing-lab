@@ -1,0 +1,4 @@
+mask,factors,races,engine_ids,win_delta,win_delta_low_95,win_delta_high_95,finish_s_delta,finish_s_delta_low_95,finish_s_delta_high_95
+1,gas_brake,96,48,0.1545139,0.0868056,0.2222656,-0.7745163,-1.1341014,-0.413569
+2,drift,96,48,0.4305556,0.3628472,0.4982639,-2.2728002,-2.6427637,-1.9129026
+4,nitro,96,48,-0.0121528,-0.0364583,0.0104167,0.0883571,-0.0402306,0.2212492

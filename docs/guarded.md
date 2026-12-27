@@ -44,6 +44,8 @@ Let b denote the frozen sampling policy, p the policy being optimized, A the obs
 
 For a fixed control table and a fresh draw from b with full support, the two control terms in blend cancel in expectation. A useful model could reduce noise. A poor one could increase it. Fitting on the same data, estimating A with a critic and reusing a batch limit that argument. We use unclipped ratios here. The separate transfer study tests clipped PPO with a lagged model. The vertices and original world arms differ in the horizon, sampled state distribution and gradient computation, so a difference between them cannot identify a single cause.
 
+Near the finish the model extrapolates. Its fitting windows exclude transitions that cross the finish. The score table still adds a discounted next-state value at every decision, including the last one. A predicted table entry can therefore value a continuation after the race would have ended. The real advantage in `blend` includes terminal feedback for the sampled action. The other eight actions at that state have no observed terminal outcome.
+
 Use the [original 64 batches](../configs/imagination.json), 24 races per batch and seeds 17, 37 and 73. This costs 13,824 new training races. Reuse the existing world and PPO checkpoints as comparators. Timing from separate runs is descriptive only. No outcome from the following panel is used to select weights.
 
 The [new panel](../configs/guarded.json) uses 128 fresh engine identities at both levels. Begin at wrapper seed 66,000 and reject 16-bit engine identities from training and all previous panels, including the free-line study. Test all five arms at batches 1, 2, 4, 8, 16, 32, 48 and 64 across the three training seeds. This gives 30,720 greedy races. All start from fourth.

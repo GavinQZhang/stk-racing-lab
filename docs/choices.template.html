@@ -268,6 +268,7 @@ details p{margin-top:7px;font-size:13px}
   <a class="brand" data-local href="__BASE__index.html">STK RACING LAB</a>
   <nav>
     <a data-local href="__BASE__index.html" data-t="完整一圈|Race replay"></a>
+__CHALLENGE_LINK__
     <a data-local href="__BASE__world.html" data-t="模型车手|World race"></a>
     <a data-local href="__BASE__lab.html" data-t="九战术实验 ↗|Tactic lab ↗"></a>
     <button id="lang">EN</button>
@@ -409,7 +410,7 @@ details p{margin-top:7px;font-size:13px}
       </article>
       <article>
         <div class="between">
-          <h3 data-t="前进距离差 · A − B|Progress gap · A − B"></h3>
+          <h3 data-t="当前帧进度差 · A − B|Current gap · A − B"></h3>
           <span id="gap-now"></span>
         </div>
         <div class="chart">
@@ -437,6 +438,7 @@ details p{margin-top:7px;font-size:13px}
   <span class="number" id="actor"></span>
   <span class="number muted" id="engine"></span>
   <a href="__BASE__results/choices/scenes.json" download data-t="九种战术逐帧数据 ↓|Frame data ↓"></a>
+  <a href="__BASE__media/horizon.mp4" data-t="15 秒双画面对照 ↗|15 s split-screen film ↗"></a>
   <a id="download" download data-t="九宫格原片 ↓|Original MP4 ↓"></a>
   <a data-local href="__BASE__lab.html" data-t="查看完整干预实验 ↗|Full intervention study ↗"></a>
 </div>
@@ -694,7 +696,8 @@ function paintResults(){
   row(tr('前进距离 (m)','Progress (m)'),[distance(0,end),distance(1,end)],x=>x.toFixed(2),x=>sign(x,2));
   row(tr('车速 (km/h)','Speed (km/h)'),picks.map(r=>r.trace[end][3]),x=>x.toFixed(1),x=>sign(x,1));
   row(tr('名次','Rank'),picks.map(r=>r.trace[end][2]),x=>'P'+x,x=>sign(x,0));
-  row(tr('策略概率','Policy probability'),choices.map(i=>scene.probs[i]*100),x=>x.toFixed(1)+'%',x=>sign(x,1)+' pp');
+  const pct=x=>x>0&&x<0.05?'<0.1%':x<100&&x>99.95?'>99.9%':x.toFixed(1)+'%';
+  row(tr('策略概率','Policy probability'),choices.map(i=>scene.probs[i]*100),pct,x=>sign(x,1)+' pp');
   row(tr('预测回报','Predicted return'),picks.map(r=>r.predicted),x=>sign(x,3),x=>sign(x,3));
   row(tr('实测回报','Measured return'),picks.map(r=>r.actual),x=>sign(x,3),x=>sign(x,3));
   const gaps=Array.from({length:last-split+1},(_,j)=>gap(split+j));

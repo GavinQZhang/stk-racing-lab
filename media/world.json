@@ -1,0 +1,41 @@
+{
+  "method": "world-37-064",
+  "difficulty": 2,
+  "fps": 30,
+  "seed": 41181,
+  "engine_seed": 32923,
+  "steps": 1187,
+  "start": 4,
+  "finished": 1,
+  "truncated": 0,
+  "rank": 1,
+  "win": 1,
+  "finish_s": 37.5469,
+  "max_progress_m": 880.458,
+  "progress_m": 880.458,
+  "passes": 3,
+  "late_passes": 3,
+  "offroad": 0.069149,
+  "rescues": 0,
+  "events": [
+    {
+      "rival": 2,
+      "ahead_s": 24.042,
+      "confirmed_s": 25.042,
+      "rank": 3
+    },
+    {
+      "rival": 1,
+      "ahead_s": 28.808,
+      "confirmed_s": 29.808,
+      "rank": 2
+    },
+    {
+      "rival": 0,
+      "ahead_s": 32.508,
+      "confirmed_s": 33.508,
+      "rank": 1
+    }
+  ],
+  "action_scores": "probabilities"
+}

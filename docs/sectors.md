@@ -1,5 +1,7 @@
 # Does reacting to traffic help at eight key points?
 
+> **Follow-up protocol.** The [solo search](../results/solo.npz) and [development sweep](../results/sector-dev.csv) are available for inspection. They support the choice of controls. Claims about learned behavior require the separate qualification and test stages below.
+
 This follow-up races from fourth on Lighthouse against three native drivers at level 2. It asks two questions in order.
 
 1. Does a PPO policy that can see traffic, items and vehicle state win more often than the same steering controller with its default options?
@@ -60,6 +62,8 @@ Use distinct 16-bit engine identities after removing the training pool and all p
 
 Screen batches 32, 64, 96 and 128 within each run. For both stages maximize finishes, wins, lower rank and lower time in order, counting a timeout as 150 seconds. Resolve exact ties by the saved order. Votes average the three members' probability vectors before taking the argmax. Freeze the best context candidate and best static candidate at qualification. Report the overall qualification winner separately. No test statistic participates in selection. All learned entrants use greedy actions in formal evaluation.
 
+Each finished sector race must record exactly eight options. A timeout can record a prefix. Reference drivers without gate decisions leave this field empty. Once testing completes, `tested.json` binds the SHA-256 digests of `frozen.json` and `test.csv`. A partial or changed table then fails verification.
+
 The five references are safe, ARC, the earlier fixed Sprint rule, its level-2 qualification winner, and the built-in AI driving the same last-place kart. The last three help compare entire systems. Steering, training budgets and action frequency differ across systems.
 
 The primary endpoint is the paired win-rate difference between the frozen context winner and safe. The secondary contrast compares the two mode winners. Compute percentile intervals with 10,000 bootstrap resamples of engine seeds. Use the exact two-sided McNemar test on discordant wins for single policies. Additional comparisons are exploratory and p-values unadjusted. For mode means, average three non-voting policies on each seed before resampling. Intervals describe uncertainty over race scenarios for these fitted policies. A win on a selected camera run has no bearing on these estimates.
@@ -75,4 +79,4 @@ python -m scripts.sector_eval --workers 6 --out runs/sectors-eval
 python -m scripts.sector_analysis --out runs/sectors-eval
 ```
 
-Use `--resume` to replay completed training batches and continue. Evaluation requires the earlier Sprint bundle. With a published release, `python -m scripts.train_sectors --verify results/sectors` replays the logged behavior probabilities, sampling RNG, return calculation and every PPO update without the game. It checks exact actor bytes at the archived checkpoints. This replay requires the same numerical stack and a compatible CPU. It verifies optimization against the stored transitions. Independent simulator reruns test the transitions themselves.
+Use `--resume` to replay completed training batches and continue. Evaluation requires the earlier Sprint bundle in `results/sprint/`. After exporting the sector data, `python -m scripts.train_sectors --verify runs/sectors-eval` replays the logged behavior probabilities, sampling RNG, return calculation and every PPO update without the game. It checks exact actor bytes at the archived checkpoints. This replay requires the same numerical stack and a compatible CPU. It verifies optimization against the stored transitions. Independent simulator reruns test the transitions themselves.

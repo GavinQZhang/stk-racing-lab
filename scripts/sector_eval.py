@@ -116,6 +116,19 @@ def fixed_options(mode, members):
     return "".join(trace)
 
 
+def valid_options(options, finished, trace):
+    """Sector finishers visit all gates. A timeout may stop at any prefix."""
+    if trace == "":  # Non-sector drivers never log gate decisions.
+        return options == ""
+    return (
+        isinstance(options, str)
+        and len(options) <= len(STAGES)
+        and (not finished or len(options) == len(STAGES))
+        and set(options) <= set("012")
+        and (trace is None or trace.startswith(options))
+    )
+
+
 def validate(row, expected, trace):
     from scripts.sprint_eval import check
 
@@ -144,9 +157,7 @@ def validate(row, expected, trace):
             )
             and int(row["late_passes"])
             == sum(e["ahead_s"] >= 5 for e in json.loads(row["events"]))
-            and len(options) <= len(STAGES)
-            and set(options) <= set("012")
-            and (trace is None or trace.startswith(options))
+            and valid_options(options, finished, trace)
             and None not in row
         ):
             return
@@ -214,7 +225,9 @@ def evaluate(root, out, cfg, stage, workers):
     qualify = stage in ("qualify", "all")
     test = stage in ("test", "all")
     screened, frozen = out / "screened.json", out / "frozen.json"
-    if not frozen.exists() and (out / "test.csv").exists():
+    tested = out / "tested.json"
+    test_path = out / "test.csv"
+    if not frozen.exists() and (test_path.exists() or tested.exists()):
         raise ValueError("Test races found without frozen qualification")
     if not screened.exists() and (frozen.exists() or (out / "qualify.csv").exists()):
         raise ValueError("Qualification found without frozen checkpoints")
@@ -307,8 +320,12 @@ def evaluate(root, out, cfg, stage, workers):
         entries.update(
             {name: (name, team if name == "specialist" else ()) for name in BASELINES}
         )
-        collect(
-            out / "test.csv", entries, ids["test"], profiles, workers if test else 0
+        active = test and not tested.exists()
+        collect(test_path, entries, ids["test"], profiles, workers if active else 0)
+        lock(
+            tested,
+            {"frozen_sha256": sha256(frozen), "test_sha256": sha256(test_path)},
+            active,
         )
     return decision
 

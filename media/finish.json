@@ -1,0 +1,49 @@
+{
+  "fps": 30,
+  "frames": 600,
+  "cuts": [
+    {
+      "shot": "chase",
+      "file": "world.mp4",
+      "seed": 41181,
+      "level": 2,
+      "method": "world-37-064",
+      "output_first": 0,
+      "output_frames": 415,
+      "source_first": 730,
+      "source_last": 1144,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "da0e746f38e57c7be15904ff7a648a081d13af31bbc34a872947befbb9a1056f",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        22.375,
+        36.175
+      ]
+    },
+    {
+      "shot": "sprint",
+      "file": "world.mp4",
+      "seed": 41181,
+      "level": 2,
+      "method": "world-37-064",
+      "output_first": 415,
+      "output_frames": 185,
+      "source_first": 1145,
+      "source_last": 1186,
+      "fps": 30,
+      "frames_per_sample": 3,
+      "still_frames": 59,
+      "video_sha256": "da0e746f38e57c7be15904ff7a648a081d13af31bbc34a872947befbb9a1056f",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        36.2083,
+        37.575
+      ]
+    }
+  ],
+  "output_sha256": "952dcbb0a7a9958e029118990b56eac0e75fd0e57ba617e7c74f4ff5d4ab6b17"
+}

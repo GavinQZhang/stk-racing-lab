@@ -1,0 +1,10 @@
+{
+  "screen_matches": 96,
+  "sha256": {
+    "inputs.json": "a26141d2e4fc765e69e7fa6b8f69a27a85198038d2c7c52ded002dbf40ea1b43",
+    "races.csv": "e7b5ed015143218a175017c347370a2dcafb45fd784dfffed40a4a9778f43729",
+    "masks.csv": "92232c2c4d540c0d262471cd0b917448d61f2487da8af654a9dc2574b2617914",
+    "shapley.csv": "c8f963b26f2dfa88bda43ea884ead58705a101f1ea8c54e4b3a05c8648909d7c",
+    "interactions.csv": "fd55d0e8eec5eff4b4b135964a61dcbdfd7c7b28d62ef8c0d759f1ab81cda3d4"
+  }
+}

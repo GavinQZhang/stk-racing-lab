@@ -228,8 +228,9 @@ td{white-space:nowrap;font-size:13px}
 <header><a class="brand" data-local href="__BASE__index.html">STK RACING LAB</a>
 <nav>
 <a data-local href="__BASE__choices.html" data-t="你来选战术 ↗|Pick a tactic ↗"></a>
+<a data-local href="__BASE__failure.html" data-t="退化复盘 ↗|Why it slowed ↗"></a>
 <a data-local href="__BASE__world.html" data-t="模型车手 ↗|World race ↗"></a>
-<a data-local href="__BASE__hard.html" data-t="困难组 ↗|Hard race ↗"></a>
+__HARD_LINK__
 <a data-local href="__BASE__compare.html?p=efficiency" data-t="逐场对比 ↗|Compare ↗"></a>
 <a href="https://github.com/GavinQZhang/stk-racing-lab" data-t="源码|Code"></a>
 <button id="lang">EN</button>
@@ -285,12 +286,14 @@ td{white-space:nowrap;font-size:13px}
 <tbody id="intervals"></tbody>
 </table></div>
 <p class="fine" id="sampling-note"></p>
+<p class="fine" data-t="另做两项事后对照。把模型选出的战术与固定的基准线进攻、车手在起点最想执行的战术比较。各自保持相同时长，表中差值为模型选择的实测回报减对照的实测回报。|Two post hoc checks compare the model’s choice with base-line attack and with the actor’s preferred tactic at the split. All choices are held equally long. The table subtracts each control’s measured return from the return earned by the model’s choice."></p>
 <p class="fine" data-t="将每种战术的回报减去同一状态九种战术的平均回报，得到相对回报。忽略动作的预测器始终给出零相对回报。模型和引擎分别减去各自的均值，再比较绝对误差。|Subtract the nine-action mean at each state separately for the model and the game. A predictor that ignores actions always predicts zero relative return. Compare the absolute errors of these centered values."></p>
 <p class="fine" data-t="计算动作选择效果时，用预测回报最高的战术在游戏中获得的回报，与随机均选的期望或实测最高值比较。预测并列选编号最小者。短时回报无法代表整场胜率。|Evaluate the highest predicted return in the game against the uniform-action expectation and the best measured return. Break ties by the lowest action ID. The comparison covers only this short horizon."></p>
 </details>
 <div class="actions">
 <a download href="__BASE__results/branches/forecasts.csv" data-t="分支明细 ↓|Branch data ↓"></a>
 <a download href="__BASE__results/branches/summary.csv" data-t="误差汇总 ↓|Summary ↓"></a>
+<a download href="__BASE__results/branches/comparators.csv" data-t="事后对照 ↓|Held controls ↓"></a>
 <a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/docs/branches.md" data-t="干预设计 ↗|Intervention design ↗"></a>
 <a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/src/imagination.py" data-t="世界模型代码 ↗|World model code ↗"></a>
 </div>
@@ -639,18 +642,20 @@ function renderStudy(){
     blind_effect_mae:tr('忽略动作时的误差','Action-blind MAE'),
     effect_gain:tr('动作效应误差减少量','Effect MAE reduction'),
     advantage_random:tr('较均匀随机多得的回报','Gain over random'),
+    advantage_fixed5:tr('相对基准线进攻的差值','Gain over base attack'),
+    advantage_actor:tr('相对车手首选的差值','Gain over actor choice'),
     regret:tr('与实测最优的回报差','Regret'),
     speed_mae:tr('速度误差 (m/s)','Speed MAE (m/s)'),
     constant_speed_mae:tr('匀速假设误差 (m/s)','Constant speed MAE (m/s)')
   };
-  const order=['model_effect_mae','blind_effect_mae','effect_gain','advantage_random','regret','return_mae','speed_mae','constant_speed_mae'];
+  const order=['model_effect_mae','blind_effect_mae','effect_gain','advantage_random','advantage_fixed5','advantage_actor','regret','return_mae','speed_mae','constant_speed_mae'];
   const top=el('metrics'),body=el('intervals');
   top.replaceChildren();body.replaceChildren();
   txt('global-heading',tr('两档难度合计，向前预测 ','Both levels, looking ahead ')+timeLabel(horizon));
   txt('panel-size',tr(scenes.length+' 个状态  /  '+count(scenes.length*9)+' 条分支',scenes.length+' STATES  /  '+count(scenes.length*9)+' BRANCHES'));
   for(const key of order){
     const [x,low,high]=stats[key];
-    const fmt=(v)=>['advantage_random','effect_gain'].includes(key)?signed(v,4):num(v,4);
+    const fmt=(v)=>key.startsWith('advantage_')||key==='effect_gain'?signed(v,4):num(v,4);
     if(order.indexOf(key)<4){
       const cls=key==='model_effect_mae'?'mint':key==='blind_effect_mae'?'gold':'';
       readout(top,labels[key],fmt(x),cls,'['+num(low,3)+', '+num(high,3)+']');

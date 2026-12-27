@@ -8,3 +8,6 @@
 *.mp4 binary
 *.gif binary
 *.png binary
+
+# Compiled offline players include embedded telemetry. Templates remain source.
+/*.html linguist-generated=true

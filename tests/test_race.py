@@ -42,3 +42,15 @@ def test_closed_loop_repeat():
 
     events = json.loads(r1["events"])
     assert 0 <= len(events) <= 3 and len({e["rival"] for e in events}) == len(events)
+
+
+def test_cached_engine_seeds_preserve_the_reference_draw_without_global_rng():
+    from src.race import race_seed
+
+    before = np.random.get_state()
+    for seed in (0, 7, 9000, 12041, 31015, 41001, 51001, 61037, 2**32 - 1):
+        expected = int(np.random.RandomState(seed).randint(2**16))
+        assert race_seed(seed) == race_seed(np.int64(seed)) == expected
+    after = np.random.get_state()
+    np.testing.assert_array_equal(before[1], after[1])
+    assert before[0] == after[0] and before[2:] == after[2:]

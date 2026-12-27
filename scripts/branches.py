@@ -263,6 +263,18 @@ def action_metrics(real, pred):
     }
 
 
+def comparators(real, pred, greedy):
+    """Post hoc checks against two stronger decisions, held for the same horizon."""
+    assert real.shape == pred.shape == (len(greedy), N_ACTIONS)
+    assert np.all((0 <= greedy) & (greedy < N_ACTIONS))
+    rows = np.arange(len(greedy))
+    chosen = real[rows, pred.argmax(axis=1)]
+    return {
+        "advantage_fixed5": chosen - real[:, 5],
+        "advantage_actor": chosen - real[rows, greedy],
+    }
+
+
 def interval(values, identities):
     unique = np.unique(identities)
     means = np.array([values[identities == seed].mean() for seed in unique])
@@ -275,7 +287,7 @@ def interval(values, identities):
     return [round(float(x), 7) for x in (np.mean(values), low, high)]
 
 
-def compute(root, out, dest):
+def compute(root, out, dest, *, bundle=None):
     cfg = load(root / "configs/branches.json")
     study = load(root / "configs/imagination.json")
     spec = load(out / "selection.json")
@@ -297,6 +309,15 @@ def compute(root, out, dest):
         x, y = f["states"], f["rewards"]
     assert x.shape == (n, h + 1, 92) and y.shape == (n, h)
     assert np.isfinite(x).all() and np.isfinite(y).all()
+    weights = (bundle or root / "results/efficiency") / "actors.npz"
+    assert spec["actors_sha256"] == sha256(weights)
+    actor = load_members(weights, [spec["actor"]])[0]
+    greedy = np.array(
+        [probabilities(state, actor).argmax() for state in x[::N_ACTIONS, 0]]
+    )
+    np.testing.assert_array_equal(
+        np.repeat(greedy, N_ACTIONS), [int(r["greedy"]) for r in meta]
+    )
     for i in range(0, n, N_ACTIONS):
         assert len({r["digest"] for r in meta[i : i + N_ACTIONS]}) == 1
         assert np.all(x[i : i + N_ACTIONS, 0] == x[i, 0])
@@ -320,7 +341,7 @@ def compute(root, out, dest):
             row[f"speed_{t + 1}"] = round(float(reported[i, t]), 5)
             row[f"predicted_speed_{t + 1}"] = round(float(forecast[i, t]), 5)
         records.append(row)
-    rows = []
+    rows, posthoc = [], []
     seeds = np.array([int(r["engine_seed"]) for r in meta[::N_ACTIONS]])
     for t in range(h):
 
@@ -332,9 +353,11 @@ def compute(root, out, dest):
         metrics["constant_speed_mae"] = np.abs(
             group(reported) - initial[::N_ACTIONS, None]
         ).mean(1)
-        for k, values in metrics.items():
+        controls = comparators(group(actual), group(pred), greedy)
+        for k, values in (metrics | controls).items():
             point, low, high = interval(values, seeds)
-            rows.append(
+            target = posthoc if k in controls else rows
+            target.append(
                 {
                     "step": t + 1,
                     "seconds": round(0.3 * (t + 1), 1),
@@ -348,8 +371,9 @@ def compute(root, out, dest):
     dest.mkdir(parents=True, exist_ok=True)
     write(dest / "forecasts.csv", records)
     write(dest / "summary.csv", rows)
+    write(dest / "comparators.csv", posthoc)
     print("Prefix sets", n // N_ACTIONS, "excluded", len(removed))
-    for row in rows:
+    for row in rows + posthoc:
         if row["step"] == h:
             print(row["metric"], row["estimate"], row["low"], row["high"])
 
@@ -373,7 +397,7 @@ def run(a):
         },
     )
     collect(cfg, seeds, actors[0], a.out, a.workers)
-    compute(a.root, a.out, a.out)
+    compute(a.root, a.out, a.out, bundle=a.bundle)
 
 
 if __name__ == "__main__":

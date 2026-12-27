@@ -1,0 +1,80 @@
+{
+  "ppo-17": {
+    "arm": "ppo",
+    "seed": 17,
+    "workers": 2,
+    "initial_sha256": "c7da82f72d4dac0d2dbd8a966929be0fb96b45c4dd783e4370e3dce386f7d806"
+  },
+  "clone-17": {
+    "arm": "clone",
+    "seed": 17,
+    "workers": 2,
+    "teacher": "full-73",
+    "sha256": "b0e5a0bd5085216fa16e83e77804468aae7a8836d0fa9f182e69c594c8edc669",
+    "initial_sha256": "c7da82f72d4dac0d2dbd8a966929be0fb96b45c4dd783e4370e3dce386f7d806"
+  },
+  "world-17": {
+    "arm": "world",
+    "seed": 17,
+    "workers": 2,
+    "initial_sha256": "c7da82f72d4dac0d2dbd8a966929be0fb96b45c4dd783e4370e3dce386f7d806"
+  },
+  "warm-17": {
+    "arm": "warm",
+    "seed": 17,
+    "workers": 2,
+    "initial_sha256": "c7da82f72d4dac0d2dbd8a966929be0fb96b45c4dd783e4370e3dce386f7d806"
+  },
+  "ppo-37": {
+    "arm": "ppo",
+    "seed": 37,
+    "workers": 2,
+    "initial_sha256": "f84ffa1f189b931e5b787a3f854412bac877ac2731c4e2e251e28f0faa589cb2"
+  },
+  "clone-37": {
+    "arm": "clone",
+    "seed": 37,
+    "workers": 2,
+    "teacher": "full-73",
+    "sha256": "b0e5a0bd5085216fa16e83e77804468aae7a8836d0fa9f182e69c594c8edc669",
+    "initial_sha256": "f84ffa1f189b931e5b787a3f854412bac877ac2731c4e2e251e28f0faa589cb2"
+  },
+  "world-37": {
+    "arm": "world",
+    "seed": 37,
+    "workers": 2,
+    "initial_sha256": "f84ffa1f189b931e5b787a3f854412bac877ac2731c4e2e251e28f0faa589cb2"
+  },
+  "warm-37": {
+    "arm": "warm",
+    "seed": 37,
+    "workers": 2,
+    "initial_sha256": "f84ffa1f189b931e5b787a3f854412bac877ac2731c4e2e251e28f0faa589cb2"
+  },
+  "ppo-73": {
+    "arm": "ppo",
+    "seed": 73,
+    "workers": 2,
+    "initial_sha256": "71217b252120bcd61d4a47907449bdbf4882d9580eb426ff31e465757ed0f286"
+  },
+  "clone-73": {
+    "arm": "clone",
+    "seed": 73,
+    "workers": 2,
+    "teacher": "full-73",
+    "sha256": "b0e5a0bd5085216fa16e83e77804468aae7a8836d0fa9f182e69c594c8edc669",
+    "initial_sha256": "71217b252120bcd61d4a47907449bdbf4882d9580eb426ff31e465757ed0f286"
+  },
+  "world-73": {
+    "arm": "world",
+    "seed": 73,
+    "workers": 2,
+    "initial_sha256": "71217b252120bcd61d4a47907449bdbf4882d9580eb426ff31e465757ed0f286"
+  },
+  "warm-73": {
+    "arm": "warm",
+    "seed": 73,
+    "workers": 2,
+    "initial_sha256": "71217b252120bcd61d4a47907449bdbf4882d9580eb426ff31e465757ed0f286"
+  }
+}

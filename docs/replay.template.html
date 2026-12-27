@@ -87,7 +87,7 @@ tr.active{color:var(--mint);font-weight:700}
 @media(max-width:840px){.board{grid-template-columns:1fr;gap:22px}.results h2{font-size:21px}}
 @media(max-width:540px){.results p{font-size:13px}td,th{padding-inline:2px}table{font-size:12px}th{font-size:11px}header{gap:11px}nav{width:100%;justify-content:space-between}}
 a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
-.race-nav{display:flex;align-items:baseline;gap:20px;border-bottom:1px solid var(--rule);color:var(--muted);font-size:14px}
+.race-nav{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 clamp(12px,1.7vw,24px);border-bottom:1px solid var(--rule);color:var(--muted);font-size:14px}
 .race-nav a{padding:14px 0 12px;white-space:nowrap;border-bottom:2px solid transparent}
 .race-nav [aria-current]{color:var(--mint);border-color:var(--mint);font-weight:750}
 .race-nav a:last-child:not([aria-current]){margin-left:auto}
@@ -120,7 +120,9 @@ a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 #roadState.off{color:var(--gold)}
 @media(max-width:920px){.console{grid-template-columns:1fr 1fr;gap:24px}#flags{grid-template-columns:repeat(3,1fr)}.race-nav{font-size:12px;gap:11px}}
 @media(max-width:760px){.console{grid-template-columns:1fr;gap:5px}.telemetry{margin-top:12px;padding-top:12px}.race-nav{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.race-nav a{padding:10px 0 7px}.race-nav a:last-child:not([aria-current]){margin-left:0}.telemetry>.row{margin-bottom:8px}.steps button{padding:5px 8px}.cells b{font-size:13px}.console p{margin-bottom:12px}}
-@media(max-width:365px){.race-nav{font-size:11px}nav{gap:7px}.steps{gap:4px}.steps button{font-size:12px}.mono{font-size:10px}nav button{padding:4px 7px}}
+@media(max-width:365px){.controls{gap:6px}.race-nav{font-size:11px}nav{gap:7px}.steps{gap:4px}.steps button{font-size:12px}.mono{font-size:10px}nav button{padding:4px 7px}}
+@media(min-width:761px) and (max-width:1140px){.race-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 5px}.race-nav a:last-child:not([aria-current]){margin-left:0}.race-nav a{padding:8px 0 6px}}
+@media(max-width:760px){.race-nav a{padding:5px 0 4px}.race-nav{padding:5px 0}}
 </style>
 </head>
 <body><main>
@@ -149,6 +151,7 @@ __NAV__
 <button class="event" id="lastPass" style="border-color:var(--mint)"><b style="color:var(--mint)" id="lastTime"></b><span data-zh="夺回第一" data-en="Retake P1">夺回第一</span> ↗</button>
 <div class="info" data-zh="金色时间为首次确认时刻。领先超过 0.5 米并持续 1 秒才计数。同一对手只计一次。" data-en="Gold marks confirmation. A lead over 0.5 m must last 1 s. Each rival counts once.">金色时间为首次确认时刻。领先超过 0.5 米并持续 1 秒才计数。同一对手只计一次。</div>
 </aside></div>
+__TAKE_NOTE__
 <section class="telemetry">
 <div class="row"><div class="tag">02 / DECISION INSPECTOR</div>
 <div class="steps">
@@ -179,7 +182,7 @@ __NAV__
 <table aria-label="Paired race outcomes">
 <thead><tr><th data-zh="策略" data-en="Policy">策略</th><th data-zh="完赛" data-en="Finished">完赛</th><th data-zh="冠军" data-en="Wins">冠军</th><th data-zh="平均名次" data-en="Avg. rank">平均名次</th><th data-zh="超车率" data-en="Pass rate">超车率</th></tr></thead>
 <tbody>__TABLE__</tbody></table>
-<div class="row"><a href="__BASE__media/benchmark.mp4" data-zh="看失利复盘（10 Hz）↗" data-en="A fourth-place run ↗">看失利复盘（10 Hz）↗</a><a href="__BASE____TEST__" download data-zh="逐场数据 ↓" data-en="Races ↓">逐场数据 ↓</a><a href="__BASE____SCORES__" download data-zh="汇总结果 ↓" data-en="Summary ↓">汇总结果 ↓</a><a href="__BASE__agents/__AGENT__.zip" download data-zh="车手包 ↓" data-en="Agent ZIP ↓">车手包 ↓</a></div>
+<div class="row"><a href="__BASE__media/benchmark.mp4" data-zh="看 DDQN 失利录像（难度 1）↗" data-en="Level-1 DDQN loss ↗">看 DDQN 失利录像（难度 1）↗</a><a href="__BASE____TEST__" download data-zh="逐场数据 ↓" data-en="Races ↓">逐场数据 ↓</a><a href="__BASE____SCORES__" download data-zh="汇总结果 ↓" data-en="Summary ↓">汇总结果 ↓</a><a href="__BASE__agents/__AGENT__.zip" download data-zh="车手包 ↓" data-en="Agent ZIP ↓">车手包 ↓</a></div>
 </div>
 <div>
 <h2 data-zh="__QUESTIONZH__" data-en="__QUESTIONEN__">__QUESTIONZH__</h2>
@@ -266,7 +269,8 @@ function makePanel(){
 function inspect(rec){
   const [v,best,active,steer,dist,road]=rec[10], on=rec[6];
   const hi=Math.max(...v),lo=Math.min(...v),second=[...v].sort((a,b)=>b-a)[1];
-  const fmt=a=>isProb?(100*a).toFixed(1)+'%':a.toFixed(3);
+  const fmt=a=>!isProb?a.toFixed(3):a>0&&a<0.0005?'<0.1%':
+    a<1&&a>0.9995?'>99.9%':(100*a).toFixed(1)+'%';
   cells.forEach((cell,i)=>{
     cell.textContent=on?fmt(v[i]):'—';
     cell.classList.toggle('best',!!on && i===best);
@@ -302,11 +306,14 @@ function update(i,force=false){
   el('choice').textContent=(!q?(en?'Grid':'等待发车'):(en?l+' / '+a:dict[l]+' / '+dict[a]));
   inspect(logData[index]);chart();
 }
-function go(i){el('start').hidden=true;update(i,true);if(!manual)video.currentTime=index/meta.fps;anchor=performance.now()}
+// A repeating 30 Hz timestamp can round down into the previous decoded frame.
+// Seek a quarter frame inside the requested sample, keeping the displayed clock exact.
+const sampleTime=()=> (index+0.25)/meta.fps;
+function go(i){el('start').hidden=true;update(i,true);if(!manual)video.currentTime=sampleTime();anchor=performance.now()}
 function broken(){
   if(video.getAttribute("src")!=="__MP4__"){
     const restart=!video.paused;
-    video.src="__MP4__";video.currentTime=index/meta.fps;
+    video.src="__MP4__";video.currentTime=sampleTime();
     if(restart)video.play().catch(()=>{if(video.error)broken()});
     return
   }
@@ -324,7 +331,7 @@ function tick(){
     const delta=(performance.now()-anchor)/1000*meta.fps*parseFloat(el('rate').value);
     if(delta>=1){update(index+Math.floor(delta));anchor+=Math.floor(delta)*1000/meta.fps/parseFloat(el('rate').value)}
     if(index>=last){simulation=false;label()}
-  }else if(!manual&&!video.paused&&!callback)update(video.currentTime*meta.fps);
+  }else if(!manual&&!video.paused&&!callback&&!video.seeking)update(Math.floor(video.currentTime*meta.fps));
   requestAnimationFrame(tick)
 }
 function toggle(){
@@ -335,7 +342,10 @@ function toggle(){
 el('play').onclick=el('start').onclick=video.onclick=toggle;
 function buffer(){el('waiting').hidden=manual||video.paused||(!video.seeking&&video.readyState>=3)}
 video.onwaiting=video.onseeking=video.onseeked=video.oncanplay=video.onplaying=buffer;
-video.onpause=()=>{if(!video.seeking)update(Math.round(video.currentTime*meta.fps),true);label();buffer()};
+video.onpause=()=>{
+  if(!manual&&video.paused&&!video.seeking&&!video.ended)go(Math.floor(video.currentTime*meta.fps));
+  label();buffer()
+};
 video.onplay=()=>{el('start').hidden=true;label();buffer()};
 video.onerror=broken;
 video.onended=()=>{update(last,true);label()};
@@ -358,10 +368,7 @@ const params=new URLSearchParams(location.search);
 if(params.get('lang')==='en')el('lang').click();
 if(params.has('t')&&Number.isFinite(+params.get('t'))){
   const f=logData.findIndex(r=>r[0]>=+params.get('t'));
-  if(f>=0){
-    if(video.readyState>=1||manual)go(f);
-    else video.addEventListener('loadedmetadata',()=>{if(!index&&video.paused)go(f)},{once:true});
-  }
+  if(f>=0)go(f);
 }
 document.addEventListener('keydown',e=>{
   if(document.fullscreenElement||['BUTTON','SELECT','INPUT','A'].includes(e.target.tagName))return;

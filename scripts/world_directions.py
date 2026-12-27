@@ -197,6 +197,8 @@ def derive(t):
     command = np.broadcast_to(np.arange(A) % 3 == 0, p.shape)
     lift_grad = exact_gradient(p, command)
     out = {
+        "return_tie": (np.ptp(real, axis=1) == 0).astype(float),
+        "pace_tie": (real[:, 3] == real[:, 4]).astype(float),
         "probability_lift": dot(p, command),
         "change_lift": dot(change, command),
         "change_lift_greedy": dot(selected, command),
@@ -221,7 +223,10 @@ def derive(t):
         "st4_exact_opposite": (dot(t["st4"], g4) < 0).astype(float),
         "exact4_real_cos": cosine(g4, gr),
         "st4_real_cos": cosine(t["st4"], gr),
-        "st4_update_cos": cosine(t["st4"], change),
+        # Map a local ascent step in logits into probability coordinates first.
+        "st4_probability_update_cos": cosine(exact_gradient(p, t["st4"]), change),
+        "model4_direct_lift_minus_cruise": t["direct4"][:, 3] - t["direct4"][:, 4],
+        "model4_tail_lift_minus_cruise": t["boot4"][:, 3] - t["boot4"][:, 4],
         "engine_lift_minus_cruise": real[:, 3] - real[:, 4],
         "immediate_lift_minus_cruise": t["real_reward1"][:, 3]
         - t["real_reward1"][:, 4],
@@ -262,9 +267,9 @@ def tensors(snapshot, epoch, x, lev, r, tail, win, study):
 
 
 def evidence(path, epoch, public, verify):
-    src = path / f"{label(epoch)}.npz"
-    dest = public / src.name
+    dest = public / f"{label(epoch)}.npz"
     if not verify:
+        src = path / dest.name
         with np.load(src, allow_pickle=False) as z:
             save_arrays(dest, dict(z))
     return dest
@@ -352,7 +357,8 @@ def run(root, forks, source, actors, snapshots, out, verify=False, deep=False):
             raise ValueError("Malformed nine-way figures")
         for k in ("p", "after"):
             np.testing.assert_allclose(t[k].sum(1), 1)
-        for metric, values in derive(t).items():
+        metrics = derive(t)
+        for metric, values in metrics.items():
             avg, lo, hi = interval(values, ids)
             summary.append(
                 {
@@ -365,6 +371,28 @@ def run(root, forks, source, actors, snapshots, out, verify=False, deep=False):
                     "high": hi,
                 }
             )
+        for name, estimate in (
+            ("exact4", exact_gradient(t["p"], t["direct4"] + t["boot4"])),
+            ("st4", t["st4"]),
+        ):
+            actual = exact_gradient(t["p"], tail)
+            valid = (
+                np.linalg.norm(estimate, axis=1) * np.linalg.norm(actual, axis=1)
+            ) > 1e-12
+            if valid.any():
+                values = metrics[name + "_real_cos"][valid]
+                avg, lo, hi = interval(values, ids[valid])
+                summary.append(
+                    {
+                        "epoch": e,
+                        "metric": name + "_real_cos_defined",
+                        "states": len(values),
+                        "clusters": len(set(ids[valid])),
+                        "mean": avg,
+                        "low": lo,
+                        "high": hi,
+                    }
+                )
     if not verify:
         save_arrays(raw, stored)
         write(out / "directions.csv", summary)

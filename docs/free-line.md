@@ -1,5 +1,7 @@
 # Could the driver discover the turn without a hint?
 
+> **Development evidence and follow-up protocol.** The 32-scenario sweep below measured a manually chosen option. The turn probe and whole-line training are separate tests with their own data requirements.
+
 A manual change at 300 m improved a small development panel. Can the old policies already request a similar line? Does the new sector policy use it? Can a learner discover a useful adjustment without receiving that option? These are separate questions.
 
 ## What led to the experiment
@@ -47,7 +49,7 @@ Compare mean requested correction and RMS distance from the manual profile over 
 
 ## Commands
 
-Run inside the repository using the pinned environment. Complete the Sprint and sector studies before their dependent evaluations.
+Run inside the repository using the pinned environment. Before running the turn probe or free-line evaluation, install the completed Sprint and sector evaluations under `results/sprint/` and `results/sectors/` in a separate build checkout.
 
 ```bash
 python -m scripts.sector_sweep
@@ -60,4 +62,4 @@ python -m scripts.free_eval --workers 6 --out runs/free-eval
 python -m scripts.free_analysis --out runs/free-eval
 ```
 
-Training can continue from complete batches with `--resume`. Replay the stored rewards and optimization with `python -m scripts.train_free --verify results/free`. Replaying optimizer updates alone cannot verify simulated outcomes.
+Training can continue from complete batches with `--resume`. Replay the stored rewards and optimization with `python -m scripts.train_free --verify runs/free-eval`. Replaying optimizer updates alone cannot verify simulated outcomes.

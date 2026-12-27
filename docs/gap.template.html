@@ -1,0 +1,230 @@
+<section id="gapPanel" aria-labelledby="gapTitle">
+<style>
+#gapPanel{border-top:1px solid var(--edge);padding:22px 0}
+#gapPanel .gap-head,#gapPanel .gap-key,#gapPanel .gap-choices{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#gapPanel .gap-head,#gapPanel .gap-key{justify-content:space-between}
+#gapPanel .gap-choices{gap:5px}
+#gapPanel .gap-choices small{margin-right:6px}
+#gapPanel .gap-choices button{min-height:38px;padding:6px;min-width:39px;font:700 14px var(--mono)}
+#gapPanel .gap-choices [aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--bg)}
+#gapPanel .gap-body{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(18px,2.5vw,34px);margin-top:17px}
+#gapPanel .gap-key{gap:5px 14px;margin-bottom:9px;font-size:13px}
+#gapPanel .gap-key>span{display:flex;gap:16px}
+#gapPanel .gap-row{display:grid;grid-template-columns:10.5em minmax(0,1fr) 18ch;align-items:center;gap:14px;border-bottom:1px solid var(--edge);font-size:14px}
+#gapPanel .gap-heading{color:var(--dim);font-weight:500}
+#gapPanel .gap-heading>small:last-child{text-align:right}
+#gapPanel .gap-axis,#gapPanel .gap-plot{position:relative;align-self:stretch;margin:0 4px}
+#gapPanel .gap-axis{height:26px;display:flex;align-items:center}
+#gapPanel .gap-axis span{position:absolute;transform:translateX(-50%);font:12px var(--mono)}
+#gapPanel .gap-axis span:first-child{transform:none}
+#gapPanel .gap-axis span:last-child{transform:translateX(-100%)}
+#gapPanel .gap-plot i{position:absolute;top:0;bottom:0;width:1px;background:var(--edge)}
+#gapPanel .gap-plot .gap-zero{background:var(--dim)}
+#gapPanel .gap-whisker{position:absolute;top:50%;height:3px;transform:translateY(-50%);background:currentColor}
+#gapPanel .gap-whisker::before,#gapPanel .gap-whisker::after{content:"";position:absolute;top:50%;transform:translate(-50%,-50%);height:12px;width:1.5px;background:currentColor}
+#gapPanel .gap-whisker::after{left:100%}
+#gapPanel .gap-dot{position:absolute;top:50%;transform:translate(-50%,-50%);border:2px solid var(--bg);width:11px;height:11px;border-radius:50%;background:currentColor}
+#gapPanel .gap-values{padding:11px 0;display:grid;gap:1px;text-align:right;font:700 16px var(--mono)}
+#gapPanel .gap-values small{white-space:nowrap;font:12px var(--mono)}
+#gapPanel .gap-name{line-height:1.35}
+#gapPanel .gap-name small{display:block;margin-top:2px}
+#gapPanel .gap-foot{display:block;margin-top:10px;line-height:1.6}
+#gapPanel .gap-detail{background:var(--panel);border-top:3px solid var(--gold);padding:15px 18px}
+#gapPanel .gap-detail h3{margin:0;font-size:16px}
+#gapPanel .gap-lead{display:flex;align-items:center;flex-wrap:wrap;gap:13px;font:italic 900 29px Arial,sans-serif;letter-spacing:-.02em;margin:4px 0}
+#gapPanel .gap-lead small{font:500 19px system-ui,sans-serif}
+#gapPanel .gap-detail p{font-size:13px}
+#gapPanel .gap-detail td{font-size:13px}
+#gapPanel .gap-detail td:last-child{white-space:nowrap;font-size:12px;color:var(--dim)}
+#gapPanel details{margin-top:13px;font-size:13px}
+#gapPanel summary{cursor:pointer;color:var(--mint);font-weight:600}
+#gapPanel details p{font-size:13px;max-width:104ch}
+@media(max-width:1110px){
+ #gapPanel .gap-body{grid-template-columns:minmax(0,1fr)}
+ #gapPanel .gap-detail{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+ #gapPanel .gap-detail table{margin:0}
+}
+@media(max-width:770px){
+ #gapPanel .gap-detail{display:block}
+ #gapPanel .gap-detail table{margin-top:8px}
+ #gapPanel .gap-detail{padding:13px}
+ #gapPanel .gap-choices{width:100%;max-width:390px}
+ #gapPanel .gap-choices button{flex:1;min-width:0;padding-inline:2px}
+ #gapPanel .gap-choices small{margin-right:1px}
+}
+@media(max-width:635px){
+ #gapPanel .gap-row{grid-template-columns:1fr auto;gap:0 8px;padding:8px 0;font-size:13px}
+ #gapPanel .gap-values{padding:0}
+ #gapPanel .gap-plot,#gapPanel .gap-axis{grid-row:2;grid-column:1/-1;height:27px;margin:5px 5px 0}
+ #gapPanel .gap-plot{background:linear-gradient(var(--edge),var(--edge)) center/100% 1px no-repeat}
+ #gapPanel .gap-axis{height:19px}
+ #gapPanel .gap-key{margin-bottom:0}
+}
+@media(max-width:380px){
+ #gapPanel .gap-detail td,#gapPanel .gap-detail th{font-size:12px}
+ #gapPanel .gap-detail{padding:12px 9px}
+ #gapPanel .gap-choices{gap:3px}
+ #gapPanel .gap-detail td:last-child{font-size:11px;white-space:normal}
+ #gapPanel .gap-values small{font-size:11px}
+}
+</style>
+<div class="gap-head">
+  <h2 id="gapTitle"></h2>
+  <div id="gapChoices" class="gap-choices" role="group" aria-labelledby="gapBatch"><small id="gapBatch"></small></div>
+</div>
+<p id="gapIntro"></p>
+<div class="gap-body">
+  <div>
+    <div class="gap-key"><b id="gapMeasure"></b><span><b id="gapNegative" class="gold"></b><b id="gapPositive" class="mint"></b></span></div>
+    <div id="gapChart" role="group" aria-labelledby="gapMeasure"></div>
+    <small id="gapFoot" class="gap-foot"></small>
+  </div>
+  <article class="gap-detail">
+    <div>
+      <div role="status" aria-atomic="true">
+        <h3 id="gapVerdict"></h3>
+        <div id="gapLead" class="gap-lead"></div>
+      </div>
+      <p id="gapCompare"></p>
+    </div>
+    <div>
+      <table aria-labelledby="gapVerdict"><thead><tr><th id="gapItem"></th><th id="gapMean"></th><th id="gapInterval"></th></tr></thead><tbody id="gapBreakdown"></tbody></table>
+      <p id="gapRoad"></p>
+    </div>
+  </article>
+</div>
+<details>
+  <summary id="gapMore"></summary>
+  <p id="gapTree"></p><p id="gapProtocol"></p><p id="gapLimits"></p>
+</details>
+</section>
+<script>
+(()=>{
+ 'use strict';
+ const data=__GAP_DATA__;
+ const stages=['tree','fixed_predicted','fixed_observed','complete'];
+ const epochs=Object.keys(data).map(Number).sort((a,b)=>a-b);
+ const panel=document.getElementById('gapPanel');
+ const get=id=>panel.querySelector('#'+id);
+ const set=(id,text)=>{get(id).textContent=text};
+ const add=(parent,tag,cls='',s='')=>{
+   const node=document.createElement(tag);
+   if(cls)node.className=cls;
+   node.textContent=s;
+   parent.append(node);
+   return node;
+ };
+ const signed=(x,places=3)=>(x<0?'−':x>0?'+':'')+Math.abs(x).toFixed(places);
+ const span=([,lo,hi])=>'['+signed(lo)+', '+signed(hi)+']';
+ const tone=([,lo,hi])=>lo>0?'mint':hi<0?'gold':'';
+ // The same linear domain covers all six batches, including the widest intervals.
+ const extent=epochs.flatMap(k=>stages.flatMap(name=>data[k][name]));
+ const unit=.4;
+ const left=Math.floor(Math.min(0,...extent)/unit);
+ const right=Math.max(1,Math.ceil(Math.max(0,...extent)/unit));
+ const ticks=Array.from({length:right-left+1},(_,i)=>(left+i)*unit);
+ const position=x=>100*(x/unit-left)/(right-left)+'%';
+ let selected=8, english=false;
+ const tr=(zh,en)=>english?en:zh;
+ const batch=k=>tr('第 '+k+' 批','Batch '+k);
+ const buttons=epochs.map(k=>{
+   const button=add(get('gapChoices'),'button','',String(k));
+   button.type='button';
+   button.setAttribute('aria-controls','gapChart gapBreakdown');
+   button.onclick=()=>{selected=k;render()};
+   return button;
+ });
+ get('gapChoices').onkeydown=event=>{
+   const i=buttons.indexOf(event.target);
+   if(i<0)return;
+   const n=buttons.length;
+   const next={ArrowRight:(i+1)%n,ArrowLeft:(i+n-1)%n,Home:0,End:n-1}[event.key];
+   if(next===undefined)return;
+   event.preventDefault();
+   buttons[next].focus();
+   buttons[next].click();
+ };
+ function chart(d){
+   const root=get('gapChart');
+   root.replaceChildren();
+   const head=add(root,'div','gap-row gap-heading');
+   add(head,'small','',tr('评分方式','Scoring method'));
+   const axis=add(head,'div','gap-axis');
+   axis.setAttribute('aria-hidden','true');
+   for(const tick of ticks)add(axis,'span','',signed(tick,1)).style.left=position(tick);
+   add(head,'small','',tr('均值与 95% 区间','Mean and 95% interval'));
+   const labels=[
+     [tr('模型展开','Model tree'),tr('推演所有后续战术','All possible tactics')],
+     [tr('四步重放 · 预测','Replay · predicted'),tr('用模型预测车况','Predicted states')],
+     [tr('四步重放 · 实测','Replay · observed'),tr('用引擎记录车况','Measured states')],
+     [tr('实跑到终点','Race to finish'),tr('完整折扣回报','Full discounted return')]
+   ];
+   stages.forEach((key,i)=>{
+     const values=d[key], [avg,lo,hi]=values;
+     const row=add(root,'div','gap-row');
+     const name=add(row,'div','gap-name');
+     add(name,'b','',labels[i][0]);
+     add(name,'small','',labels[i][1]);
+     const plot=add(row,'div','gap-plot '+tone(values));
+     plot.setAttribute('aria-hidden','true');
+     ticks.forEach(x=>{add(plot,'i',x===0?'gap-zero':'').style.left=position(x)});
+     const line=add(plot,'span','gap-whisker');
+     line.style.left=position(lo);
+     line.style.width=100*(hi-lo)/(unit*(right-left))+'%';
+     add(plot,'span','gap-dot').style.left=position(avg);
+     const score=add(row,'div','gap-values '+tone(values),signed(avg));
+     add(score,'small','',span(values));
+   });
+ }
+ function render(){
+   buttons.forEach((button,i)=>{
+     button.setAttribute('aria-label',batch(epochs[i]));
+     button.setAttribute('aria-pressed',String(epochs[i]===selected));
+   });
+   const d=data[selected], a=d.fixed_predicted, b=d.fixed_observed;
+   chart(d);
+   const flip=a[0]*b[0]<0;
+   const clear=tone(a)&&tone(b);
+   const verdict=flip?tr('平均得分排序翻转','Mean preference flips'):tr('平均得分排序不变','Mean preference holds');
+   set('gapVerdict',batch(selected)+' · '+verdict);
+   const lead=get('gapLead');
+   lead.replaceChildren();
+   add(lead,'span',tone(a),signed(a[0]));
+   add(lead,'small','','→');
+   add(lead,'span',tone(b),signed(b[0]));
+   set('gapCompare',tr('对照中间两行。按每条分支实录的四个动作做离线重放。将预测的奖励和车况换成引擎实测值，用同一个价值网络估算 1.2 秒后的回报。','Compare the middle rows. Replay each branch’s four recorded actions offline. Replace predicted rewards and states with engine measurements, keeping the same value network.')+
+     (clear?'':tr(' 注意，至少一个区间跨零。',' At least one interval includes zero.')));
+   const body=get('gapBreakdown');
+   body.replaceChildren();
+   for(const [key,label] of [
+     ['reward_correction',tr('四步奖励','Four rewards')],
+     ['state_correction',tr('后续估值','Tail value')]
+   ]){
+     const row=add(body,'tr');
+     add(row,'th','',label).scope='row';
+     add(row,'td','',signed(d[key][0]));
+     add(row,'td','',span(d[key]));
+   }
+   const road=signed(d.state_road[0]);
+   set('gapRoad',tr('沿着预测输入到实测输入的连线分解估值变化，路形等特征对应 '+road+'。这项分析无法单独证明失利的原因。','Road-related features account for '+road+' of the tail value change along a straight path from predicted to measured inputs. This attribution cannot establish causality.'));
+ }
+ window.drawGap=isEnglish=>{
+   english=Boolean(isEnglish);
+   set('gapTitle',tr('收油和巡航，模型排对了吗？','Does the model rank Lift and Cruise correctly?'));
+   set('gapBatch',tr('训练批次','Batch'));
+   set('gapIntro',tr('从 12 个引擎种子取 192 个局面。每个局面都试两种开法，沿基准线收油或巡航 0.3 秒，再交给第 2 批贪心策略开到终点。','At 192 starting points from 12 engine seeds, try both Lift and Cruise on the reference line for 0.3 seconds. The greedy batch 2 policy then drives to the finish.'));
+   set('gapMeasure',tr('平均得分差 · 收油减巡航','Mean score gap · Lift minus Cruise'));
+   set('gapNegative',tr('负值偏向巡航','− favors Cruise'));
+   set('gapPositive',tr('正值偏向收油','+ favors Lift'));
+   set('gapFoot',tr('各批共用同一刻度。白色区间跨过零。末行取同一组实跑的折扣回报差，无法换算成胜率。区间很宽，单次决策对最终回报的影响仍不确定。','All batches use the same scale. White intervals include zero. The last row shows discounted returns on the same races, with too much uncertainty to settle the effect of one decision.'));
+   set('gapItem',tr('修正项','Correction'));
+   set('gapMean',tr('变化','Change'));
+   set('gapInterval',tr('95% 区间','95% interval'));
+   set('gapMore',tr('四行得分是怎么算的？','How are the four scores computed?'));
+   set('gapTree',tr('第一行在每个局面枚举全部 9⁴ 种四步序列，用所选批次更新前的策略对后续动作加权，计入后续熵奖励。第二行把各自实跑的动作序列交给模型，移除熵奖励。第三行换用实测值。前三行都在四步（1.2 秒）后加入折扣后的估值。','The first row enumerates 9⁴ sequences per start, weighting future actions by the incoming policy and including future entropy bonuses. The second feeds recorded actions to the model and drops entropy. The third uses engine measurements. Each of these rows adds a discounted value estimate after four decisions (1.2 seconds).'));
+   set('gapProtocol',tr('第四行直接累计到终点，每步折扣为 0.993。这里比较训练回报，无法直接换算成胜率。与第三行的差异也受后续策略和赛况影响，不能只归因于价值网络。','The fourth sums actual training rewards to the finish with a discount of 0.993 per decision. These scores do not directly measure win rate. Differences from row three also depend on the continuation policy and race events.'));
+   set('gapLimits',tr('12 个引擎种子 × 两档难度 × 8 个时刻。每个起点试 9 个动作，共 1,728 场。图中只比较基准线上的两个动作。按引擎种子配对重采样 10,000 次，给出逐项 95% 区间。','12 engine seeds × 2 levels × 8 decision points. Nine actions per start give 1,728 runs. The plot compares two actions on the reference line. Pointwise 95% intervals use 10,000 paired bootstrap resamples of the engine seeds.'));
+   render();
+ };
+})();
+</script>

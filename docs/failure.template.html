@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08131f">
+<title>预测误差下降，车手为何反而变弱？ · STK Racing Lab</title>
+<meta name="description" content="用同一组 SuperTuxKart 比赛，调换两个训练阶段的走线和速度决策，查看世界模型车手的胜场为何骤降。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2308131f'/%3E%3Cpath stroke='%2349f6c1' stroke-width='4' d='M4 25l6-18m-1 18l6-18m1 18l6-18'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#08131f;--panel:#0f2132;--edge:#294156;--ink:#f2f8ff;--dim:#abc2d5;--mint:#49f6c1;--gold:#ffbe59;--mono:ui-monospace,"DejaVu Sans Mono",Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1300px;margin:auto;padding:0 clamp(14px,4vw,52px) 28px}
+header,nav,.row,footer,.pick{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,.row,footer{justify-content:space-between}
+header,footer{padding:16px 0;border-bottom:1px solid var(--edge)}
+.brand{display:flex;align-items:center;gap:20px;white-space:nowrap;font:italic 900 21px Arial,sans-serif;letter-spacing:-.65px;color:var(--ink)}
+.brand::before{content:"";width:6px;height:21px;background:var(--mint);transform:skew(-19deg);box-shadow:8px 0 var(--mint),16px 0 white;margin:0 3px 0 4px}
+nav,footer{font-size:13px;gap:18px}
+a{color:var(--mint);text-decoration:none}
+a:hover{text-decoration:underline}
+nav a,p,small,th,footer{color:var(--dim)}
+button{cursor:pointer;color:inherit;background:var(--panel);border:1px solid var(--edge);border-radius:5px;font:600 13px/1.4 system-ui,sans-serif;padding:7px 12px}
+button:hover{border-color:var(--mint)}
+:focus-visible{outline:2px solid white;outline-offset:2px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,2.85vw,40px);line-height:1.2;letter-spacing:-.035em;text-wrap:balance;margin-top:6px}
+h2{font-size:19px;line-height:1.4}
+p{font-size:14px;line-height:1.65;margin-top:9px}
+small,th{font-size:12px;font-weight:500}
+.tag,.mint{color:var(--mint)}
+.tag{font:700 12px var(--mono);letter-spacing:.08em}
+.gold{color:var(--gold)}
+.split,.boards,.pairs,#factors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,3vw,42px)}
+.hero{padding:24px 0 18px;align-items:center;grid-template-columns:1.15fr 1fr}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right;margin-top:10px}
+th,td{border-bottom:1px solid var(--edge);padding:6px 0}
+tr>:first-child{text-align:left}
+td{font-family:var(--mono)}
+#trend{margin:0;text-align:center;table-layout:fixed;font-size:13px}
+#trend tr>:first-child{width:20%}
+#trend :is(th,td){border:0;padding:2px 0}
+#trend strong{display:block;font:italic 900 26px Arial,sans-serif}
+#trend svg{display:block;width:100%;height:40px}
+#measure{display:block;line-height:1.5;margin-top:6px}
+#policy td small{display:block}
+#mode{border-bottom:1px solid var(--edge);gap:6px}
+#mode button{flex:none;white-space:nowrap;padding:12px 0;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--dim);background:none;font-size:15px}
+#mode button[aria-pressed=true],#mode button:hover{color:var(--mint);border-color:var(--mint)}
+#mode .pick{gap:24px}
+#lab{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);padding:20px 0;align-items:start}
+.pairs{gap:16px}
+.pick{flex-wrap:nowrap;gap:4px}
+.pairs .pick{padding:4px;background:var(--panel);margin-top:6px;border-radius:6px}
+.pick button{flex:1}
+.pairs button{color:var(--dim);border-color:transparent}
+.pairs button:hover{color:white;background:var(--edge)}
+.pairs button[aria-pressed=true]{background:var(--mint);color:var(--bg)}
+#factors{gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
+#factors button{padding-inline:3px}
+#factors small,#factors b{display:block;margin-top:3px;font-size:12px}
+#factors b{color:var(--ink)}
+#factors button[aria-pressed=true]{background:#103735;border-color:var(--mint);color:var(--mint)}
+#factors button[aria-pressed=true]::before{content:"✓ "}
+.entry{width:100%;display:grid;grid-template-columns:35% 1fr 3ch 8ch;gap:10px;align-items:center;text-align:right;padding:9px 10px;margin-top:4px;font:14px var(--mono)}
+.entry span{text-align:left;font:600 14px system-ui,sans-serif}
+#columns{margin-top:13px;color:var(--dim);padding-block:0}
+#columns span{font:12px system-ui,sans-serif}
+#columns span:last-child{text-align:right}
+#columns :nth-child(2){grid-column:2/4;text-align:right}
+.entry i{display:block;background:#253f55;height:6px;border-radius:3px}
+.entry i::after{content:"";display:block;background:var(--mint);width:var(--w);height:100%;border-radius:3px}
+.entry[aria-pressed=true]{color:var(--mint);background:#103735;border-color:var(--mint)}
+#variants.lift .entry{padding-block:5px}
+#races{background:var(--panel);padding:15px 19px;border-top:3px solid var(--mint)}
+#score{gap:5px 14px;align-items:baseline}
+#score strong{font:italic 900 32px Arial,sans-serif;letter-spacing:-.035em}
+#score b{font-size:19px}
+#delta{font-weight:500;font-size:13px}
+.boards{gap:18px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin-top:6px}
+.grid button{padding:0;font:700 13px var(--mono);height:26px;background:#1d384d;border-radius:3px;border:1px solid transparent}
+.grid .win{color:var(--bg);background:var(--mint)}
+.grid [aria-current=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);color:var(--gold);background:var(--bg)}
+.grid .win[aria-current=true]{background:var(--mint);color:var(--bg);border-color:var(--bg);box-shadow:0 0 0 2px var(--gold)}
+.grid :focus-visible{z-index:1}
+#seed{display:block;font:13px var(--mono);padding-top:9px;border-top:1px solid var(--edge)}
+#pair{gap:6px 15px;margin-top:6px;font-size:13px}
+#notes,footer{border-top:1px solid var(--edge);padding:21px 0}
+#notes td{font-size:13px}
+footer{border-bottom:0}
+footer p{max-width:85ch;margin:0}
+@media(max-width:960px){
+ #lab,.hero,#notes{grid-template-columns:1fr;gap:17px}
+ .hero>div+div{width:100%;max-width:620px;justify-self:center}
+ .hero{padding-top:16px}
+ #mode>small{width:100%;padding-bottom:10px}
+ .grid button{height:31px}
+ #mode .pick{gap:16px}
+}
+@media(max-width:610px){
+ nav{width:100%;gap:7px;justify-content:space-between}
+ .brand{font-size:19px}
+ #mode .pick{width:100%;justify-content:space-between;gap:6px}
+ #mode button{font-size:13px}
+ #races{padding:12px}
+ #score strong{font-size:27px}
+ #score b{font-size:16px}
+ #trend,#notes td{font-size:12px}
+ .pairs,.boards{gap:10px}
+ .pairs button{padding-inline:3px}
+ .entry{gap:5px;padding-inline:7px;font-size:13px}
+ .entry span{font-size:13px}
+ .grid button{height:26px}
+}
+@media(max-width:515px){
+ .boards{grid-template-columns:1fr}
+ #trend{font-size:11px}
+ #trend strong{font-size:23px}
+ #pair{display:grid}
+ #notes td,#notes th{font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><a class="brand" data-local href="index.html">STK RACING LAB</a>
+<nav><a data-local href="lab.html" data-t="世界模型实验|Model lab"></a>
+<a data-local href="challenge.html" data-t="赛道挑战|Race challenge"></a>
+<button id="lang">EN</button></nav></header>
+<section class="split hero">
+<div><span class="tag">LIGHTHOUSE　/　WORLD-37</span>　<small data-t="单次训练复盘|Selected run"></small>
+<h1 data-t="预测误差下降，车手为何反而变弱？|Why did wins fall as prediction error dropped?"></h1>
+<p id="intro"></p></div>
+<div><table id="trend" aria-describedby="measure"></table><small id="measure"></small></div>
+</section>
+<div id="mode" class="row">
+<div class="pick" role="group" aria-label="Experiment">
+<button id="swap" aria-controls="lab" data-t="01　调换走线和速度|01　Swap line &amp; pace"></button>
+<button id="lift" aria-controls="lab" data-t="02　拆解收油档|02　Inside Lift"></button></div>
+<small id="sample"></small>
+</div>
+<section class="split" id="lab">
+<div>
+<div id="selectors" class="pairs">
+<div><b id="lineTitle" data-t="谁选走线？|Who picks the line?"></b><div class="pick" id="line" role="group" aria-labelledby="lineTitle"></div></div>
+<div><b id="paceTitle" data-t="谁选速度档？|Who sets the pace?"></b><div class="pick" id="pace" role="group" aria-labelledby="paceTitle"></div></div>
+</div>
+<div id="liftControls" hidden>
+<h2 id="factorTitle" data-t="收油时，给第 8 批加上哪些巡航规则？|Which Cruise rules should apply during Lift?"></h2>
+<div id="factors" role="group" aria-labelledby="factorTitle"></div>
+</div>
+<div class="entry" id="columns"><span id="key"></span><span id="unit"></span><span data-t="平均用时|Mean time"></span></div>
+<div id="variants" role="group" aria-labelledby="key"></div>
+<p id="method"></p>
+</div>
+<div id="races">
+<div role="status" aria-atomic="true">
+<span id="chosen" class="tag"></span>
+<div class="row" id="score"></div>
+</div>
+<div class="boards">
+<div><div class="row" id="l1"></div><div class="grid" id="medium" role="group" aria-labelledby="l1"></div></div>
+<div><div class="row" id="l2"></div><div class="grid" id="hard" role="group" aria-labelledby="l2"></div></div>
+</div>
+<div id="seed"></div><div id="pair" class="row"></div>
+<p><small id="hint"></small></p>
+</div>
+</section>
+<section id="notes" class="split">
+<article>
+<h2 id="same" data-t="给两个策略看同一组路况|Give both policies the same inputs"></h2>
+<p id="inputs"></p><table id="commands" aria-labelledby="same"></table><p id="cut"></p>
+</article>
+<article>
+<h2 id="different" data-t="按概率抽取战术，结果还一样吗？|What if the driver samples its tactics?"></h2>
+<p id="decode"></p><table id="policy" aria-labelledby="different"></table>
+<p id="objective"></p>
+</article>
+</section>
+__GAP_PANEL__
+<footer>
+<p data-t="我们看到成绩后才选中这次训练。调换决策能定位这次失利，无法单独判定哪一步训练出了问题。后续实验预先指定了比较指标，使用新的比赛种子。|We picked this run after seeing the scores. Swaps locate the driving failure but cannot isolate the training error. The follow-up specifies its comparison in advance and uses fresh race seeds."></p>
+<a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/docs/guarded.md" data-t="查看独立实验设计 ↗|Follow-up design ↗"></a>
+</footer>
+<noscript>请启用 JavaScript 查看比赛记录。 Enable JavaScript to explore the recorded races.</noscript>
+</main>
+<script>
+'use strict';
+const {episodes,swaps,masks,trend,sampled,common:c}=__FAILURE_DATA__;
+const $=id=>document.getElementById(id), text=(id,s)=>$(id).textContent=s;
+const url=new URL(location.href), N=episodes.length, half=N/2, ref=swaps['88'];
+let en=url.searchParams.get('lang')==='en', lift=false, mask=0, line=8, pace=8, seed=0;
+const t=(zh,english)=>en?english:zh, batch=k=>t('第 '+k+' 批','Batch '+k);
+const wins=a=>a.filter(([r])=>r===1).length;
+const mean=a=>(a.reduce((s,[,time])=>s+(time??150),0)/a.length).toFixed(2)+' s';
+const pct=x=>(100*x).toFixed(1)+'%';
+const current=()=>lift?masks[mask]:swaps[''+line+pace];
+const press=(b,v)=>b.setAttribute('aria-pressed',v);
+const level=d=>d===1?t('中等','Medium'):t('困难','Hard');
+function factor(m){
+ const names=[t('目标车速','Target'),t('漂移','Drift'),t('氮气','Nitro')];
+ return m===0?t('原收油档','Original'):m===7?t('全部','All three'):names.filter((_,i)=>m&(1<<i)).join(' + ');
+}
+function button(id,label,handler){
+ const b=document.createElement('button');
+ b.innerHTML=label;
+ b.onclick=handler;
+ $(id).append(b);
+ return b;
+}
+function options(){
+ for(const k of ['line','pace','factors','variants'])$(k).replaceChildren();
+ for(const i of [2,8]){
+  button('line',batch(i),()=>{line=i;update()});
+  button('pace',batch(i),()=>{pace=i;update()});
+ }
+ [t('油门和刹车','Gas & brake'),t('允许起漂','Allow drift'),t('允许氮气','Allow nitro')].forEach((name,i)=>{
+  const rule=[t('目标 24 → 31 m/s','Target 24 → 31 m/s'),t('满足弯道条件','Eligible bends'),t('有能量且转向小','Energy & low steer')][i];
+  const b=button('factors',name+'<small>'+rule+'</small>',()=>{mask^=1<<i;update()});
+  b.append(document.createElement('b'));
+ });
+ $('variants').classList.toggle('lift',lift);
+ const keys=lift?masks.map((_,i)=>i):['22','28','82','88'];
+ for(const key of keys){
+  const a=lift?masks[key]:swaps[key], w=wins(a);
+  const name=lift?factor(key):key.split('').join(' × ');
+  const b=button('variants',`<span>${name}</span><i style="--w:${100*w/N}%"></i><b>${w}</b>${mean(a)}`,()=>{
+   if(lift)mask=key;
+   else [line,pace]=key.split('').map(Number);
+   update();
+  });
+  b.className='entry';
+  b.setAttribute('aria-label',(lift?name:label(...key))+' · '+w+t(' 胜',' wins')+' · '+mean(a));
+  b.dataset.key=key;
+ }
+ text('key',lift?t('巡航规则','Cruise rules'):t('走线 × 速度档','Line × pace'));
+ text('unit',t('胜场','Wins')+' / '+N);
+ text('method',lift?t('按钮显示只切换这一项时的胜场增减。只改收油时的底层控制，车手仍记得自己选了收油，并根据新车况继续决策。起漂和氮气仍须满足触发条件。','Each button shows the change in wins if only that switch flips. Batch 8 remembers choosing Lift and reacts to the new state. Drift and nitro still need their normal triggers.'):t('每 0.3 秒，两个策略各从九种战术中选出概率最高的一种。取一方的走线、另一方的速度档，两者都看到实际执行的组合。走线策略相同，轨迹也可能不同。','Every 0.3 s each policy picks its most likely tactic out of nine. Combine one policy’s line with the other’s pace. Both see the executed choice, so even the same line policy can trace a different path.'));
+ update();
+}
+const label=(l,p)=>t('走线取第 '+l+' 批 · 速度取第 '+p+' 批','Line from batch '+l+' · Pace from batch '+p);
+function update(){
+ press($('swap'),!lift);
+ press($('lift'),lift);
+ $('selectors').hidden=lift;
+ $('liftControls').hidden=!lift;
+ for(const [k,v] of [['line',line],['pace',pace],['factors',mask]]){
+  [...$(k).children].forEach((b,i)=>press(b,k==='factors'?!!(v&(1<<i)):v===[2,8][i]));
+ }
+ if(lift)[...$('factors').children].forEach((b,i)=>{
+  const bit=1<<i, diff=wins(masks[mask^bit])-wins(masks[mask]);
+  const sign=diff>0?'+':'';
+  const action=mask&bit?t('关闭后','If off'):t('开启后','If on');
+  b.lastElementChild.textContent=action+' '+sign+diff+t(' 胜',Math.abs(diff)===1?' win':' wins');
+ });
+ for(const b of $('variants').children)press(b,b.dataset.key===(lift?String(mask):''+line+pace));
+ const a=current();
+ const gained=a.filter(([r],i)=>r===1&&ref[i][0]!==1).length;
+ const lost=a.filter(([r],i)=>r!==1&&ref[i][0]===1).length;
+ text('chosen',lift?batch(8)+' · '+factor(mask):label(line,pace));
+ const change=(lift?mask===0:line===8&&pace===8)
+  ?(lift?t('原第 8 批 · 试着允许起漂','Original batch 8 · Try allowing drifts'):t('原第 8 批 · 试着让第 2 批选速度档','Original batch 8 · Try batch 2 for pace'))
+  :t(`比原第 8 批，${gained} 场转胜，${lost} 场转负`,`vs batch 8 · ${gained} wins gained, ${lost} lost`);
+ $('score').innerHTML=`<div><strong class="mint">${wins(a)}</strong> / ${N} ${t('胜','wins')}</div><b>${mean(a)}</b><span id="delta">${change}</span>`;
+ ['medium','hard'].forEach((id,d)=>{
+  const values=a.slice(d*half,(d+1)*half);
+  $('l'+(d+1)).innerHTML=`<b>${level(d+1)}</b><small>${wins(values)} / ${half} ${t('胜','wins')}</small>`;
+  $(id).replaceChildren();
+  values.forEach(([r],i)=>{
+   const b=button(id,r===5?'×':r,()=>inspect(i));
+   b.className=r===1?'win':'';
+   b.setAttribute('aria-label',identity(i)+' · '+detail(d*half+i));
+   b.onmouseenter=b.onfocus=()=>inspect(i);
+   b.onkeydown=e=>{
+    const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8,Home:-i,End:half-i-1}[e.key];
+    if(step==null)return;
+    e.preventDefault();
+    $(id).children[Math.min(half-1,Math.max(0,i+step))].focus();
+   };
+  });
+ });
+ inspect(seed);
+}
+const identity=i=>t('种子 ','Seed ')+episodes[i][1]+t('　·　引擎 ','　·　Engine ')+episodes[i][2];
+function detail(i){
+ const [r,s,p]=current()[i];
+ return level(episodes[i][0])+'　'+(r===5?t('超时','DNF'):'P'+r+' · '+s.toFixed(2)+' s')+t(' · 超 '+p+' 辆',' · '+p+(p===1?' pass':' passes'));
+}
+function inspect(i){
+ for(const id of ['medium','hard']){
+  const cells=$(id).children;
+  cells[seed].tabIndex=-1;
+  cells[seed].removeAttribute('aria-current');
+  cells[i].tabIndex=0;
+  cells[i].setAttribute('aria-current','true');
+ }
+ seed=i;
+ text('seed',identity(i));
+ $('pair').innerHTML='<span>'+detail(i)+'</span><span>'+detail(i+half)+'</span>';
+}
+function story(){
+ if(window.drawGap)window.drawGap(en);
+ const n=wins(ref), w=wins(swaps['82']);
+ const [a,b]=[2,8].map(k=>trend.find(r=>r[0]===k));
+ text('intro',t(`从第 2 批到第 8 批，收油决策占比从 ${pct(a[4])} 升至 ${pct(b[4])}。保留第 8 批的走线策略，只让第 2 批接管速度，胜场就从 ${n} 增至 ${w}。`,`Lift went from ${pct(a[4])} of decisions in batch 2 to ${pct(b[4])} in batch 8. Keeping batch 8’s line policy and letting batch 2 set the pace raised wins from ${n} to ${w}.`));
+ text('sample',t(`筛选赛实跑记录 · ${half} 个引擎种子 × 两档难度`,`Recorded screening races · ${half} engine seeds × 2 levels`));
+ const row=(title,fn,head=false)=>'<tr><th scope="row">'+title+'</th>'+trend.map(a=>{
+  const cls=a[0]===8?'gold':'';
+  return head?`<th scope="col" class="${cls}">${fn(a)}</th>`:`<td class="${cls}">${fn(a)}</td>`;
+ }).join('')+'</tr>';
+ $('trend').setAttribute('aria-label',t('各批贪心胜场与模型误差','Greedy wins and model error by batch'));
+ const points=trend.map(([,v],i)=>[(i+.5)*100,50-46*v/N]);
+ $('trend').innerHTML=row(t('训练批次','Batch'),a=>a[0],true)
+  +row(t('胜场','Wins')+' / '+N,a=>'<strong class="'+(a[0]===8?'gold':'mint')+'">'+a[1]+'</strong>')
+  +`<tr aria-hidden="true"><td></td><td colspan="5"><svg viewBox="0 0 500 56" preserveAspectRatio="none"><path d="M50 52H450" stroke="#42617a"/><polyline points="${points.join(' ')}" fill="none" stroke="#49f6c1" stroke-width="3"/>${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="5" fill="${trend[i][0]===8?'#ffbe59':'#49f6c1'}"/>`).join('')}</svg></td></tr>`
+  +row(t('收油决策','Lift'),a=>pct(a[4]))
+  +row(t('新轨迹','Incoming'),a=>a[3].toFixed(3))
+  +row(t('固定轨迹','Fixed'),a=>a[6].toFixed(3));
+ text('measure',t('两行均为三步状态平均绝对误差。新轨迹用下一批采集数据的 48 维特征。固定轨迹给定第 2 批贪心比赛的起始状态和实录动作，只比较其余 46 维预测。请沿行比较。','Three-step mean absolute error. Incoming uses 48 features on each new batch before fitting. Fixed uses the same batch 2 race windows throughout, excluding two known commands. Compare across each row.'));
+ const timeout=[...masks,...Object.values(swaps)].some(a=>a.some(([r])=>r===5));
+ text('hint',t('每格是最终名次，1 代表获胜。点选或用方向键查看同一种子的两场比赛。','Each cell gives a finishing place. Select a cell or use the arrows to inspect the same seed at both levels.')+(timeout?t(' × 表示超时，均值按 150 秒计。',' × means timeout, scored at 150 s.'):''));
+ const table=(id,rows)=>{
+  $(id).innerHTML='<thead><tr><th></th><th scope="col">'+batch(2)+'</th><th scope="col">'+batch(8)+'</th></tr></thead><tbody>'+rows.map(([key,x,y])=>`<tr><th scope="row">${key}</th><td>${x}</td><td>${y}</td></tr>`).join('')+'</tbody>';
+ };
+ const count=x=>x.toLocaleString(en?'en-US':'zh-CN');
+ text('inputs',t(`在第 2 批的 ${count(c.n)} 个决策时刻比较两个策略。把三种走线下的收油概率相加，再看贪心决策实际选了几次收油。九种战术中，前两名的概率稍有变化，就可能互换名次。`,`Compare both policies at ${count(c.n)} decision points from batch 2. Lift probability adds up all three lines. Greedy play picks the most likely of nine tactics. A small shift can flip a close call.`));
+ table('commands',[[t('平均收油概率','Mean Lift probability'),pct(c.pLift2),pct(c.pLift8)],[t('贪心选收油的比例','Greedy Lift choices'),pct(c.greedyLift2),pct(c.greedyLift8)]]);
+ text('cut',t(`只看当前控制，相比第 2 批，第 8 批会撤掉 ${count(c.gasRemoved)} 次油门，补上 ${count(c.gasAdded)} 次。选收油档时，车速超过 24 m/s 就松油，超过 29 m/s 刹车，降回 24 m/s 及以下又会给油。该档禁止氮气和起漂，已有漂移继续。`,`On the first tick of each decision, batch 8 would cut gas ${count(c.gasRemoved)} times and add it ${count(c.gasAdded)} times relative to batch 2. Lift cuts gas above 24 m/s, brakes above 29 m/s and accelerates again at 24 m/s or below. It blocks nitro and new drifts. Active drifts continue.`));
+ text('decode',t('各自跑完整场，记录贪心比赛中收油决策和油门指令的占比。最后一行改为按概率抽取战术。秒数为平均完赛用时。','Each driver runs full races. The first two rows show shares of decisions and control ticks during greedy play. The last row samples tactics. Times are means over finishes.'));
+ const result=r=>r[1]+' / '+N+'<small>'+r[2].toFixed(2)+' s</small>';
+ table('policy',[[t('收油决策','Lift choices'),pct(a[4]),pct(b[4])],[t('油门开启','Gas on'),pct(a[5]),pct(b[5])],[t('贪心胜场','Greedy wins'),result(a),result(b)],[t('采样胜场','Sampled wins'),...sampled.map(result)]]);
+ text('objective',t('训练时，世界模型推演四步，再由价值网络估计后续回报。平均状态误差降低，关键动作的回报排序仍可能出错。比赛时只有策略选战术，世界模型不参与。','Training uses four decisions imagined by the world model and a value estimate for the rest. Average state error can fall while the model still ranks key actions incorrectly. At race time the policy chooses tactics on its own.'));
+}
+function language(){
+ document.documentElement.lang=t('zh-CN','en');
+ document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(...el.dataset.t.split('|')));
+ document.querySelectorAll('[data-local]').forEach(el=>el.setAttribute('href',el.getAttribute('href').split('?')[0]+t('','?lang=en')));
+ document.title=document.querySelector('h1').textContent+' · STK Racing Lab';
+ text('lang',t('EN','中文'));
+ $('lang').lang=t('en','zh-CN');
+ $('lang').setAttribute('aria-label',t('Switch to English','切换到中文'));
+ $('mode').firstElementChild.setAttribute('aria-label',t('实验','Experiment'));
+ story();
+ options();
+}
+$('swap').onclick=()=>{lift=false;options()};
+$('lift').onclick=()=>{lift=true;options()};
+$('lang').onclick=()=>{
+ en=!en;
+ language();
+ if(en)url.searchParams.set('lang','en');
+ else url.searchParams.delete('lang');
+ try{history.replaceState(null,'',url)}catch{}
+};
+language();
+</script>
+</body>
+</html>

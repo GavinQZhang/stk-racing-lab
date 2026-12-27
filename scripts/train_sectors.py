@@ -11,6 +11,7 @@ import numpy as np
 
 from scripts.analyze import read, write
 from scripts.freeze import sha256
+from scripts.sector_eval import valid_options
 from scripts.sprint_eval import check
 from src.isolation import isolated
 from src.race import training_seeds
@@ -88,15 +89,19 @@ def pack(rows, decisions, safe):
 
 
 def check_rows(rows, seeds, mode):
+    # Static policies also sample during training. Only safe is deterministic.
+    trace = "0" * GATES if mode == "safe" else None
     for row, seed in zip(rows, seeds, strict=True):
         check(dict(method=mode, **row))
+        finished = int(row["finished"])
         if (
             int(row["difficulty"]) != 2
             or int(row["seed"]) != seed
+            or finished not in (0, 1)
+            or int(row["truncated"]) != 1 - finished
             or int(row["win"]) not in (0, 1)
             or (int(row["truncated"]) and int(row["win"]))
-            or len(row["options"]) > GATES
-            or (mode == "safe" and row["options"].strip("0"))
+            or not valid_options(row["options"], finished, trace)
         ):
             raise ValueError(f"Invalid {mode} training race for seed {seed}")
 

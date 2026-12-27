@@ -1,0 +1,86 @@
+{
+  "fps": 30,
+  "frames": 450,
+  "cuts": [
+    {
+      "shot": "lead-in",
+      "file": "fork-drift.mp4",
+      "seed": 41181,
+      "level": 2,
+      "method": "world-37-064",
+      "output_first": 0,
+      "output_frames": 105,
+      "source_first": 0,
+      "source_last": 53,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 51,
+      "video_sha256": "be82d13067f64703cd1dfd8573e1dd224d3518ab59988127abe2dffefa149d7c",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        2.4417,
+        4.2083
+      ],
+      "actions": [
+        3,
+        4
+      ],
+      "trace_sha256": "3acf4b1a461435f4a19e50a9020cb1021245bcefbf4e30a89141ed804ef6fcf2"
+    },
+    {
+      "shot": "fixed-pace",
+      "file": "fork-drift.mp4",
+      "seed": 41181,
+      "level": 2,
+      "method": "world-37-064",
+      "output_first": 105,
+      "output_frames": 120,
+      "source_first": 54,
+      "source_last": 89,
+      "fps": 30,
+      "frames_per_sample": 2,
+      "still_frames": 48,
+      "video_sha256": "be82d13067f64703cd1dfd8573e1dd224d3518ab59988127abe2dffefa149d7c",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        4.2417,
+        5.4083
+      ],
+      "actions": [
+        3,
+        4
+      ],
+      "trace_sha256": "3acf4b1a461435f4a19e50a9020cb1021245bcefbf4e30a89141ed804ef6fcf2"
+    },
+    {
+      "shot": "feedback",
+      "file": "fork-drift.mp4",
+      "seed": 41181,
+      "level": 2,
+      "method": "world-37-064",
+      "output_first": 225,
+      "output_frames": 225,
+      "source_first": 90,
+      "source_last": 143,
+      "fps": 30,
+      "frames_per_sample": 3,
+      "still_frames": 63,
+      "video_sha256": "be82d13067f64703cd1dfd8573e1dd224d3518ab59988127abe2dffefa149d7c",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        5.4417,
+        7.2083
+      ],
+      "actions": [
+        3,
+        4
+      ],
+      "trace_sha256": "3acf4b1a461435f4a19e50a9020cb1021245bcefbf4e30a89141ed804ef6fcf2"
+    }
+  ],
+  "scene_id": "fork-drift",
+  "output_sha256": "d28b09acbbcd623f72e97fd182d01ab4c33d8e7f230c9e57ec2103884987d0b2"
+}

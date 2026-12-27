@@ -16,6 +16,7 @@ def panel(rows, expected, defaults, file, heading, hint):
         seeds = sorted({int(r["seed"]) for r in block})
         assert len(seeds) == expected
         models = list(dict.fromkeys([*defaults, *[r["method"] for r in block]]))
+        inner = [race_seed(s) for s in seeds]
         data = {}
         for model in models:
             subset = sorted(
@@ -23,8 +24,8 @@ def panel(rows, expected, defaults, file, heading, hint):
             )
             assert [int(r["seed"]) for r in subset] == seeds
             data[model] = []
-            for s, r in zip(seeds, subset, strict=True):
-                assert int(r["engine_seed"]) == race_seed(s) and int(r["start"]) == 4
+            for engine, r in zip(inner, subset, strict=True):
+                assert int(r["engine_seed"]) == engine and int(r["start"]) == 4
                 events = [
                     [int(e["rival"]), float(e["confirmed_s"])]
                     for e in json.loads(r["events"])
@@ -34,13 +35,13 @@ def panel(rows, expected, defaults, file, heading, hint):
                     [
                         int(r["rank"]),
                         float(r["finish_s"]) if r["finish_s"] else None,
-                        round(float(r["offroad"]) * 100, 2),
+                        round(float(r["offroad"]) * 100, 4),
                         events,
                     ]
                 )
         levels[str(difficulty)] = {
             "seeds": seeds,
-            "inner": [race_seed(s) for s in seeds],
+            "inner": inner,
             "data": data,
         }
     return {
@@ -114,7 +115,48 @@ def build(root, dest):
             ],
         )
         docs["sprint"]["winners"] = meta["winners"]
+    timed = root / "results/efficiency"
+    if (timed / "frozen.json").is_file():
+        meta = json.loads((timed / "frozen.json").read_text())
+        file = "results/efficiency/test.csv"
+        docs["efficiency"] = panel(
+            read(root / file),
+            len(meta["split"]["test"]),
+            [meta["winners"]["warm"], meta["winners"]["ppo"]],
+            file,
+            ["计时实验 · 100 场", "Training time · 100 seeds"],
+            [
+                "单个车手的独立复测。数字依次为训练种子和批次。四组整体表现见训练计时页。",
+                "Independent tests of individual actors. Numbers indicate training seed and batch. Compare the four groups in the timing study.",
+            ],
+        )
+        docs["efficiency"]["winners"] = meta["winners"]
+        docs["efficiency"]["confirmed"] = [
+            name for run, name in meta["stop"].items() if meta["confirmed"][run]
+        ]
+    adapted = root / "results/transfer"
+    if (adapted / "frozen.json").is_file():
+        meta = json.loads((adapted / "frozen.json").read_text())
+        file = "results/transfer/test.csv"
+        top = meta["winners"]["2"]
+        prior = "source-" + top.split("-")[1] + "-000"
+        docs["transfer"] = panel(
+            read(root / file),
+            100,
+            [top, prior],
+            file,
+            ["难度迁移 · 100 场", "Adaptation · 100 seeds"],
+            [
+                "第一档预训练后，比较继续练习、换难度和从头训练。数字为训练种子与新增批次。",
+                "Continue at level 1, switch levels or train from scratch. Each label lists training seed and additional batches.",
+            ],
+        )
+        docs["transfer"]["winners"] = meta["winners"]
     template = (root / "docs/compare.template.html").read_text()
+    timed_link = ""
+    if (root / "results/branches/summary.csv").is_file():
+        timed_link = '<a id="time" href="__BASE__lab.html?view=time" data-t="训练计时|Timing">训练计时</a>'
+    template = template.replace("__TIMED__", timed_link)
     base = os.path.relpath(root, dest.parent)
     payload = json.dumps(
         docs, separators=(",", ":"), ensure_ascii=False, allow_nan=False

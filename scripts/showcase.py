@@ -249,19 +249,30 @@ def load(path):
     return json.loads(path.with_suffix(".json").read_text())
 
 
-def web_copy(source, dest):
+def web_copy(source, dest, prefix=""):
     """Short GOPs keep seeking responsive without changing frame times."""
     ffmpeg(
         "-i",
         source,
         "-vf",
-        "scale=1120:630:flags=lanczos",
+        "crop=1280:720:0:78",
         "-g",
         30,
         "-keyint_min",
         15,
-        *encode(1480),
-        dest / "stream.mp4",
+        *encode(2140),
+        dest / (prefix + "stream.mp4"),
+    )
+    ffmpeg(
+        "-i",
+        source,
+        "-vf",
+        "crop=1280:720:0:78",
+        "-frames:v",
+        1,
+        "-q:v",
+        2,
+        dest / (prefix + "cover.jpg"),
     )
 
 
@@ -280,7 +291,6 @@ def render(root, before, after, anchor, dest, moment):
     for src, filename in [(after, "full-race.mp4"), (anchor, "benchmark.mp4")]:
         ffmpeg("-i", src, *encode(3700 if src == after else 2300), dest / filename)
     web_copy(after, dest)
-    ffmpeg("-i", after, "-frames:v", 1, "-q:v", 2, dest / "cover.jpg")
     start = max(0.0, min(moment - 2.85, a["steps"] / 30 - 5.8))
     ffmpeg(
         "-ss",

@@ -1,0 +1,36 @@
+{
+  "reference_model_epoch": 2,
+  "steps": [
+    1,
+    3,
+    4
+  ],
+  "metrics": [
+    "local46",
+    "speed_clipped_mps",
+    "forward_mps"
+  ],
+  "bootstrap": {
+    "seed": 3702,
+    "draws": 10000,
+    "cluster": "engine_seed"
+  },
+  "traces": {
+    "greedy-002.npz": "ba1fea4883d04c920e3cd66fdc3e985b57cb9e74d49f9b9237ca72099bb73792",
+    "greedy-004.npz": "393c5d4575f6fbc53a9e029b47eb22fb4677531fb03d387ef687cd23128b0a76",
+    "greedy-008.npz": "6d5f90fad5c1ef43895b8b50f568eb2381d8caec4497caa21b281e59de941777",
+    "greedy-016.npz": "c649d8fb318c7fe9acb1d53de779b926a3522e41eb507ba033ec425354debc58",
+    "greedy-032.npz": "5b8f0fa1008a080339167d0fcd479586ac234f0d708ab0394381d4f0394e8813",
+    "sampled-002.npz": "9b071d5ea4d665eea1d1774e8b14509900129e41a1f47e171f282be256fa83e7",
+    "sampled-008.npz": "90cc56fe74bbd420f2d70bf28d7c2a65e7fef46809b96cd4e692e7b31135ada5"
+  },
+  "snapshots": {
+    "world-37-002.npz": "9cf1b7a3ba703984c24630cad5f806f5598c4fc1a2cf40d8d019a74454decf22",
+    "world-37-004.npz": "f21d876a0c0f9af48de7ed62fffde5e4b37c7ba7a594cb6365cc40028e5a1744",
+    "world-37-007.npz": "7aad2441f02aae93e829be90fe4be0dfaeaabc330b4d49d7f4d7d8d5416070f9",
+    "world-37-008.npz": "8f21a69631d6c92e55da729ec4f386ff0dbc361fda427883352ddd10fd4f645f",
+    "world-37-016.npz": "d11d4fed0536c1484af57c14414dd9114dbef1acd4431042e3f245554e211c09",
+    "world-37-032.npz": "cef81e0abe76b4046fdd312e24105c3e7d7e17a2261bfc42254f2c1e1233108f"
+  },
+  "errors_sha256": "1a0fcfc56266c39926dd6644bf5fd28e6862e6a2772b7e498b6741f4e47fd57b"
+}

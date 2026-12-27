@@ -10,13 +10,21 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from scripts.analyze import read, report
+from scripts.audit_release import (
+    cameras,
+    diagnostics,
+    film_timeline,
+    pages,
+    sector_telemetry,
+    studies,
+    telemetry,
+)
 from scripts.freeze import sha256
 from scripts.initials import summarize as summarize_initials
 from scripts.line_study import report as report_line
 from scripts.package_agent import package
 from scripts.probe import summarize as summarize_probe
 from scripts.scout import camera_seeds
-from src.race import race_seed
 
 
 def load(path):
@@ -64,7 +72,7 @@ def selection(root, meta):
     assert max(candidates, key=candidates.get) == meta["deployed"]
 
 
-def recordings(root, meta, decode):
+def recordings(root, meta, decode, complete, *, include_timing=False):
     folder = root / "media"
     show = load(folder / "full-race.json")
     initial = load(folder / "initial.json")
@@ -79,25 +87,47 @@ def recordings(root, meta, decode):
     demo = read(root / "results/camera.csv")
     assert [int(r["seed"]) for r in demo] == camera_seeds(meta)
     assert show["seed"] in camera_seeds(meta)
-    for stem in ("full-race", "initial", "benchmark"):
-        info = load(folder / (stem + ".json"))
-        rows = read(folder / (stem + ".csv"))
-        assert int(info["engine_seed"]) == race_seed(info["seed"])
-        assert len(rows) == info["steps"] and int(rows[0]["rank"]) == info["start"] == 4
-        assert int(rows[-1]["rank"]) == info["rank"]
-        assert [int(x["frame"]) for x in rows] == list(range(len(rows)))
-        assert [float(x["t"]) for x in rows] == sorted(float(x["t"]) for x in rows)
-        assert int(rows[-1]["passes"]) == len(info["events"]) == info["passes"]
-        for i, event in enumerate(info["events"], 1):
-            row = next(x for x in rows if int(x["passes"]) == i)
-            assert abs(float(row["t"]) - event["confirmed_s"]) < 0.001
-        print(stem, info["steps"], "frames", info["finish_s"], "seconds")
-    for stem, expected in (
+    extra = ["world"] if complete or include_timing else []
+    if complete:
+        extra.extend(["hard", "sectors"])
+    cameras(root, extra)
+    drivers = ["full-race", "initial", "benchmark"]
+    clips = [
         ("full-race", show),
         ("stream", show),
         ("benchmark", rendered),
         ("showcase", None),
-    ):
+    ]
+    for stem in extra:
+        info = load(folder / (stem + ".json"))
+        clips.extend([(stem, info), (stem + "-stream", info)])
+        if stem != "sectors":
+            drivers.append(stem)
+    if complete or include_timing:
+        from scripts.finish import verify as verify_finish
+        from scripts.horizon import verify as verify_horizon
+
+        clips.extend(
+            [("finish", verify_finish(root)), ("horizon", verify_horizon(root))]
+        )
+        scenes = load(root / "results/choices/scenes.json")
+        grid = {"steps": scenes["frames"], "fps": scenes["fps"], "grid": True}
+        clips.extend((s["id"], grid) for s in scenes["scenes"])
+    if complete:
+        from scripts.sector_agent import selected as sector_selected
+
+        name, mode, members, _ = sector_selected(root)
+        info = load(folder / "sectors.json")
+        assert name == info["method"] and mode == "context" == info["mode"]
+        sector_telemetry(read(folder / "sectors.csv"), info, members)
+        clips.append(("story", film_timeline(root)))
+        assert {f.name for f in folder.glob("*.mp4")} == {s + ".mp4" for s, _ in clips}
+    for stem in drivers:
+        info = load(folder / (stem + ".json"))
+        rows = read(folder / (stem + ".csv"))
+        telemetry(rows, info)
+        print(stem, info["steps"], "frames", info["finish_s"], "seconds")
+    for stem, expected in clips:
         clip = folder / (stem + ".mp4")
         assert clip.stat().st_size > 100000 and clip.stat().st_size < 25000000
         if decode:
@@ -108,6 +138,11 @@ def recordings(root, meta, decode):
             )
             (data,) = specs["streams"]
             assert data["codec_type"] == "video" and data["codec_name"] == "h264"
+            size = (1280, 720) if stem.endswith("stream") else (1600, 900)
+            if expected and expected.get("grid"):
+                size = (1920, 1080)
+            assert (data["width"], data["height"]) == size
+            assert data["pix_fmt"] == "yuv420p"
             if expected:
                 assert int(data["nb_frames"]) == expected["steps"]
                 assert data["r_frame_rate"] == f"{expected['fps']}/1"
@@ -133,14 +168,60 @@ def recordings(root, meta, decode):
     html = (root / "index.html").read_text()
     assert "media/stream.mp4" in html and "media/full-race.mp4" in html
     assert "__TABLE__" not in html and "__ROWS__" not in html
+    return len(clips)
 
 
-def audit(decode):
+def diagnostic_source(root, complete=False, base_only=False):
+    """Require every diagnostic when the compact release is present."""
+    if complete and base_only:
+        raise ValueError("Choose either --complete or --base-only")
+    if base_only:
+        return None
+    compact = root / "results/diagnostic-source"
+    timed = root / "results/efficiency"
+    if compact.exists():
+        if complete:
+            # The complete release must agree with the compact screen and actors.
+            from scripts.world_failure import inputs
+
+            assert inputs(compact, None)[0] == inputs(timed, None)[0]
+        return compact
+    if complete:
+        return timed
+    if (root / "failure.html").exists():
+        raise FileNotFoundError("Missing results/diagnostic-source for failure.html")
+    return None
+
+
+def audit(decode=False, complete=False, *, base_only=False):
     if not __debug__:
         raise RuntimeError(
             "Run Python without -O so evidence assertions remain active."
         )
     root = Path(".")
+    source = diagnostic_source(root, complete, base_only)
+    timing = complete or (
+        not base_only
+        and any(
+            (root / path).exists()
+            for path in (
+                "results/efficiency",
+                "results/branches",
+                "world.html",
+                "lab.html",
+                "choices.html",
+            )
+        )
+    )
+    if timing:
+        print("Including four timed methods, action branches and their recordings")
+    print("Checking DDQN, line study and primary replays")
+    if source is not None:
+        print("Including world-37 diagnostics from", source)
+    if not complete:
+        print(
+            "Skipping curriculum, transfer, control and line follow-ups (use --complete)"
+        )
     meta = load(root / "checkpoints/manifest.json")
     selection(root, meta)
     with TemporaryDirectory() as work:
@@ -178,17 +259,75 @@ def audit(decode):
             new = out / (stem + ".zip")
             package(new, weight, profile)
             assert sha256(new) == sha256(root / "agents" / new.name)
-    recordings(root, meta, decode)
+        if complete:
+            from scripts.check_agents import inventory
+
+            inventory(root / "agents", complete=True)
+        if timing:
+            studies(root, out, timing_only=not complete)
+        if source is not None:
+            diagnostics(root, source)
+        pages(
+            root,
+            out,
+            complete,
+            include_diagnostics=source is not None,
+            include_timing=timing,
+        )
+    n_clips = recordings(root, meta, decode, complete, include_timing=timing)
     print(
         "PASS: frozen policy, split integrity, race tables, agent archives and recorded telemetry"
     )
     if decode:
-        print("PASS: decoded all four silent H.264 streams")
+        print(f"PASS: decoded {n_clips} silent H.264 streams")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(
+        description="Verify DDQN, the racing line, primary replays and any bundled "
+        "world-37 diagnostics offline. No local training directory is needed."
+    )
+    p.add_argument(
+        "--decode",
+        action="store_true",
+        help="Decode every selected MP4 frame with FFmpeg",
+    )
+    scope = p.add_mutually_exclusive_group()
+    scope.add_argument(
+        "--base-only",
+        action="store_true",
+        help="Verify DDQN, racing line and primary playback only",
+    )
+    scope.add_argument(
+        "--complete",
+        action="store_true",
+        help="Require all follow-up studies, agent archives, pages and recordings",
+    )
+    p.add_argument(
+        "--replay-training",
+        action="store_true",
+        help="Also replay Sector PPO updates (requires sector tapes and pinned CPU PyTorch)",
+    )
+    a = p.parse_args(argv)
+    if not __debug__:
+        p.error("Run Python without -O so evidence assertions remain active.")
+    if a.complete and not Path("results/sprint/split.json").is_file():
+        p.error(
+            "--complete requires the full follow-up release, including results/sprint/split.json"
+        )
+    if a.replay_training:
+        if a.base_only or not Path("results/sectors/baseline.csv").is_file():
+            p.error(
+                "--replay-training requires the Sector PPO release and excludes --base-only"
+            )
+        from scripts.train_sectors import verify as verify_training
+
+        verify_training(
+            Path("."), Path("results/sectors"), load(Path("configs/sectors.json"))
+        )
+        print("Replayed all sector updates and matched checkpoint bytes")
+    audit(a.decode, a.complete, base_only=a.base_only)
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser()
-    p.add_argument(
-        "--decode", action="store_true", help="Also decode every frame with FFmpeg"
-    )
-    audit(p.parse_args().decode)
+    main()

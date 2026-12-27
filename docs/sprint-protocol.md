@@ -1,10 +1,14 @@
 # Learning to race at two difficulties
 
+> **Follow-up protocol.** The schedule and selection rules below define the experiment. The race budgets describe the planned design. Outcome comparisons require the completed qualification and test tables.
+
 The first [Double DQN study](protocol.md) used level 1 for training. Its frozen policy won 18/30 at level 1 but only 7/30 at level 2. In the [line study](line-study.md), tuning just the steering controller helped the win count, yet the same line with a constant tactic was competitive. The follow-up asks whether an actor trained directly in harder races improves on equivalent fixed controls and whether the order of difficulty matters.
 
 ## Matched interventions
 
-A 2 × 2 experiment crosses **PPO vs discrete SAC** with **mixed vs staged** difficulty. Each cell gets three initialization seeds (17, 37, 73). Both optimizers use the same architecture for their actor, episode reward, action count, steering controller and set of 4,608 training races per seed. All start in fourth behind the same GNU, Konqi and Xue drivers. Each optimizer has its own update schedule. Match races, not gradient counts or elapsed time.
+A 2 × 2 experiment crosses **PPO vs discrete SAC** with **mixed vs staged** difficulty. Each cell gets three initialization seeds (17, 37, 73). Both optimizers use the same architecture for their actor, episode reward, action count, steering controller and set of 4,608 training races per seed. All start in fourth behind the same GNU, Konqi and Xue drivers. Each optimizer has its own update schedule. Gradient counts and elapsed time can differ even with matched races.
+
+Difficulty changes both the behavior of the other drivers and the kart physics. All policy comparisons hold the difficulty fixed within a pair of test races.
 
 | Quarter of training | Mixed, level 1 + level 2 per batch | Staged, level 1 + level 2 per batch |
 | --- | --- | --- |

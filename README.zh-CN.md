@@ -10,6 +10,16 @@
 
 [完整一圈](https://gavinqzhang.github.io/stk-racing-lab/media/full-race.mp4) · [失利复盘](https://gavinqzhang.github.io/stk-racing-lab/media/benchmark.mp4) · [逐帧数据](media/full-race.csv) · [下载 Double DQN 车手](https://gavinqzhang.github.io/stk-racing-lab/agents/stk-racing-lab.zip)
 
+## 冲线前 0.305 秒，夺回第一
+
+[20 秒冲刺短片](media/finish.mp4) · [困难组整圈回放](world.html) · [你来选战术](choices.html) · [逐局检查预测](lab.html)
+
+困难组的世界模型车手从第四位出发，在 **37.2417 秒**重回第一，37.5469 秒冲线。0.3052 秒是夺回第一后到自己冲线的时间。36 个录像种子预选后实录五次，展示第五场。[画面与同次遥测](docs/recordings.md)可以逐帧核查。下载仓库后打开 HTML 即可离线观看。
+
+**只看接下来 1.2 秒，会选错吗？** [15 秒双画面对照](media/horizon.mp4)里，两辆车都沿基准线跑。抬油组在 1.2 秒时落后 3.72 米，交回同一策略后，到第 3 秒已经领先 40.41 米。这里比较的是两个分支的赛道进度，片段结束时比赛仍在继续。这个例子按结果选取。
+
+到 [300 米弯道](choices.html?scene=fork-bend)试一次。先选走线和速度，再看车手怎么选。画面来自游戏引擎录制的九次分支，世界模型只预测每种选择的回报。九个分支在分岔前共享相同的观测和动作历史。[对齐与筛选过程](docs/choices.md)
+
 ## 强化学习带来了什么？
 
 难度 1 的独立主测试中，Double DQN **30 场全部完赛，每场至少一次确认超车，18 场夺冠**。把相同发车位交给内置 AI，只有 6 场夺冠。调优过的固定规则同样拿到 18 场冠军，说明底层驾驶能力对比赛结果有很大影响。
@@ -34,11 +44,40 @@
 
 区间以比赛种子为重采样单位，条件是这批已训练的模型。只有三次独立初始化，不能据此推断所有训练的波动。由于发现[同进程反复重置会出现差异](results/repeatability.csv)，正式评测均为每场单独启动一个进程。
 
+## 示范和世界模型能节省多少训练？
+
+同一驾驶层下，每种方法训练三次，每次 1,536 场。筛选要求连续两个检查点同时达到完赛率和胜率门槛。另用 100 个新场景，在相同难度和发车条件下比较。
+
+| 训练方法 | 三次训练首次连续达标时的场数 | 难度 2 预算用满后的合计胜场 | 筛选出的单个车手 |
+| --- | --- | --- | --- |
+| 直接 PPO | 768、1,152、1,536 | 149 / 300 | [60 / 100](agents/ppo-short.zip) |
+| 示范预训练接 PPO | 48、48、48 | **185 / 300** | [59 / 100](agents/clone.zip) |
+| 可微世界模型 | 48、48、未达标 | 134 / 300 | [59 / 100](agents/world.zip) |
+| 世界模型接 PPO | 48、48、1,536 | 137 / 300 | [50 / 100](agents/warm.zip) |
+
+有现成 Double DQN 老师时，示范组最快通过筛选，独立测试有两次初始化仍满足门槛。它的最终平均胜率比 PPO 高 12.0 个百分点，按赛局配对的 95% 区间为 +3.7 至 +20.3 个百分点，驶出道路的时间也更多。每行右侧是提前选定的单个模型。三次训练无法精确估计重新训练的波动。
+
+示范组的 48 场含 24 场示范，有效训练耗时约 19–21 秒，另计老师的历史训练和 192 场筛选。世界模型接 PPO 的两次早期达标都发生在交接前。[计时和独立测试](docs/imagination.md) · [逐模型成绩](results/efficiency/summary.csv) · [配对区间](results/efficiency/paired.csv)
+
+## 当预测更准，车手却更慢
+
+[打开中文复盘](docs/regression.zh-CN.md) · [下载包中的交互实验](failure.html) · [英文方法与复现](docs/directions.md)
+
+另一个车手 world-37 借鉴 SuperMimic 的在线可微训练思路。在一组筛选赛中，它从 **57/96 胜掉到 5/96 胜**，后来恢复到 57 胜。固定 11,628 个实录窗口，0.9 秒后的状态预测误差下降 11.9%。为什么它反而慢了 3.07 秒？
+
+1. **互换策略。** 保留低谷时的走线，让早期网络接管速度，恢复到 62 胜。反过来只恢复走线，只有 6 胜。
+2. **拆解低速档。** 768 场引擎干预里，单独恢复起漂许可得到 41 胜，只改油门与制动阈值得到 12 胜。低速档同时改变了多条控制规则。
+3. **检查模型。** 在 192 个相同局面各强制执行九个动作。第 8 批在基准线上给低速档的平均优势为 +0.102。沿用相同动作和价值网络，把四步预测换成实测状态和奖励，结果为 −0.084。只改变一次动作后接回早期策略跑到终点，差值区间跨过零。
+
+![世界模型退步、速度决策互换和控制器分解](media/regression.png)
+
+这是事后选择的单次训练诊断，与主录像中的 Double DQN 分开评估。在解压后的目录打开 `failure.html` 可逐场查看两档难度的结果，切换控制器规则，比较六个检查点的模型评分和引擎实测。
+
 ## 换赛道与提高难度
 
 - **跨赛道测试**　沿用原权重和控制器，在庄园和雪峰各跑 30 场，全部完赛，分别夺冠 18 次和 17 次。固定规则分别赢了 22 次和 25 次。[分赛道结果](results/probe_summary.csv)
 - **独立走线实验**　冻结网络，用交叉熵方法搜索 37 个底层控制参数。新测试集中，难度 1 胜场从 54/100 变为 65/100，配合同样走线的固定规则也赢 65 场。难度 2 从 25 胜变为 36 胜。[研究设计](docs/line-study.md) · [800 场记录](results/line/test.csv) · [专用车手包](https://gavinqzhang.github.io/stk-racing-lab/agents/lighthouse.zip)
-- **高难度训练**　原版 Double DQN 只在难度 1 训练，升到难度 2 时赢了 7/30 场。[进阶实验](docs/sprint-protocol.md)用 PPO 和离散 SAC 比较混合训练与逐级提高难度。两档比赛的数量、对手和种子相同。[训练代码](scripts/train_sprint.py) · [选模代码](scripts/sprint_eval.py)
+- **高难度训练**　原版 Double DQN 只在难度 1 训练，升到难度 2 时赢了 7/30 场。改变难度会同时影响对手行为和车辆物理。[进阶实验](docs/sprint-protocol.md)用 PPO 和离散 SAC 比较混合训练与逐级提高难度，两种日程使用相同的一组比赛。[训练代码](scripts/train_sprint.py) · [选模代码](scripts/sprint_eval.py)
 
 ## 跑一场比赛
 
@@ -68,6 +107,6 @@ python -m scripts.play --difficulty 2 --profile results/line/profile.json --seed
 | 网络如何更新 | [经验回放与 Double DQN](src/qnet.py) · [PPO 与离散 SAC](src/actor_critic.py) |
 | 原始 12 组实验如何选模 | [实验协议](docs/protocol.md) · [逐回合记录](results/training) · [模型清单](checkpoints/manifest.json) |
 | 如何重新训练和录制 | [完整命令](docs/reproduce.md) · [训练曲线](media/learning.png) · [遥测曲线](media/telemetry.png) |
-| 如何验证结果 | [自动核验](scripts/verify.py) · [测试](tests) · [引擎、美术和研究资料来源](docs/credits.md) |
+| 如何验证结果 | [自动核验](scripts/verify.py) · [从第四位实跑下载版车手](scripts/check_agents.py) · [测试](tests) · [资料来源](docs/credits.md) |
 
 主测试每秒推进 10 步。展示赛的每个控制指令对应三个 1/30 秒的模拟子步，开启渲染或改变步长可能改变轨迹。[第一个测试种子](media/benchmark.json)的 10 Hz 渲染复跑和无渲染评测都为第四名，用时相差 0.057 秒。统计表仅采用无渲染评测。

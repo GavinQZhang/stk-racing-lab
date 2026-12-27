@@ -31,7 +31,9 @@ def config():
 def test_mixed_and_staged_share_the_exact_same_races():
     mixed = schedule(config(), 17, "mixed")
     staged = schedule(config(), 17, "staged")
-    assert sorted(functools.reduce(operator.iadd, mixed, [])) == sorted(functools.reduce(operator.iadd, staged, []))
+    assert sorted(functools.reduce(operator.iadd, mixed, [])) == sorted(
+        functools.reduce(operator.iadd, staged, [])
+    )
     assert len(set(functools.reduce(operator.iadd, staged, []))) == 4608
     assert all(sum(d == 2 for d, _ in r) == 12 for r in mixed)
     assert all(sum(d == 2 for d, _ in r) == 8 * (i // 48) for i, r in enumerate(staged))

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from scripts.evaluate import policy
-from src.hud import Panel, rgb, row_data
+from src import hud
 from src.race import make_race
 from src.rollout import evaluate
 
@@ -35,7 +35,7 @@ def main():
     p.add_argument(
         "--method",
         default="deployed",
-        help="deployed, initial, ai, rule, random, pursuit, sprint, specialist, sprint-rule, ppo-short, clone, world, warm or a frozen model name",
+        help="deployed, initial, ai, rule, random, pursuit, sprint, specialist, sprint-rule, ppo-short, clone, world, warm, adapt, sectors, sectors-static, sector-rule, arc, free-line or a frozen model name",
     )
     p.add_argument(
         "--sprint-root",
@@ -57,11 +57,43 @@ def main():
     args = p.parse_args()
     categorical = False
     name = args.method
-    if name == "sprint-rule":
+    display = hud
+    sector_aliases = {
+        "sectors": "context",
+        "sectors-static": "static",
+        "sector-rule": "safe",
+        "arc": "arc",
+    }
+    if name == "free-line":
+        from scripts.free_agent import LineDisplay, selected
+        from src.sectors import SectorActor
+
+        name, _, residual, profiles = selected(args.root, source=args.sprint_root)
+        title = "PGPE / FREE LINE"
+        actor = SectorActor(profiles, mode="safe")
+        display = LineDisplay(residual)
+    elif name in sector_aliases or name.startswith("sectors/"):
+        from scripts.sector_agent import policy as sector_policy
+        from src import sector_hud
+
+        category = sector_aliases.get(name, name.removeprefix("sectors/"))
+        name, title, actor = sector_policy(args.root, category, source=args.sprint_root)
+        categorical = True
+        display = sector_hud
+    elif name == "sprint-rule":
         from src.sprint import SprintActor
 
         actor = SprintActor()
         title = "RULE  /  SPRINT"
+    elif name == "adapt" or name.startswith("transfer/"):
+        from scripts.sprint_agent import policy as sprint_policy
+
+        category = "2" if name == "adapt" else name.removeprefix("transfer/")
+        folder = args.sprint_root or args.root / "results/transfer"
+        if not (folder / "frozen.json").is_file():
+            p.error(f"Transfer actor bundle not found at {folder}")
+        name, title, actor = sprint_policy(folder, category)
+        categorical = True
     elif name in ("world", "clone", "warm", "ppo-short") or name.startswith(
         ("world-", "warm-", "clone-", "timed/")
     ):
@@ -115,7 +147,9 @@ def main():
         title = "DDQN  /  LINE" if args.method == "deployed" else "RULE  /  LINE"
     panel = None
     if (args.live or args.record) and not args.raw:
-        panel = Panel(title, args.difficulty, args.seed, categorical=categorical)
+        panel = display.Panel(
+            title, args.difficulty, args.seed, categorical=categorical
+        )
     if args.live:
         import tkinter as tk
 
@@ -184,12 +218,18 @@ def main():
     def capture(base, obs, action, actor, audit, step):
         nonlocal start
         if actor is not None and (args.trace or args.record or args.live):
-            row = row_data(
+            row = display.row_data(
                 base, obs, action, actor, audit, step - 1, categorical=categorical
             )
+            if display is not hud:
+                # Logging follows control. World coordinates never enter the policy.
+                for kart in base.world.karts:
+                    row[f"x{kart.id}"] = round(float(kart.location[0]), 4)
+                    row[f"z{kart.id}"] = round(float(kart.location[2]), 4)
+                row["distance_down_track"] = float(obs["distance_down_track"][0])
             trace.append(row)
         if args.live or out:
-            frame = rgb(base)
+            frame = hud.rgb(base)
             if args.raw:
                 from PIL import Image
 
@@ -212,7 +252,9 @@ def main():
 
     render = "window" if args.window else ("offscreen" if args.live or out else "none")
     subs = args.fps // 10
-    env = make_race(args.difficulty, render=render, substeps=subs)
+    env = make_race(
+        args.difficulty, ai=actor is None, render=render, substeps=subs
+    )
     try:
         metrics, events = evaluate(env, args.seed, actor, capture, subs)
     finally:
@@ -238,6 +280,15 @@ def main():
     )
     if categorical:
         result["action_scores"] = "probabilities"
+    if args.method == "free-line":
+        result["mode"] = "free-line"
+    elif display is not hud:
+        result["mode"] = actor.mode
+        result["options"] = "".join(str(a) for _, a, _ in actor.decisions)
+        result["decisions"] = [
+            {"state": x.tolist(), "option": a, "p": p.tolist()}
+            for x, a, p in actor.decisions
+        ]
     if args.profile:
         result["line_profile"] = json.loads(args.profile.read_text())["chosen"]
     print(json.dumps(result, indent=2))

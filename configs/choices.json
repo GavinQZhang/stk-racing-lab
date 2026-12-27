@@ -1,0 +1,5 @@
+[
+  {"id": "fork-traffic", "title": ["车群争位", "In traffic"], "seed": 41201, "prefix": 20},
+  {"id": "fork-bend", "title": ["三百米弯", "The 300 m turn"], "seed": 41167, "prefix": 47},
+  {"id": "fork-drift", "title": ["起步追击", "Chasing the pack"], "seed": 41181, "prefix": 14}
+]

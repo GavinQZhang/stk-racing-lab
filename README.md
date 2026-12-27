@@ -10,6 +10,16 @@
 
 [Full lap](https://gavinqzhang.github.io/stk-racing-lab/media/full-race.mp4) · [A fourth-place finish](https://gavinqzhang.github.io/stk-racing-lab/media/benchmark.mp4) · [Frame data](media/full-race.csv) · [Download the Double DQN agent](https://gavinqzhang.github.io/stk-racing-lab/agents/stk-racing-lab.zip)
 
+## Back in first with 0.305 seconds to go
+
+[20-second finish](media/finish.mp4) · [Full hard lap](world.html?lang=en) · [Choose a tactic](choices.html?lang=en) · [Inspect the predictions](lab.html?lang=en)
+
+The world-model driver starts fourth, regains first at **37.2417 s** and crosses the line at 37.5469 s. The 0.3052 s is time left on its own clock. This is take five of five, following a 36-seed camera scout. The [recording log](docs/recordings.md) ties each frame to the corresponding take. Download the repository and open the HTML files to play them offline.
+
+**What could a 1.2-second score miss?** In a [15-second split-screen film](media/horizon.mp4), both karts aim for the same line. The kart that lifts trails by 3.72 m after 1.2 seconds. Once the same policy takes over, the gap reverses. At 3 seconds it is 40.41 m farther along the track. This mid-race example was selected for the reversal.
+
+Try the [300 m turn](choices.html?lang=en&scene=fork-bend). Pick a line and pace before revealing the actor's choice. Each of the nine videos comes from the engine, with matching observations and action history before the split. The learned model predicts each tactic's return. [Matching and selection](docs/choices.md)
+
 ## Does learning help?
 
 The frozen Double DQN finished **30/30** level-1 races, passed at least one rival in **30/30** and won **18/30**. When the engine controlled the fourth kart it won **6/30**. A tuned rule on the same steering controller also won 18. The strongest comparison is the one that keeps the steering code fixed.
@@ -34,11 +44,40 @@ The [race auditor](src/metrics.py) requires a reversal from behind to more than 
 
 All intervals resample **race seeds**, conditional on the trained models. The three training seeds give limited evidence about optimizer variability. Every formal race starts in a new process after a [reset audit](results/repeatability.csv) found differences within one process.
 
+## Can imitation or a world model save training time?
+
+Each method gets the same steering layer and three runs of 1,536 races. The screen requires two successive checkpoints to meet the finish and win targets. A separate test pairs 100 fresh starting draws at each difficulty.
+
+| Training | Races to confirm the target in each run | Final level-2 wins across runs | Single screen-selected driver |
+| --- | --- | --- | --- |
+| PPO | 768, 1,152, 1,536 | 149 / 300 | [60 / 100](agents/ppo-short.zip) |
+| Behavior cloning then PPO | 48, 48, 48 | **185 / 300** | [59 / 100](agents/clone.zip) |
+| Differentiable world model | 48, 48, missed | 134 / 300 | [59 / 100](agents/world.zip) |
+| World model then PPO | 48, 48, 1,536 | 137 / 300 | [50 / 100](agents/warm.zip) |
+
+With a trained Double DQN teacher, cloning reached the screen target most consistently. Two early students still met the thresholds on the independent test. After the full budget, the mean gain over PPO was 12.0 percentage points, with a paired 95% interval of +3.7 to +20.3 points across race seeds. The students spent more time off the road. The last column reports individual models chosen before testing. Three runs give limited evidence about retraining variance.
+
+The first 48 races include 24 demonstrations. Their 19–21 seconds of active training exclude prior teacher development and 192 screening races. Both early successes in the hybrid arm occurred before PPO took over. [Timing study](docs/imagination.md) · [Individual results](results/efficiency/summary.csv) · [Paired intervals](results/efficiency/paired.csv)
+
+## Better predictions, slower driving
+
+[Read the investigation](docs/directions.md) · [Interactive file](failure.html) · [中文复盘](docs/regression.zh-CN.md)
+
+A separate driver, world-37, learned through four imagined decisions at a time. **Wins fell from 57/96 to 5/96** on the same screening races, then recovered to 57. On 11,628 fixed windows, mean state error 0.9 seconds ahead fell by 11.9%. Why did the kart slow down by 3.07 seconds?
+
+1. **Swap decisions.** Keep the later line policy and restore the early pace policy. Wins recover to 62. The reverse swap wins six.
+2. **Separate the controls.** Across 768 engine runs, allowing new drifts on low-pace requests alone recovers 41 wins. Changing only the throttle and brake thresholds gives 12.
+3. **Test the score.** Force each of nine actions at 192 matched starts. At batch 8, the model favored lift over cruise on the center line by +0.102. With the same recorded commands and critic, replacing four-step predictions with engine measurements shifted the difference to −0.084. For a single intervention followed by the early driver to the finish, the interval spans zero.
+
+![The training dip, matched actor swaps and three controller interventions](media/regression.png)
+
+This selected regression is a retrospective study of one training initialization. Open `failure.html` in the extracted release to explore every result at both difficulty levels, switch individual control rules and compare the model and engine scores at six checkpoints.
+
 ## Going beyond the first track and difficulty
 
 - **Transfer.** The unchanged general model finished all 60 exploratory laps on Hacienda and Snow Peak, winning 18/30 and 17/30. The tuned rule won 22 and 25. [Per-track results](results/probe_summary.csv)
 - **Racing line.** A cross-entropy search tuned 37 control parameters while freezing the network. On a fresh level-1 panel it won 65/100 versus 54/100 for the original driver. The same line with a fixed tactic also won 65/100. At level 2 the learned driver went from 25 to 36 wins. [Design](docs/line-study.md) · [800 races](results/line/test.csv) · [Specialist ZIP](https://gavinqzhang.github.io/stk-racing-lab/agents/lighthouse.zip)
-- **Harder opponents.** The first Double DQN trained only at level 1 and won 7/30 at level 2. A [second study](docs/sprint-protocol.md) trains PPO and discrete SAC on equal sets of races, comparing shuffled difficulty with a progressive schedule. [Training code](scripts/train_sprint.py) · [Selection code](scripts/sprint_eval.py)
+- **Higher difficulty.** The first Double DQN trained only at level 1 and won 7/30 at level 2. Difficulty changes the opponent behavior and kart physics together. A [second study](docs/sprint-protocol.md) trains PPO and discrete SAC on equal sets of races, comparing shuffled difficulty with a progressive schedule. [Training code](scripts/train_sprint.py) · [Selection code](scripts/sprint_eval.py)
 
 ## Run one race
 
@@ -70,6 +109,6 @@ python -m scripts.play --difficulty 2 --profile results/line/profile.json --seed
 | How are the updates computed? | [Replay and Double DQN](src/qnet.py) · [PPO and discrete SAC](src/actor_critic.py) |
 | How were the 12 original runs selected? | [Protocol](docs/protocol.md) · [Training logs](results/training) · [Frozen manifest](checkpoints/manifest.json) |
 | Can I reproduce the plots and videos? | [Commands](docs/reproduce.md) · [Training curves](media/learning.png) · [Telemetry](media/telemetry.png) |
-| How do I check the release? | [Integrity checks](scripts/verify.py) · [Tests](tests) · [Engine, art and research credits](docs/credits.md) |
+| How do I check the release? | [Integrity checks](scripts/verify.py) · [Replay ZIPs from fourth](scripts/check_agents.py) · [Tests](tests) · [Credits](docs/credits.md) |
 
 The primary benchmark runs at 10 Hz. The showcase uses three 1/30-second simulator steps per control tick. Rendering and integration can change the trajectory. The [first benchmark seed](media/benchmark.json) finished fourth in both modes, with a 0.057 s difference on the 10 Hz rendered retry. Only headless trials enter the benchmark.
