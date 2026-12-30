@@ -26,9 +26,11 @@ def release_studies(root):
 
     results = root / "results"
     active = set(CORE)
-    for name in EXTENSIONS | {"cup", "line-probe"}:
+    for name in EXTENSIONS | {"cup", "line-probe", "bend"}:
         if (results / name).exists():
             active.add(name)
+    if "bend" in active:
+        active.add("sectors")
     # A single leftover asset must trigger a full check of the related take.
     if (
         (root / "sectors.html").exists()
@@ -333,6 +335,10 @@ def studies(root, dest, *, timing_only=False, release=None):
         from scripts import turn_probe
 
         turn_probe.verify(root, results / "turn")
+    if "bend" in active:
+        from scripts import bend
+
+        bend.analyze(root, results / "bend", verify=True)
     if "line-probe" in active:
         from scripts import line_probe
 

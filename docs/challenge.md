@@ -1,6 +1,12 @@
 # Can you beat the driver on one lap?
 
-> The [6,561 outcomes](../results/challenge/plans.csv) and the [shared race tree](../results/challenge/tree.npz) are available. Adding the interactive recommendation layer requires the frozen sector policy below.
+[**Plan a lap**](https://gavinqzhang.github.io/stk-racing-lab/challenge.html?lang=en) · [Policy replay](https://gavinqzhang.github.io/stk-racing-lab/challenge.html?plan=02000000&lang=en) · [All outcomes](../results/challenge/plans.csv) · [Race tree](../results/challenge/tree.npz)
+
+On this grid the [default plan](https://gavinqzhang.github.io/stk-racing-lab/challenge.html?plan=00000000&lang=en) finishes second in 37.2245 s. The frozen context PPO changes one decision, at gate two. It wins in **35.1396 s** with three confirmed passes and no rescues. A fresh game run verified the plan `02000000` against the stored branch.
+
+Try [changing just gate four](https://gavinqzhang.github.io/stk-racing-lab/challenge.html?plan=02020000&lang=en) to the rightward line at 300 m. This lap still wins, now in 33.4030 s. With all other choices set to zero, [the same change](https://gavinqzhang.github.io/stk-racing-lab/challenge.html?plan=00020000&lang=en) leaves the car second at 36.9045 s. Across the 2,187 possible settings of the other seven gates, the default at gate four wins 1,311 times and the rightward option wins 1,106. Those plans share one initial grid. Different traffic can change the value of the same choice.
+
+**Give PPO control again.** After a full PPO lap, click gate 4, select the third option and hand the remaining gates back to PPO. Now it also changes gate 7. The resulting [plan 02020020](https://gavinqzhang.github.io/stk-racing-lab/challenge.html?plan=02020020&lang=en) wins in 33.1809 s. Fixing future decisions and letting the policy react answer different questions.
 
 Start fourth against three native drivers. At each of eight points you can choose a line, change the drift plan or delegate the decision to a frozen policy. The player starts at the first decision. Replay the launch, try a different choice or share a plan with a friend. The [option guide](sectors.md) explains how each choice affects the low-level driver.
 

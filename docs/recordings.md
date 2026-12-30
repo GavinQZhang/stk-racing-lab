@@ -1,5 +1,11 @@
 # Which race is on screen?
 
+The [42-second feature](../media/podium.mp4) follows **one** driver, the
+context PPO ensemble in [sectors.zip](../agents/sectors.zip). It is a cut
+of [the lap on the sector page](../sectors.html). The film and its
+[frame list](../media/podium.json) predate the independent [Cup test](cup.md).
+The 796 wins shown in the closing card belong to the [sector study](sectors.md).
+
 The [82-second film](../media/story.mp4) follows three drivers. It opens with Double DQN and shows [a loss](../media/benchmark.mp4) at 24.6 s. The level 2 SAC specialist appears at 36.6 s. At 49.4 s the film switches to the world-model driver, cuts to a separate [nine-way comparison](../media/fork-traffic.mp4) and returns to that driver's race at 75.6 s. The [edit list](../media/story.json) traces all 14 shots to their source frames. [English and Chinese subtitles](#captions) follow the edited clock.
 
 For each race the evidence unit is a **take**. A wrapper seed identifies the starting draw. The same seed can produce different trajectories when the engine runs with graphics. The film uses the timing, position and action log captured while recording each take.
@@ -52,14 +58,48 @@ The 0.3052 s interval measures time from the last switch to first until this dri
 
 The [20 s edit](../media/finish.mp4) takes frames 730–1,144 at normal speed, then repeats each of the last 42 frames three times and holds the final frame for another 59 output frames. Both effects are labeled. The shot stays on the same race. The title clock displays the interpolated finish time on the last sample.
 
+## Eight decisions in the context PPO replay
+
+The [sector recording](../media/sectors.mp4) comes from the first of the
+[40 ranked scout seeds](../results/sectors/camera.csv), 62505. The three
+context policies qualified as a probability-averaged vote. The driver starts
+fourth, secures its third distinct pass by 13.575 s, loses the lead and retakes
+it just before the line. The last change is a repeat pass, so the counter stays
+at three. Opponent actions and item effects contribute to the result.
+
+| Seed 62505 | Frames | Last move to first | Own finish |
+| --- | ---: | ---: | ---: |
+| Headless 30 Hz scout | 1,143 | 35.3750 s | 36.0334 s |
+| Only filmed take | 1,135 | **34.7417 s** | **35.8286 s** |
+
+The red kart leads again at zero-based frame 1,101, with 1.0869 seconds
+remaining to its own finish. The eight executed choices were `00000020`.
+At 300 m the policy kept the base line. Consult the [ledger](../results/sectors/takes.json),
+[per-frame controls](../media/sectors.csv) and [decision scores](../media/sectors.json).
+The [interactive replay](../sectors.html) follows this single recording.
+
+### Reading the 42-second edit
+
+The short film uses 1,260 output frames at 30 fps. Both cuts, the shift to
+one-third speed and the hold at the line are marked on screen. The bilingual
+captions and the race clock are part of the picture. The pass counter
+increments at output frames 247, 300 and 380. Output frame 983 shows source
+frame 1,101, when the driver retakes first. The clock at the line is the
+simulator's interpolated finish time. The time to the finish measures the
+driver's own remaining race time. We have no measured finishing margin here.
+
 ## Rechecking the source
 
-The [recording checker](../scripts/takes.py) compares the qualified driver, reserved seeds, recording identifiers, clock, lead changes and SHA-256 digests. Unselected takes and pre-encode masters stay out of the release. Their hashes allow a later comparison with the originals. Run the first three commands to check both races and all six subtitle files. The remaining commands render new copies under `runs/film/`.
+The [recording checker](../scripts/takes.py) compares the qualified driver, reserved seeds, recording identifiers, clock, lead changes and SHA-256 digests. Unselected takes and pre-encode masters stay out of the release. Their hashes allow a later comparison with the originals. Run the first five commands to check all three races, all six subtitle files and the 42-second edit. The remaining commands work on new copies under `runs/film/`.
 
 ```bash
 python -m scripts.takes --kind world --verify
 python -m scripts.takes --kind hard --verify
+python -m scripts.takes --kind sectors --verify
 python -m scripts.captions --verify
+python -m scripts.podium --verify
+python -m scripts.podium --dest runs/film/podium.mp4
+python -m scripts.podium --verify --dest runs/film/podium.mp4
 python -m scripts.story --dest runs/film/story.mp4 --edl runs/film/story.json --scene-id fork-traffic
 python -m scripts.finish --dest runs/film/finish.mp4
 python -m scripts.finish --dest runs/film/finish.gif

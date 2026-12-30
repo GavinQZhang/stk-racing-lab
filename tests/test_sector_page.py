@@ -185,6 +185,8 @@ def test_offline_template_relative_urls_and_safe_embedded_json(tmp_path):
     page.render(root, dest, data)
     doc = dest.read_text()
     assert "__BASE__" not in doc and "__DATA__" not in doc
+    assert 'id="turn"' not in doc and 'href="#turn"' not in doc
+    assert "results/turn/" not in doc
     assert "fetch(" not in doc and "<script src=" not in doc
     raw = doc.split('id="recorded">', 1)[1].split("</script>", 1)[0]
     assert "<" not in raw and json.loads(raw) == data
@@ -208,3 +210,105 @@ def test_offline_template_relative_urls_and_safe_embedded_json(tmp_path):
             not link.startswith("/")
             and (dest.parent / unquote(link)).resolve() == root / asset
         )
+
+
+def test_turn_effect_is_intervention_minus_unmodified_policy():
+    original = [["00000000", r, 31] for r in (1, 2, 1, 1)]
+    forced = [["00020000", r, 32] for r in (2, 1, 1, 3)]
+    pair = {
+        "seed_pairs": 4,
+        "a_only": 1,
+        "b_only": 2,
+        "difference": -0.25,
+        "low_95": -0.75,
+        "high_95": 0.5,
+    }
+    assert page.turn_pair(original, forced, pair) == {
+        "wins": 2,
+        "gained": 1,
+        "lost": 2,
+        "low": -0.75,
+        "high": 0.5,
+    }
+    for field, invalid in (
+        ("seed_pairs", 3),
+        ("a_only", 2),
+        ("difference", 0.25),
+        ("low_95", 0.6),
+    ):
+        with pytest.raises(ValueError, match="Turn pair"):
+            page.turn_pair(original, forced, {**pair, field: invalid})
+
+
+def test_turn_change_requires_the_same_approach_and_allows_later_reactions():
+    original = {
+        "method": "context",
+        "seed": "22",
+        "prefix_sha": "match",
+        "gate_tick": 113,
+        "x_sha": "inputs",
+        "p_sha": "scores",
+        "p0": 0.2,
+        "p1": 0.3,
+        "p2": 0.5,
+        "greedy4": 2,
+        "option4": 2,
+        "options": "01220000",
+        "changed": 0,
+        "rank": 1,
+    }
+    removed = dict(
+        original, method="no-option2", option4=1, options="01211212", changed=1, rank=2
+    )
+    assert page.turn_decision(original, removed, "no-option2")
+    for field, invalid in (
+        ("prefix_sha", "other"),
+        ("options", "00211212"),
+        ("changed", 0),
+        ("p1", 0.4),
+    ):
+        with pytest.raises(ValueError, match="Unmatched turn decision"):
+            page.turn_decision(original, {**removed, field: invalid}, "no-option2")
+    forced = dict(original, method="force-option2")
+    assert not page.turn_decision(original, forced, "force-option2")
+    with pytest.raises(ValueError, match="Unmatched turn decision"):
+        page.turn_decision(original, dict(forced, rank=3), "force-option2")
+
+
+def test_optional_turn_markup_tracks_challenge_and_preserves_relative_links(tmp_path):
+    original = Path(__file__).resolve().parents[1]
+    (tmp_path / "docs").symlink_to(original / "docs", target_is_directory=True)
+    assert page.turn_evidence(tmp_path, {}) is None
+    dest = tmp_path / "preview/sectors.html"
+    data = {"turn": {"seeds": [10, 11]}}
+    page.render(tmp_path, dest, data)
+    body = dest.read_text()
+    assert 'id="turn"' in body and 'href="#turn"' in body
+    assert "__TURN_" not in body and "challenge.html?plan=" not in body
+    assert 'href="../results/turn/paired.csv"' in body
+    assert 'href="../results/bend/paired.csv"' in body
+    for file in (
+        "challenge/plans.csv",
+        "challenge/tree.npz",
+        "solo.npz",
+        "sectors/frozen.json",
+        "sectors/actors.npz",
+    ):
+        target = tmp_path / "results" / file
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"fixture")
+    page.render(tmp_path, dest, data)
+    body = dest.read_text()
+    assert 'href="../challenge.html?plan=02020020"' in body
+    ids = re.findall(r' id="([^"]+)"', body)
+    assert len(ids) == len(set(ids))
+    assert all(
+        key in ids
+        for refs in re.findall(
+            r'aria-(?:controls|labelledby|describedby)="([^"]+)"', body
+        )
+        for key in refs.split()
+    )
+    assert all(
+        len(label.split("|")) == 2 for label in re.findall(r' data-t="([^"]+)"', body)
+    )

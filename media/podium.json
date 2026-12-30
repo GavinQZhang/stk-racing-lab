@@ -1,0 +1,234 @@
+{
+  "fps": 30,
+  "frames": 1260,
+  "cuts": [
+    {
+      "shot": "grid",
+      "file": "sectors.mp4",
+      "seed": 62505,
+      "level": 2,
+      "method": "context-vote",
+      "output_first": 0,
+      "output_frames": 99,
+      "source_first": 18,
+      "source_last": 116,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "c25edf5483d320a0757000a519e8bbd09e4a051bad4af37745c80dae6054cf99",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        0.0,
+        1.9083
+      ]
+    },
+    {
+      "shot": "pack",
+      "file": "sectors.mp4",
+      "seed": 62505,
+      "level": 2,
+      "method": "context-vote",
+      "output_first": 99,
+      "output_frames": 641,
+      "source_first": 185,
+      "source_last": 825,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "c25edf5483d320a0757000a519e8bbd09e4a051bad4af37745c80dae6054cf99",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        4.2083,
+        25.5417
+      ]
+    },
+    {
+      "shot": "chicane",
+      "file": "sectors.mp4",
+      "seed": 62505,
+      "level": 2,
+      "method": "context-vote",
+      "output_first": 740,
+      "output_frames": 162,
+      "source_first": 912,
+      "source_last": 1073,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "c25edf5483d320a0757000a519e8bbd09e4a051bad4af37745c80dae6054cf99",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        28.4417,
+        33.8083
+      ]
+    },
+    {
+      "shot": "straight",
+      "file": "sectors.mp4",
+      "seed": 62505,
+      "level": 2,
+      "method": "context-vote",
+      "output_first": 902,
+      "output_frames": 208,
+      "source_first": 1074,
+      "source_last": 1134,
+      "fps": 30,
+      "frames_per_sample": 3,
+      "still_frames": 25,
+      "video_sha256": "c25edf5483d320a0757000a519e8bbd09e4a051bad4af37745c80dae6054cf99",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        33.8417,
+        35.8417
+      ]
+    },
+    {
+      "shot": "study",
+      "file": "sectors.mp4",
+      "seed": 62505,
+      "level": 2,
+      "method": "context-vote",
+      "output_first": 1110,
+      "output_frames": 150,
+      "source_first": 1134,
+      "source_last": 1134,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 149,
+      "video_sha256": "c25edf5483d320a0757000a519e8bbd09e4a051bad4af37745c80dae6054cf99",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        35.8417,
+        35.8417
+      ]
+    }
+  ],
+  "output_sha256": "4d987e4ac5287612569703922a7c3f4df0b59044b73e5f73b693877f53cc96a8",
+  "source_sha256": {
+    "media/sectors.json": "376eb20d8f1d55699e7ba0b6488751f661dfa0836f532771a9afd32f00f902a0",
+    "media/sectors.csv": "004942d59e8b83dcf72485c4ce04b3e51cdbc76674da8bd8c62b7e442fe42b9a",
+    "results/sectors/takes.json": "9e137fc7b8903a2d5bc7b3c22ba49b8eb5a17aeb988213f23e66abc4edbe865b",
+    "results/sectors/tested.json": "ea0516de7f944188d1774ba8a157db6de6dc4dabb5a89bf1c3688c088a2bf7f6",
+    "results/sectors/summary.csv": "b5363a3110e56b7a03a60096201a0bc83ee5ab9e4266300deae633f98563df37",
+    "results/sectors/paired.csv": "d2c93a8886026efa83fe7b639063790956ef6a81caa2c4095b64c30c85520b44"
+  },
+  "skipped_source_frames": {
+    "185": 68,
+    "912": 86
+  },
+  "timing_note": "Zero-based frames. The final 150 frames replace a held image with the sector study results. The timer uses the interpolated finish on the final sample. All other clocks are logged game times.",
+  "pass_confirmations": [
+    {
+      "source_frame": 333,
+      "output_frame": 247
+    },
+    {
+      "source_frame": 386,
+      "output_frame": 300
+    },
+    {
+      "source_frame": 466,
+      "output_frame": 380
+    }
+  ],
+  "retake": {
+    "frame": 1101,
+    "output_frame": 983,
+    "finish_output_frame": 1082,
+    "race_s": 34.7417,
+    "finish_s": 35.8286,
+    "to_finish_s": 1.0869
+  },
+  "result_card": {
+    "study": "sectors",
+    "paired_seeds": 1000,
+    "driver": {
+      "method": "context-vote",
+      "wins": 796
+    },
+    "reference": {
+      "method": "safe",
+      "wins": 743,
+      "difference": 0.053,
+      "low": 0.031,
+      "high": 0.076
+    }
+  },
+  "cues": [
+    {
+      "source_frame": 18,
+      "zh": "一圈，两次逆袭",
+      "en": "FROM LAST TO FIRST. TWICE."
+    },
+    {
+      "source_frame": 185,
+      "zh": "八个决策点，每次三选一",
+      "en": "EIGHT GATES. THREE CHOICES EACH."
+    },
+    {
+      "source_frame": 303,
+      "zh": "升到第三",
+      "en": "UP TO THIRD"
+    },
+    {
+      "source_frame": 352,
+      "zh": "追至第二",
+      "en": "INTO SECOND"
+    },
+    {
+      "source_frame": 433,
+      "zh": "首次领跑",
+      "en": "FIRST LEAD"
+    },
+    {
+      "source_frame": 477,
+      "zh": "冲出赛道，丢掉第一",
+      "en": "OFF TRACK. LEAD LOST."
+    },
+    {
+      "source_frame": 565,
+      "zh": "车速一度归零",
+      "en": "BROUGHT TO A STOP"
+    },
+    {
+      "source_frame": 662,
+      "zh": "又回到末位",
+      "en": "BACK TO FOURTH"
+    },
+    {
+      "source_frame": 752,
+      "zh": "连续超车",
+      "en": "OVERTAKING AGAIN"
+    },
+    {
+      "source_frame": 912,
+      "zh": "追赶领跑者",
+      "en": "CHASING THE LEADER"
+    },
+    {
+      "source_frame": 939,
+      "zh": "连续弯，保持右侧",
+      "en": "CHICANE  /  HOLD RIGHT"
+    },
+    {
+      "source_frame": 1008,
+      "zh": "发卡弯，切入内线",
+      "en": "HAIRPIN  /  CUT INSIDE"
+    },
+    {
+      "source_frame": 1074,
+      "zh": "最后的直道",
+      "en": "THE FINAL STRAIGHT"
+    },
+    {
+      "source_frame": 1101,
+      "zh": "夺回第一后 1.09 秒冲线",
+      "en": "1.09 s FROM RETAKE TO FINISH"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "kind": "sectors",
+  "method": "context-vote",
+  "difficulty": 2,
+  "fps": 30,
+  "scout": {
+    "count": 40,
+    "camera_sha256": "91d47d0e998dac5f591d0b8e32f28b28398ccb530f4dec015ef0a283057a26c1"
+  },
+  "attempts": [
+    {
+      "seed": 62505,
+      "engine_seed": 64217,
+      "steps": 1135,
+      "rank": 1,
+      "passes": 3,
+      "finish_s": 35.8286,
+      "last_lead": {
+        "frame": 1101,
+        "race_s": 34.7417,
+        "to_finish_s": 1.0869,
+        "retake": true
+      },
+      "scout_order": 1,
+      "source_sha256": {
+        "json": "376eb20d8f1d55699e7ba0b6488751f661dfa0836f532771a9afd32f00f902a0",
+        "csv": "004942d59e8b83dcf72485c4ce04b3e51cdbc76674da8bd8c62b7e442fe42b9a",
+        "mp4": "535d8a35ec12ae1de43361fa1bc8a457b8f76e94c981fd1cf57d15d21383c54a"
+      }
+    }
+  ],
+  "previews": null,
+  "records_sha256": "64119bcd2b04ed97fcbcc0039b556e292e15effbab24794b82c6618f71a2c5c6",
+  "selected": {
+    "attempt": 1,
+    "seed": 62505,
+    "engine_seed": 64217,
+    "steps": 1135,
+    "rank": 1,
+    "passes": 3,
+    "finish_s": 35.8286,
+    "last_lead": {
+      "frame": 1101,
+      "race_s": 34.7417,
+      "to_finish_s": 1.0869,
+      "retake": true
+    },
+    "assets_sha256": {
+      "sectors.json": "376eb20d8f1d55699e7ba0b6488751f661dfa0836f532771a9afd32f00f902a0",
+      "sectors.csv": "004942d59e8b83dcf72485c4ce04b3e51cdbc76674da8bd8c62b7e442fe42b9a",
+      "sectors.mp4": "c25edf5483d320a0757000a519e8bbd09e4a051bad4af37745c80dae6054cf99",
+      "sectors-stream.mp4": "072723cb65e7cf77fc8e4ae60bd041b792e52ed772996a7442d807890713d261",
+      "sectors-cover.jpg": "593985b9330ddbe7380ff73c7d44fff4e630d4d7791e79bac9e4f1a127d187a2"
+    }
+  }
+}

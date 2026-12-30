@@ -1,0 +1,84 @@
+{
+  "config": {
+    "seeds": [
+      17,
+      37,
+      73
+    ],
+    "arms": [
+      "fresh",
+      "stay",
+      "tune",
+      "assist",
+      "soft"
+    ],
+    "source_epoch": 32,
+    "epochs": 32,
+    "races_per_epoch": 24,
+    "checkpoints": [
+      8,
+      32
+    ],
+    "qualification": 32,
+    "test": 100,
+    "seed_start": 55000,
+    "control": {
+      "weight": 0.75,
+      "clip": 0.7,
+      "horizon": 1,
+      "minibatch": 256,
+      "model_lr": 0.0018,
+      "model_updates": 48,
+      "capacity": 18000
+    }
+  },
+  "base": {
+    "seeds": [
+      17,
+      37,
+      73
+    ],
+    "epochs": 192,
+    "races_per_epoch": 24,
+    "checkpoint_every": 32,
+    "gamma": 0.993,
+    "ppo": {
+      "gae": 0.945,
+      "clip": 0.18,
+      "epochs_per_batch": 6,
+      "minibatch": 256,
+      "actor_lr": 0.00055,
+      "critic_lr": 0.0015,
+      "target_kl": 0.025,
+      "entropy_start": 0.012,
+      "entropy_end": 0.001
+    },
+    "sac": {
+      "capacity": 120000,
+      "updates_per_batch": 192,
+      "minibatch": 192,
+      "actor_lr": 0.00035,
+      "critic_lr": 0.0005,
+      "tau": 0.008,
+      "alpha_start": 0.045,
+      "alpha_end": 0.008
+    }
+  },
+  "starts": {
+    "fresh-17": "c7da82f72d4dac0d2dbd8a966929be0fb96b45c4dd783e4370e3dce386f7d806",
+    "stay-17": "4edcfe42de2162c0084569f6d56fc7329fac9944a098a15a91c5c15b37d206e5",
+    "tune-17": "4edcfe42de2162c0084569f6d56fc7329fac9944a098a15a91c5c15b37d206e5",
+    "assist-17": "4edcfe42de2162c0084569f6d56fc7329fac9944a098a15a91c5c15b37d206e5",
+    "soft-17": "4edcfe42de2162c0084569f6d56fc7329fac9944a098a15a91c5c15b37d206e5",
+    "fresh-37": "f84ffa1f189b931e5b787a3f854412bac877ac2731c4e2e251e28f0faa589cb2",
+    "stay-37": "04129faa781d6fa4d8b4f996e49fb76473743ed3476aa651e0be708f93dc9c4b",
+    "tune-37": "04129faa781d6fa4d8b4f996e49fb76473743ed3476aa651e0be708f93dc9c4b",
+    "assist-37": "04129faa781d6fa4d8b4f996e49fb76473743ed3476aa651e0be708f93dc9c4b",
+    "soft-37": "04129faa781d6fa4d8b4f996e49fb76473743ed3476aa651e0be708f93dc9c4b",
+    "fresh-73": "71217b252120bcd61d4a47907449bdbf4882d9580eb426ff31e465757ed0f286",
+    "stay-73": "0081ca5e471c495cd3476cdaade232f23d16c10c4004d9476379d9eea4035bfd",
+    "tune-73": "0081ca5e471c495cd3476cdaade232f23d16c10c4004d9476379d9eea4035bfd",
+    "assist-73": "0081ca5e471c495cd3476cdaade232f23d16c10c4004d9476379d9eea4035bfd",
+    "soft-73": "0081ca5e471c495cd3476cdaade232f23d16c10c4004d9476379d9eea4035bfd"
+  }
+}

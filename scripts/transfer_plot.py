@@ -136,7 +136,7 @@ def build(root: Path, dest: Path):
     )
     prefix = cfg["source_epoch"] * base["races_per_epoch"]
     fig, (ax, bx, cx) = canvas(
-        "Adapting to harder opponents",
+        "Adapting from level 1 to level 2",
         f"Lighthouse   /   Win rates on {cfg['test']} paired test starts per level   /   White dots show {len(cfg['seeds'])} training runs. Bars show their means.",
         cols=3,
         wh=(13.5, 7.45),

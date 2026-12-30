@@ -141,6 +141,11 @@ a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 .cup .row{justify-content:center;gap:6px 12px;font-size:12px}
 .cup .download{display:block;margin-bottom:5px;text-align:center;background:var(--mint);color:var(--bg);padding:6px 12px;border-radius:5px;font-weight:bold}
 .cup .download:hover{background:white}
+.cup .pick-take{display:inline-block;color:var(--mint);font-weight:bold;padding:6px 0 2px}
+.cup .pick-take+.pick-take{color:var(--ink);margin-inline-start:1em}
+#reelLang[hidden]{display:none}
+@media(max-width:460px){.cup .pick-take+.pick-take{margin-inline-start:0;display:block}}
+.cup .pick-take:hover,.cup .pick-take:focus-visible{color:white;text-decoration:underline}
 @media(max-width:800px){.cup{grid-template-columns:auto 1fr;gap:8px 14px;padding:10px 12px;font-size:12px}.cup .tag{font-size:11px}.cup strong{font-size:24px}.cup b{font-size:13px}.cup>div:nth-child(2){grid-area:2/1/3/3}.cup-links{justify-self:end}.cup .download{padding:6px}.cup .row{gap:5px;font-size:11px}}
 @media(max-width:370px){.cup{grid-template-columns:1fr;gap:7px}.cup>div:nth-child(2){grid-area:auto}.cup-links{justify-self:stretch}}
 @media(max-width:560px),(max-height:480px){#reel{width:98vw}#reel .row{padding:6px 8px;gap:6px;font-size:12px}#reel button{padding:6px 9px}#reel .tag{display:none}#reel video{max-height:calc(95vh - 112px);max-height:calc(95dvh - 112px)}#reelText{min-height:54px;font-size:14px;padding-inline:8px}}
@@ -148,7 +153,7 @@ a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 </head>
 <body><main>
 <header><div class="brand"><i class="slash"></i>STK RACING LAB</div><nav><a class="featured" href="media/story.mp4" data-zh="82 秒项目短片 ↗" data-en="82 s reel ↗">82 秒项目短片 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-zh="方法与复现" data-en="Methods">方法与复现</a><a id="explore" data-i18n href="compare.html?p=efficiency&d=2&a=world-37-064&b=ppo-37-064" data-zh="策略对比 ↗" data-en="Compare ↗">策略对比 ↗</a><button id="lang">EN</button></nav></header>
-<div class="race-nav"><a href="index.html" data-i18n data-zh="DDQN · 末段反超" data-en="DDQN · Late pass">DDQN · 末段反超</a><a href="world.html" aria-current="page" data-i18n data-zh="世界模型 · 冲刺" data-en="World model · Finish">世界模型 · 冲刺</a><a href="hard.html" data-i18n data-zh="困难组 · SAC" data-en="Hard · SAC">困难组 · SAC</a><a href="choices.html" data-i18n data-zh="你来选战术 ↗" data-en="Pick a tactic ↗">你来选战术 ↗</a><a href="failure.html" data-i18n data-zh="退化复盘" data-en="Why it slowed">退化复盘</a><a href="lab.html" data-i18n data-zh="九战术实验" data-en="Tactic lab">九战术实验</a></div>
+<div class="race-nav"><a href="index.html" data-i18n data-zh="DDQN · 末段反超" data-en="DDQN · Late pass">DDQN · 末段反超</a><a href="world.html" aria-current="page" data-i18n data-zh="世界模型 · 冲刺" data-en="World model · Finish">世界模型 · 冲刺</a><a href="hard.html" data-i18n data-zh="困难组 · SAC" data-en="Hard · SAC">困难组 · SAC</a><a href="sectors.html" data-i18n data-zh="分段 PPO" data-en="Sector PPO">分段 PPO</a><a href="challenge.html" data-i18n data-zh="自己跑一圈 ↗" data-en="Plan a lap ↗">自己跑一圈 ↗</a><a href="choices.html" data-i18n data-zh="你来选战术 ↗" data-en="Pick a tactic ↗">你来选战术 ↗</a><a href="failure.html" data-i18n data-zh="退化复盘" data-en="Why it slowed">退化复盘</a><a href="lab.html" data-i18n data-zh="九战术实验" data-en="Tactic lab">九战术实验</a></div>
 <dialog id="reel" aria-labelledby="reelTitle">
 <div class="row"><span class="tag" id="reelTitle" data-zh="项目短片" data-en="Project film">项目短片</span>
 <a id="reelDirect" href="media/story.mp4" target="_blank" rel="noopener" data-zh="直接打开 MP4 ↗" data-en="Open MP4 ↗">直接打开 MP4 ↗</a>
@@ -412,7 +417,9 @@ function setupReel(captions){
   const dialog=el('reel'),link=document.querySelector('header nav a.featured');
   if(!dialog.showModal||!captions.en)return;
   const movie=el('reelVideo'),select=el('reelLang'),tracks={};
-  link.setAttribute('aria-haspopup','dialog');
+  const short=el('podium');
+  let opener=link;
+  for(const anchor of [link,short])anchor?.setAttribute('aria-haspopup','dialog');
   movie.src=link.href;
   let native=false;
   try{
@@ -456,17 +463,25 @@ function setupReel(captions){
     if(active&&!full())language();
   };
   select.onchange=language;
-  link.onclick=e=>{
+  function playFilm(e){
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+    opener=e.currentTarget;
+    const preview=opener===short;
     dialog.showModal();
     e.preventDefault();
     simulation=false;video.pause();label();
-    select.value=en?'en':'zh-CN';language();
+    if(movie.src!==opener.href)movie.src=opener.href;
+    el('reelDirect').href=opener.href;
+    el('reelTitle').textContent=preview?(en?'Sector PPO · 42 s':'分段 PPO · 42 秒'):(en?'Project film':'项目短片');
+    select.hidden=preview;
+    select.value=preview?'':(en?'en':'zh-CN');language();
     if(movie.ended)movie.currentTime=0;
     movie.play().catch(()=>{ /* Native controls and the direct MP4 remain available. */ });
-  };
+  }
+  link.onclick=playFilm;
+  if(short)short.onclick=playFilm;
   el('reelClose').onclick=()=>dialog.close();
-  dialog.onclose=()=>{movie.pause();link.focus({preventScroll:true})};
+  dialog.onclose=()=>{movie.pause();opener.focus({preventScroll:true})};
   dialog.onclick=e=>{
     if(e.target!==dialog)return;
     const r=dialog.getBoundingClientRect();

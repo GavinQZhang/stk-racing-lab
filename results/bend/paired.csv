@@ -1,0 +1,10 @@
+a,b,metric,role,seed_pairs,difference,low_95,high_95,both_win,a_only,b_only,neither_win,mcnemar_p
+manual,safe,completion,exploratory,1000,0.0,0.0,0.0,,,,,
+manual,safe,win,exploratory,1000,-0.018,-0.043,0.006,653,72,90,185,0.18148987392878646
+manual,safe,rank,exploratory,1000,-0.006,-0.064,0.051,,,,,
+manual,safe,any_pass,exploratory,1000,0.002,-0.002,0.006,,,,,
+manual,safe,mean_passes,exploratory,1000,-0.003,-0.032,0.026,,,,,
+manual,safe,offroad,exploratory,1000,0.001932,0.00072,0.003181,,,,,
+manual,safe,pass_after_5s,exploratory,1000,0.002,-0.002,0.006,,,,,
+manual,safe,rescue_calls,exploratory,1000,-0.004,-0.008,-0.001,,,,,
+manual,safe,finish_s,exploratory,1000,0.159503,0.016177,0.306707,,,,,

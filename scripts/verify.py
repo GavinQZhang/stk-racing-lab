@@ -141,6 +141,12 @@ def recordings(root, meta, decode, complete, *, include_timing=False, release=No
         sector_telemetry(read(folder / "sectors.csv"), info, members)
     if showcase:
         clips.append(("story", film_timeline(root)))
+        if any((folder / ("podium" + ext)).exists() for ext in (".json", ".mp4")):
+            from scripts import podium
+
+            if not sectors:
+                raise ValueError("The highlight requires the sector recording")
+            clips.append(("podium", podium.verify(root)))
         require_inventory(folder, ".mp4", (s + ".mp4" for s, _ in clips))
     for stem in drivers:
         info = load(folder / (stem + ".json"))

@@ -1,6 +1,46 @@
 # Can a level-1 policy adapt to level 2?
 
-> **Follow-up protocol.** A qualification winner and test results require the staged Sprint source weights and a separate training run. See the [reproduction guide](reproduce.md) for the required inputs.
+The 15 runs completed 11,520 additional training races. Qualification selected
+`tune-37-032` with 20 wins and 32 finishes in 32 level-2 draws. This is a
+single actor chosen before testing. The training comparisons below use all
+three initializations of each arm.
+
+## What changed after the difficulty increase?
+
+We replayed all 33 policies and three controls on the same 100 fresh draws at
+both levels (7,200 starts). The selected [PPO driver](../agents/adapt.zip)
+finished all 200 races. It won **49/100** at level 2 and **66/100** back at
+level 1. The fixed Sprint tactic and native driver won 45 and 17 level-2
+races. A single qualified actor answers which download to try from this
+experiment. The following averages answer a different question about training.
+
+| Training after the level-1 checkpoint | Level 2 after 192 races | Level 2 after 768 races | Level 1 after 768 races |
+| --- | ---: | ---: | ---: |
+| No update, frozen source | 37.7% | 37.7% | 62.0% |
+| Fresh PPO, no checkpoint | 42.7% | 47.3% | 66.7% |
+| PPO stays at level 1 | 38.0% | 40.3% | 66.0% |
+| PPO switches to level 2 | 36.3% | **47.0%** | 67.3% |
+| PPO switches with model assistance | 34.7% | 44.0% | 69.0% |
+| Discrete SAC switches to level 2 | 40.7% | 50.7% | 62.7% |
+
+**More practice helped. The value of changing difficulty is less certain.**
+After 768 races, switching PPO gained 9.3 percentage points over the frozen
+source (paired 95% interval +2.0 to +16.3). Against equally long continued
+practice at level 1 the difference was +6.7 points (−1.0 to +14.3).
+Model assistance changed wins by −3.0 points relative to switching PPO
+(−9.7 to +3.7). Both primary intervals include zero.
+
+SAC gained 13.0 points over the frozen actor (+5.0 to +21.0). Its advantage
+over switching PPO was 3.7 points (−3.3 to +10.7), an exploratory comparison.
+The result does not establish a universal optimizer advantage. None of these
+intervals measures uncertainty over fresh training runs or unseen tracks.
+The [training-cost study](imagination.md) separately measures time.
+
+[![Win rates at two checkpoints and paired differences](../media/transfer.png)](../results/transfer/groups.csv)
+
+[Actor results](../results/transfer/summary.csv) · [Group means](../results/transfer/groups.csv) · [Paired intervals](../results/transfer/paired.csv)
+
+## What the experiment isolates
 
 The [curriculum study](sprint-protocol.md) holds the **set** of races fixed and changes the order. This follow-up holds the **starting policy** fixed for several arms. It tests whether practice at level 2 helps more than spending the same extra budget at level 1. The difficulty setting affects both opponents and kart physics. Their individual contributions cannot be isolated by this comparison. The prior studies motivated this experiment. Its panels are separate.
 

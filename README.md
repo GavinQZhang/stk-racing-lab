@@ -1,14 +1,22 @@
 # STK Racing Lab
 
-[**Watch the interactive race**](https://gavinqzhang.github.io/stk-racing-lab/?lang=en) · [Compare paired races](https://gavinqzhang.github.io/stk-racing-lab/compare.html?lang=en) · [82-second film](https://gavinqzhang.github.io/stk-racing-lab/media/story.mp4) · [中文介绍](README.zh-CN.md) · [Reproduction guide](docs/reproduce.md)
+[**Watch the 42-second comeback**](https://gavinqzhang.github.io/stk-racing-lab/media/podium.mp4) · [Explore the race](https://gavinqzhang.github.io/stk-racing-lab/sectors.html?lang=en) · [Plan a lap](https://gavinqzhang.github.io/stk-racing-lab/challenge.html?lang=en) · [Compare 1,000 starts](https://gavinqzhang.github.io/stk-racing-lab/compare.html?p=cup&d=2&lang=en) · [中文介绍](README.zh-CN.md) · [Reproduce](docs/reproduce.md)
 
-**Fourth on the grid. Three native AI rivals. One lap of Lighthouse.** A learned driver chooses a line and pace using structured observations from SuperTuxKart 1.5. A geometric controller handles steering, drift and nitro at 10 Hz. The chase camera is for the audience.
+**Fourth on the grid. Three native AI rivals. One lap of Lighthouse.** The [recommended driver](https://gavinqzhang.github.io/stk-racing-lab/agents/sectors.zip) won **801 of 1,000** new level-2 races in SuperTuxKart 1.5. It finished 1,000 times and held a confirmed pass on all three rivals in 813 races. A PPO ensemble reads vehicle state, traffic and items at eight points per lap. A geometric controller steers at 10 Hz. The camera is for the audience.
 
-[![Fourth to first on hard. The lead changes hands with 0.31 seconds left.](media/finish.gif)](https://gavinqzhang.github.io/stk-racing-lab/world.html?lang=en)
+[![The red kart retakes first with 1.09 seconds left. Play the 42-second feature.](media/podium.jpg)](https://gavinqzhang.github.io/stk-racing-lab/media/podium.mp4)
 
-**Back in first with 0.305 seconds to go.** The world-model driver retakes the lead at 37.2417 s and finishes at 37.5469 s. The interval measures time to its own finish. This is take five of five, selected after a 36-seed camera scout. The loop runs at one-third speed. [Recording and frame log](docs/recordings.md)
+**From fourth to first, back to fourth, then first again.** The red kart retakes the lead at 34.7417 s and finishes at 35.8286 s. The film uses the first of 40 ranked camera seeds. Its closing card reports the earlier [sector study](docs/sectors.md). The Cup below used a fresh panel. [See the eight decisions](https://gavinqzhang.github.io/stk-racing-lab/sectors.html?lang=en) · [Recording log](docs/recordings.md) · [82-second project film](https://gavinqzhang.github.io/stk-racing-lab/media/story.mp4)
 
-[20-second finish](media/finish.mp4) · [Synchronized replay](https://gavinqzhang.github.io/stk-racing-lab/world.html?lang=en) · [Hard SAC race](https://gavinqzhang.github.io/stk-racing-lab/hard.html?lang=en) · [Choose a tactic](https://gavinqzhang.github.io/stk-racing-lab/choices.html?lang=en) · [Training times](https://gavinqzhang.github.io/stk-racing-lab/lab.html?lang=en&view=time)
+## The Lighthouse Cup
+
+We ran [12 downloadable packages](agents) on 256 qualifying draws each. Two packages are identical. We locked [sectors.zip](agents/sectors.zip) after **199/256** qualifying wins, before opening the 1,000-draw test. On those new draws, Safe used the same steering and item logic with default choices. It won **748** races. Native AI starting fourth won **260**. Only PPO won on 95 starts and only Safe won on 42. The paired win-rate difference was **+5.3 percentage points** (95% interval +3.0 to +7.6). This interval covers variation across starts on this track for these trained drivers.
+
+[![Qualification, all test drivers and the paired comparison with Safe](media/cup.png)](https://gavinqzhang.github.io/stk-racing-lab/compare.html?p=cup&d=2&lang=en)
+
+The earlier sector test returned 796 wins versus 743 for Safe. Both panels gave a 53-win gap. They share **zero** engine identities and use the same frozen drivers. This repeats the test on fresh starts without repeating training.
+
+[Protocol and limits](docs/cup.md) · [All 15,000 test starts](results/cup/test.csv) · [Run a race](#run-one-race) · [Replay a change at 300 m](https://gavinqzhang.github.io/stk-racing-lab/sectors.html?lang=en#turn)
 
 ## Three results you can check
 
@@ -16,15 +24,25 @@
 - **Does imitation save PPO training?** With a trained teacher available, all three students confirmed the screening target after 48 training races. At the full 1,536-race budget they won **61.7%** on hard versus 49.7% for PPO from scratch. Costs include the teacher, screening and more time off the road. [Timing study](docs/imagination.md)
 - **Why can a more accurate model produce a slower driver?** In one regression the model overvalued the state reached after lifting. Removing the terminal value from the training objective changed batch-eight wins from 189/576 to 283/576 on fresh draws. One initialization accounted for 88 of the 94 extra wins. [Intervention](docs/tail.md) · [Explore the failure](https://gavinqzhang.github.io/stk-racing-lab/failure.html?lang=en)
 
+## Change one corner
+
+Open [Plan a lap](https://gavinqzhang.github.io/stk-racing-lab/challenge.html?lang=en) and click **PPO auto**. The driver goes from fourth to first in 35.1396 s. Return to gate 4, pick the third line and give PPO control again. It changes gate 7 too and [finishes in 33.1809 s](https://gavinqzhang.github.io/stk-racing-lab/challenge.html?plan=02020020&lang=en). Holding the remaining four decisions fixed yields [33.4030 s](https://gavinqzhang.github.io/stk-racing-lab/challenge.html?plan=02020000&lang=en).
+
+All [6,561 plans](docs/challenge.md) were run in the game engine on the same starting grid. The browser replays measured positions on an illustrated map. The [sector PPO film](https://gavinqzhang.github.io/stk-racing-lab/sectors.html?lang=en) shows a separate recorded lap with action probabilities at all eight gates.
+
+**Why didn't PPO always take the later line?** One of 16 hand-designed changes improved a 32-grid development score from 21 to 28 wins. Holding the other seven choices at their defaults on 1,000 test grids gave 743 wins without that change and 725 with it. Context PPO used the line on 80 grids and won 796 races in total. Disabling the option yielded 795 wins. Forcing it yielded 768. [Matched interventions and limitations](docs/free-line.md)
+
+**Can a lap reward teach this line without a preset?** A parameter search adjusted 44 lateral targets on an existing steering controller. Over 314–338 m the trained line requested 2.26 m to the left on average. The manual option requests 1.65 m to the right. On 512 matched grids the learned line won 373 races and the unchanged controller won 370. Resetting just the four local corrections yielded 395 wins. Those corrections hurt this particular training run. [Target profile](media/line-probe.png) · [Experiment and paired intervals](docs/line-probe.md)
+
 ## One decision, nine branches
 
 **What could a 1.2-second score miss?** In a [15-second split-screen film](media/horizon.mp4), both karts aim for the same line. The kart using the lift preset trails by 3.72 m after 1.2 seconds. Once the same policy takes over, the gap reverses. At 3 seconds it is 40.41 m farther along the track. This mid-race example was selected for the reversal. [The two presets](docs/horizon.md) change throttle, braking, drift and nitro controls together.
 
 How often does this happen? On a separate panel of 192 points, lift fell behind at 118 and moved ahead by 3 seconds at nine of them. Both branches won at seven of those nine points and both lost at two. [See all 1,728 finishes](docs/horizon.md) · [View the chart](media/horizon.png)
 
-Try the [300 m turn](choices.html?lang=en&scene=fork-bend). Pick a line and pace before revealing the actor's choice. Each of the nine videos comes from the engine, with matching observations and action history before the split. The learned model predicts each tactic's return. [Matching and selection](docs/choices.md)
+Try the [300 m turn](https://gavinqzhang.github.io/stk-racing-lab/choices.html?lang=en&scene=fork-bend). Pick a line and pace before revealing the actor's choice. Each of the nine videos comes from the engine, with matching observations and action history before the split. The learned model predicts each tactic's return. [Matching and selection](docs/choices.md)
 
-## Does learning help?
+## What did the original Double DQN learn?
 
 The frozen Double DQN finished **30/30** level-1 races, passed at least one rival in **30/30** and won **18/30**. When the engine controlled the fourth kart it won **6/30**. A tuned rule on the same steering controller also won 18. The strongest comparison is the one that keeps the steering code fixed.
 
@@ -71,6 +89,12 @@ The first 48 races include 24 demonstrations. Their 19–21 seconds of active tr
 
 ## Better predictions, slower driving
 
+[![Fourth to first on hard. The lead changes hands with 0.31 seconds left.](media/finish.gif)](https://gavinqzhang.github.io/stk-racing-lab/world.html?lang=en)
+
+**Back in first with 0.305 seconds to go.** The world-model driver retakes the lead at 37.2417 s and finishes at 37.5469 s. The interval measures time to its own finish. This is take five of five, selected after a 36-seed camera scout. The loop runs at one-third speed. [Recording and frame log](docs/recordings.md)
+
+[20-second finish](media/finish.mp4) · [Synchronized replay](https://gavinqzhang.github.io/stk-racing-lab/world.html?lang=en) · [Hard SAC race](https://gavinqzhang.github.io/stk-racing-lab/hard.html?lang=en) · [Choose a tactic](https://gavinqzhang.github.io/stk-racing-lab/choices.html?lang=en) · [Training times](https://gavinqzhang.github.io/stk-racing-lab/lab.html?lang=en&view=time)
+
 [Read the investigation](docs/directions.md) · [Interactive file](failure.html) · [中文复盘](docs/regression.zh-CN.md)
 
 A separate driver, world-37, learned through four imagined decisions at a time. **Wins fell from 57/96 to 5/96** on the same screening races, then recovered to 57. On 11,628 fixed windows, mean state error 0.9 seconds ahead fell by 11.9%. Why did the kart slow down by 3.07 seconds?
@@ -89,6 +113,8 @@ This selected regression is a retrospective study of one training initialization
 - **Racing line.** A cross-entropy search tuned 37 control parameters while freezing the network. On a fresh level-1 panel it won 65/100 versus 54/100 for the original driver. The same line with a fixed tactic also won 65/100. At level 2 the learned driver went from 25 to 36 wins. [Design](docs/line-study.md) · [800 races](results/line/test.csv) · [Specialist ZIP](https://gavinqzhang.github.io/stk-racing-lab/agents/lighthouse.zip)
 - **Higher difficulty.** The first Double DQN trained only at level 1 and won 7/30 at level 2. Difficulty changes the opponent behavior and kart physics together. A [second study](docs/sprint-protocol.md) trains PPO and discrete SAC on equal sets of races, comparing shuffled difficulty with a progressive schedule. [Training code](scripts/train_sprint.py) · [Selection code](scripts/sprint_eval.py)
 
+**Should a trained driver move up a level?** Three level-1 PPO drivers averaged 37.7% wins at level 2. Another 768 races at level 2 raised that to 47.0%. Continuing at level 1 for the same budget yielded 40.3% at level 2. The estimate for switching difficulty was +6.7 percentage points (paired 95% interval −1.0 to +14.3), so the advantage remains uncertain. [Five training arms](docs/transfer.md) · [Retention and differences](media/transfer.png) · [Qualified PPO download](agents/adapt.zip)
+
 ## Run one race
 
 Use Linux x86-64, Python 3.11 and the [SuperTuxKart 1.5 data bundle](https://supertuxkart.net/Download). Set the data root to the directory **containing** `data/supertuxkart.1.5`. A sibling directory named `SuperTuxKart-1.5-linux-x86_64` is discovered automatically. No PyTorch install is needed for the released NumPy driver.
@@ -99,9 +125,10 @@ cd stk-racing-lab
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-play.txt
-export SUPERTUXKART_DATADIR=/path/to/SuperTuxKart-1.5-linux-x86_64
+export SUPERTUXKART_DATADIR="${SUPERTUXKART_DATADIR:-$PWD/../SuperTuxKart-1.5-linux-x86_64}"
 python -m scripts.smoke
-python -m scripts.play --method specialist --difficulty 2 --seed 31067 --trace runs/race.csv
+python -m scripts.play --method cup --seed 70310 --trace runs/race.csv
+python -m scripts.cup_rematch --seed 70310
 ```
 
 For the live telemetry view, use a graphical session with Tk and OpenGL. To watch offline, open `index.html` with the adjacent `media/` directory intact.

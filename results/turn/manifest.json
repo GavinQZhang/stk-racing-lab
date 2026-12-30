@@ -1,0 +1,17 @@
+{
+  "sources": {
+    "ddqn": "full-73",
+    "sprint-ppo": "ppo-mixed-vote",
+    "context": "context-vote",
+    "ddqn_manifest_sha256": "2cdee3d8d096b2e81259c987ed82724cf0d8af37d058e8c7b14f97f8b201b169",
+    "sprint_frozen_sha256": "02bd6c9c55858379ac741f6922364a2a28110d9a90caf75f70b069c14f5ac067",
+    "sectors_frozen_sha256": "5a0c598b42854b4b2928b99a0e85bd765e7d62227212f043e29ebd4e00ce4fff",
+    "test_sha256": "0148bff8c154c0cb0fada5612409915b69b126c72d5ed0ea8671f5007b1cab11"
+  },
+  "sha256": {
+    "races.csv": "ba567aa1378372defb9c3b1e94d927e42e66c7d09db30b18f67ebf6c19973506",
+    "steps.npz": "2c405def3737f2857135679649703e575416d685246ff40c1f45b041166bde70",
+    "summary.csv": "04e35432642bd88e17b2c690c4b941f1d87267449a03eab8402457b060f2b856",
+    "paired.csv": "0763cdfdc63d179ad3a6adf160f4a69c55cd61bc6355f4774abcb54f6a14261a"
+  }
+}

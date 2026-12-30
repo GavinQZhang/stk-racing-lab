@@ -7,26 +7,26 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from scripts.freeze import sha256
 
+CODE = Path(__file__).resolve().parents[1]
+
 
 def package(path, weights, profile=None):
     path.parent.mkdir(exist_ok=True, parents=True)
     with ZipFile(path, "w") as archive:
         sources = {
-            p.name: p
-            for p in map(
-                Path,
-                (
-                    "agents/pystk_actor.py",
-                    "src/__init__.py",
-                    "src/driver.py",
-                    "src/policy.py",
-                    "src/race.py",
-                ),
+            filename: CODE / "src" / filename
+            for filename in (
+                "__init__.py",
+                "driver.py",
+                "policy.py",
+                "race.py",
             )
         }
+        # Preserve the published member order for byte-identical rebuilds.
+        sources = {"pystk_actor.py": CODE / "agents/pystk_actor.py", **sources}
         if profile is not None:
-            sources["pystk_actor.py"] = Path("agents/pystk_actor_line.py")
-            sources["line.py"] = Path("src/line.py")
+            sources["pystk_actor.py"] = CODE / "agents/pystk_actor_line.py"
+            sources["line.py"] = CODE / "src/line.py"
             sources["profile.json"] = profile
         for name, source in {**sources, "policy.npz": weights}.items():
             archive.writestr(

@@ -1,10 +1,34 @@
 # The Lighthouse Cup
 
-Which downloadable driver would you choose before seeing the race? This protocol
-fixes the [entry list and draw counts](../configs/cup.json) before the cup begins.
-Testing requires every registered package, including the transfer and sector
-finalists. The [150-draw Sprint results](sprint-protocol.md) measure a separate
-competition.
+[**Watch the qualified driver**](https://gavinqzhang.github.io/stk-racing-lab/media/podium.mp4) · [Run a rematch](reproduce.md) · [Inspect any draw](https://gavinqzhang.github.io/stk-racing-lab/compare.html?p=cup&d=2&lang=en) · [Download sectors.zip](../agents/sectors.zip)
+
+**Which package should start fourth?** We registered [the entries and draw counts](../configs/cup.json) before the Cup. The [qualification ledger](../results/cup/qualify.csv) has 3,072 starts. Context PPO won 199 of 256 races, gate-only PPO won 184 and the level-2 Sprint specialist won 175. We [locked the choice](../results/cup/frozen.json) and evaluated all 12 packages plus three controls on the same 1,000 new engine identities. The [150-draw Sprint study](sprint-protocol.md) and [earlier sector study](sectors.md) use separate panels.
+
+## Level 2 on Lighthouse
+
+| Driver | Wins | Finishes | Mean rank ↓ | Passes per lap | Off road |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Context PPO, qualified pick | 801 | 1000 | 1.370 | 2.780 | 4.18% |
+| Gate-only PPO | 766 | 1000 | 1.435 | 2.736 | 4.31% |
+| Safe | 748 | 1000 | 1.482 | 2.733 | 4.51% |
+| Sprint level-2 SAC | 649 | 1000 | 1.665 | 2.631 | 2.02% |
+| Sprint rule | 532 | 1000 | 1.898 | 2.524 | 5.24% |
+| Native AI in fourth | 260 | 1000 | 2.418 | 2.247 | 1.88% |
+
+**Primary comparison.** The pick and Safe share steering and item safeguards. Safe always requests the default choice at the eight gates. Both won 706 starts. Only the pick won on 95, only Safe on 42 and neither on 157. The difference was **+5.3 percentage points** (paired 95% interval +3.0 to +7.6). The selected driver finished 1,000 times and completed three confirmed passes in 813 races. Off-road time averaged 4.18% versus 4.51% for Safe. Each race is one lap, so longer-term safety, other tracks and new training runs remain open questions.
+
+The earlier [sector panel](../results/sectors/paired.csv) gave the same 53-win difference, with 96 gains and 43 losses. Here the corresponding counts are 95 and 42. The two sets of 1,000 engine identities are disjoint. They test the same trained drivers, so this is a replication over race conditions only.
+
+[![The 12 packages and three controls, with identical packages grouped](../media/cup.png)](../results/cup/summary.csv)
+
+[Raw races](../results/cup/test.csv) · [Test digests](../results/cup/tested.json) · [Paired intervals](../results/cup/paired.csv) · [Split and package hashes](../results/cup/manifest.json)
+
+On the very first draw, [70310](https://gavinqzhang.github.io/stk-racing-lab/compare.html?p=cup&d=2&s=70310&lang=en), Safe won while the pick finished third. [70327](https://gavinqzhang.github.io/stk-racing-lab/compare.html?p=cup&d=2&s=70327&lang=en) is the first example in the opposite direction. These examples are selected for inspection and carry no extra statistical weight. The [rematch tool](../scripts/cup_rematch.py) verifies the files and compares each replay field, including pass timestamps.
+
+```bash
+python -m scripts.cup --verify
+python -m scripts.cup_rematch --seed 70310 70327
+```
 
 ## Register the drivers
 

@@ -1,13 +1,50 @@
 # Does reacting to traffic help at eight key points?
 
-> **Follow-up protocol.** The [solo search](../results/solo.npz) and [development sweep](../results/sector-dev.csv) are available for inspection. They support the choice of controls. Claims about learned behavior require the separate qualification and test stages below.
+[**Watch eight decisions**](https://gavinqzhang.github.io/stk-racing-lab/sectors.html?lang=en) · [Compare each race](https://gavinqzhang.github.io/stk-racing-lab/compare.html?p=sectors&d=2&lang=en) · [Download context PPO](../agents/sectors.zip) · [Download gate-only PPO](../agents/sectors-static.zip)
+
+The context ensemble won **796 of 1,000** test starts, versus **743** for Safe
+and **756** for the gate-only finalist. Every method finished all starts.
+These results use the sector study's test panel. The [Lighthouse Cup](cup.md)
+evaluates the downloadable packages on another set of grids.
+
+| Driver | Wins | Mean rank | Passed all three | Mean lap |
+| --- | ---: | ---: | ---: | ---: |
+| Context PPO vote | 796 | 1.389 | 784 | 33.867 s |
+| Gate-only PPO, seed 37 | 756 | 1.470 | 750 | 34.084 s |
+| Safe, fixed options | 743 | 1.514 | 746 | 34.256 s |
+
+* **Context PPO versus Safe.** Both won 700 draws, only PPO won 96, only
+  Safe won 43, and neither won 161. The difference was +5.3 percentage
+  points (paired 95% interval +3.1 to +7.6).
+* **Context PPO versus gate-only PPO.** The difference was +4.0 points
+  (+1.9 to +6.1). Qualification selected a vote in one arm and a single
+  model in the other. As a check, averaging the three separate runs without
+  voting gave 78.6% versus 75.2%, a descriptive +3.4 points (+1.7 to +5.0).
+
+The [qualification record](../results/sectors/frozen.json) locks the vote
+after 155 wins in 192 starts. Its members come from batches 96, 128 and 64
+of the three context runs. The gate-only choice qualified with 144 wins.
+One context member, seed 37, later won 804 test races. Switching to it now
+would use the test outcomes for model selection.
+
+![Paired win comparisons and the three choices at each gate](../media/sectors.png)
+
+The vote used 55 distinct sequences on these 1,000 draws. It kept the
+default at the first and fifth gates on every start, and chose the manual
+rightward line at 300 m only 80 times. The [turn study](free-line.md) changes
+that action directly. The [playable challenge](challenge.md) holds one grid
+fixed and exposes all possible sequences.
+
+[Summary](../results/sectors/summary.csv) · [Paired contrasts](../results/sectors/paired.csv) · [Option counts](../results/sectors/options.csv) · [Per-grid changes](../results/sectors/gains.csv) · [All 13,000 starts](../results/sectors/test.csv)
+
+## Questions
 
 This follow-up races from fourth on Lighthouse against three native drivers at level 2. It asks two questions in order.
 
 1. Does a PPO policy that can see traffic, items and vehicle state win more often than the same steering controller with its default options?
 2. Is that policy better than a PPO policy that sees only which gate it has reached?
 
-Both policies use the same responsive steering and item safeguards. Even the gate-only policy can react through that shared control layer. The second comparison isolates access to context at the **option selection** stage. It cannot identify the contribution of any particular sensor.
+Both policies use the same responsive steering and item safeguards. Even the gate-only policy can react through that shared control layer. Access to context differs at the **option selection** stage. The comparison includes qualification and voting. It cannot identify the contribution of any particular sensor.
 
 ## Where the controller comes from
 

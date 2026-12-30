@@ -130,6 +130,44 @@ def captions(root, stem):
     return tracks
 
 
+def cup_recording(root, name, method):
+    """Match a filmed policy exactly. The film is separate from the cup tests."""
+    options = {
+        "sectors.zip": ("sectors", sector_ready),
+        "level-2.zip": ("hard", lambda folder: film_ready(folder, "hard")),
+        "world.zip": ("world", lambda folder: film_ready(folder, "world")),
+    }
+    if name not in options:
+        return ""
+    stem, available = options[name]
+    if not available(root):
+        return ""
+    take = load(root / "media" / f"{stem}.json")
+    if take.get("method") != method or take.get("difficulty") != 2:
+        return ""
+    if stem == "sectors" and ready(root / "media", "podium.json", "podium.mp4"):
+        clip = load(root / "media/podium.json")
+        source = clip["cuts"][0]
+        if (
+            source["method"] != method
+            or source["seed"] != take["seed"]
+            or clip["frames"] != 42 * clip["fps"]
+            or clip["output_sha256"] != sha256(root / "media/podium.mp4")
+        ):
+            raise ValueError("Cup highlight does not match its recorded policy")
+        return (
+            '<a class="pick-take" id="podium" href="__BASE__media/podium.mp4" '
+            'data-zh="▶ 42 秒 · 一圈，两次逆袭" data-en="▶ 42 s · Last to first, twice">'
+            '▶ 42 秒 · 一圈，两次逆袭</a>'
+            '<a class="pick-take" data-i18n href="__BASE__sectors.html" '
+            'data-zh="分段 PPO 完整回放 ↗" data-en="Full PPO lap ↗">分段 PPO 完整回放 ↗</a>'
+        )
+    return (
+        f'<a class="pick-take" data-i18n href="__BASE__{stem}.html" '
+        'data-zh="▶ 推荐车手实录" data-en="▶ Watch this driver">▶ 推荐车手实录</a>'
+    )
+
+
 def cup_panel(root):
     """Promote the frozen pick only after both panels and their audit files exist."""
     folder = root / "results/cup"
@@ -176,12 +214,14 @@ def cup_panel(root):
         or not -1 <= lo <= hi <= 1
     ):
         raise ValueError("Cup comparison differs from held-out results")
-    links = ""
+    links = '<a data-i18n href="__BASE__compare.html?p=cup&amp;d=2" data-zh="逐场对比 ↗" data-en="Races ↗">逐场对比 ↗</a>'
     if ready(root, "media/cup.png"):
         links += '<a href="__BASE__media/cup.png" data-zh="对战图 ↗" data-en="Results ↗">对战图 ↗</a>'
     if ready(root, "docs/cup.md"):
         links += '<a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/docs/cup.md" data-zh="实验说明 ↗" data-en="Study ↗">实验说明 ↗</a>'
-    method = escape(meta["drivers"][winner]["method"])
+    method_id = meta["drivers"][winner]["method"]
+    recording = cup_recording(root, winner, method_id)
+    method = escape(method_id)
     gap = f"{delta * 100:+.1f} [{lo * 100:.1f}, {hi * 100:.1f}]"
     zh = f"资格赛 {q_wins}/{q} 胜后锁定车手。困难组独立测试 {wins}/{n:,} 胜，固定规则 Safe 为 {safe}/{n:,} 胜。胜率差 {gap} 个百分点，括号内为配对 95% 区间。"
     en = f"Locked after {q_wins}/{q} qualifying wins. Held-out level 2 wins {wins}/{n:,} vs Safe {safe}/{n:,}. Gap {gap} percentage points, paired 95% CI."
@@ -190,7 +230,7 @@ def cup_panel(root):
 <div><span class="tag">LIGHTHOUSE CUP　/　L2</span>
 <div><strong>{wins / n:.1%}</strong> <span data-zh="测试胜率" data-en="test wins">测试胜率</span></div></div>
 <div><b><span data-zh="资格赛推荐车手" data-en="Qualified pick">资格赛推荐车手</span> · {method}</b>
-<div data-zh="{zh}" data-en="{en}">{zh}</div></div>
+<div data-zh="{zh}" data-en="{en}">{zh}</div>{recording}</div>
 <div class="cup-links"><a class="download" download href="__BASE__agents/{winner}">{winner} ↓</a>
 <div class="row">{links}<a href="__BASE__results/cup/summary.csv" download>CSV ↓</a></div></div>
 </section>"""
@@ -222,8 +262,8 @@ def primary(root):
     frac = count / len(log)
     return {
         "HEADING": "DOUBLE DQN",
-        "TITLEZH": "末位发车，冲线前夺回第一",
-        "TITLEEN": "From fourth to a late pass for the win",
+        "TITLEZH": "初版 DDQN，冲线前夺回第一",
+        "TITLEEN": "The first DDQN driver wins with a late pass",
         "N": 30,
         "D": 1,
         "AGENT": "stk-racing-lab",

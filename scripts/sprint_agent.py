@@ -11,6 +11,8 @@ import numpy as np
 from scripts.freeze import sha256
 from src.sprint import SprintActor, load_members
 
+CODE = Path(__file__).resolve().parents[1]
+
 PACKAGES = {
     "sprint": [("sprint", "overall"), ("level-1", "1"), ("level-2", "2")],
     "efficiency": [
@@ -69,12 +71,10 @@ def package(where, kind, dest):
         },
     )
     payload = {
-        p.name: p.read_bytes()
-        for p in map(
-            Path, ("src/__init__.py", "src/sprint.py", "src/driver.py", "src/race.py")
-        )
+        filename: (CODE / "src" / filename).read_bytes()
+        for filename in ("__init__.py", "sprint.py", "driver.py", "race.py")
     }
-    payload["pystk_actor.py"] = Path("agents/pystk_actor_sprint.py").read_bytes()
+    payload["pystk_actor.py"] = (CODE / "agents/pystk_actor_sprint.py").read_bytes()
     payload["members.json"] = (json.dumps(labels) + "\n").encode()
     payload["policy.npz"] = buf.getvalue()
     with ZipFile(dest, "w") as z:

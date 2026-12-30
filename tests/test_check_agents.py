@@ -50,6 +50,16 @@ def test_actual_primary_packages_pick_first_held_out_seed(
     assert int(case.expected["engine_seed"]) == check.race_seed(seed)
 
 
+@pytest.mark.parametrize(
+    "name", ["stk-racing-lab.zip", "lighthouse.zip", "level-2.zip"]
+)
+def test_package_sources_do_not_depend_on_launch_directory(name, tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.chdir(tmp_path)
+    case = check.prepare(root, tmp_path / name)
+    assert case.payload == (root / "agents" / name).read_bytes()
+
+
 def test_bad_rebuild_never_reaches_the_loader(tmp_path, monkeypatch):
     agent = tmp_path / "agents" / "stk-racing-lab.zip"
     agent.parent.mkdir()

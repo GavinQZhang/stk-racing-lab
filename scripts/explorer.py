@@ -6,8 +6,25 @@ import os
 from pathlib import Path
 
 from scripts.analyze import read
+from scripts.freeze import sha256
 from scripts.replay import film_ready, ready, sector_ready
 from src.race import race_seed
+
+CUP_DRIVERS = {
+    "stk-racing-lab.zip": ["原版 DDQN", "Original DDQN"],
+    "lighthouse.zip": ["走线优化 DDQN", "Racing line DDQN"],
+    "sprint.zip": ["Sprint 通用", "Sprint overall"],
+    "level-1.zip": ["Sprint 中等组", "Sprint level 1"],
+    "level-2.zip": ["Sprint 困难组", "Sprint level 2"],
+    "ppo-short.zip": ["短预算 PPO", "Short PPO"],
+    "world.zip": ["世界模型", "World model"],
+    "warm.zip": ["模型 → PPO", "Model → PPO"],
+    "clone.zip": ["模仿 → PPO", "BC → PPO"],
+    "adapt.zip": ["难度迁移", "Adaptation"],
+    "sectors.zip": ["情境 PPO", "Context PPO"],
+    "sectors-static.zip": ["静态 PPO", "Static PPO"],
+}
+CUP_CONTROLS = ["safe", "sprint-rule", "ai"]
 
 
 def panel(rows, expected, defaults, file, heading, hint):
@@ -15,7 +32,8 @@ def panel(rows, expected, defaults, file, heading, hint):
     for difficulty in sorted({int(r["difficulty"]) for r in rows}):
         block = [r for r in rows if int(r["difficulty"]) == difficulty]
         seeds = sorted({int(r["seed"]) for r in block})
-        assert len(seeds) == expected
+        if len(seeds) != expected:
+            raise ValueError(f"Expected {expected} matched seeds in {file}")
         models = list(dict.fromkeys([*defaults, *[r["method"] for r in block]]))
         inner = [race_seed(s) for s in seeds]
         data = {}
@@ -23,15 +41,18 @@ def panel(rows, expected, defaults, file, heading, hint):
             subset = sorted(
                 (r for r in block if r["method"] == model), key=lambda r: int(r["seed"])
             )
-            assert [int(r["seed"]) for r in subset] == seeds
+            if [int(r["seed"]) for r in subset] != seeds:
+                raise ValueError(f"Unmatched seeds for {model} in {file}")
             data[model] = []
             for engine, r in zip(inner, subset, strict=True):
-                assert int(r["engine_seed"]) == engine and int(r["start"]) == 4
+                if int(r["engine_seed"]) != engine or int(r["start"]) != 4:
+                    raise ValueError(f"Unmatched start for {model} in {file}")
                 events = [
                     [int(e["rival"]), float(e["confirmed_s"])]
                     for e in json.loads(r["events"])
                 ]
-                assert len(events) == int(r["passes"])
+                if len(events) != int(r["passes"]):
+                    raise ValueError(f"Pass count mismatch for {model} in {file}")
                 data[model].append(
                     [
                         int(r["rank"]),
@@ -54,11 +75,120 @@ def panel(rows, expected, defaults, file, heading, hint):
     }
 
 
+def cup_panel(root):
+    """Only expose completed, locked Cup results. File names are also CLI arguments."""
+    folder = root / "results/cup"
+    if not ready(
+        folder,
+        "manifest.json",
+        "frozen.json",
+        "tested.json",
+        "qualify.csv",
+        "test.csv",
+        "summary.csv",
+        "paired.csv",
+    ):
+        return None
+    meta = json.loads((folder / "manifest.json").read_text())
+    if meta["smoke"]:
+        return None
+    cfg = json.loads((root / "configs/cup.json").read_text())
+    frozen = json.loads((folder / "frozen.json").read_text())
+    tested = json.loads((folder / "tested.json").read_text())
+    if (
+        frozen["manifest_sha256"] != sha256(folder / "manifest.json")
+        or frozen["qualify_sha256"] != sha256(folder / "qualify.csv")
+        or tested["frozen_sha256"] != sha256(folder / "frozen.json")
+        or tested["test_sha256"] != sha256(folder / "test.csv")
+    ):
+        raise ValueError("Cup qualification or test tables changed after freezing")
+    order = meta["order"]
+    winner = frozen["winner"]
+    qualifying, test = (meta["split"][k] for k in ("qualify", "test"))
+    q, n = len(qualifying), len(test)
+    if (
+        meta["level"] != 2
+        or order != cfg["entrants"]
+        or set(order) != set(CUP_DRIVERS)
+        or len(order) != len(CUP_DRIVERS)
+        or meta["controls"] != CUP_CONTROLS
+        or set(meta["drivers"]) != set(order)
+        or winner != max(order, key=frozen["scores"].__getitem__)
+        or (q, n) != (cfg["qualify"], cfg["test"])
+        or len(set(map(race_seed, [*qualifying, *test]))) != q + n
+    ):
+        raise ValueError("Unexpected Cup roster, qualification pick or seed split")
+    names = [*order, *CUP_CONTROLS]
+    rows = read(folder / "test.csv")
+    if (
+        len(rows) != n * len(names)
+        or {r["method"] for r in rows} != set(names)
+        or any(r["difficulty"] != "2" for r in rows)
+    ):
+        raise ValueError("Incomplete level-2 Cup test panel")
+    by_digest = {}
+    for name in order:
+        by_digest.setdefault(meta["drivers"][name]["zip_sha256"], []).append(name)
+    aliases = [v for v in by_digest.values() if len(v) > 1]
+    same = " · ".join(" = ".join(v) for v in aliases)
+    hint = [
+        f"根据 {q} 场资格赛选定车手。{len(order)} 个 ZIP 和三组对照都从第四位出发，在难度 2 下各跑 {n:,} 个新种子。超时按第 5 名、150 秒计。",
+        f"Qualification on {q} seeds locked the pick. All {len(order)} ZIPs and three controls then raced on {n:,} fresh seeds from fourth at level 2. Timeouts count as fifth and 150 s.",
+    ]
+    if same:
+        hint[0] += f"{same}，文件完全相同，共用一套策略。"
+        hint[1] += f" Identical archives share one policy ({same})."
+    result = panel(
+        rows,
+        n,
+        [winner, "safe"],
+        "results/cup/test.csv",
+        [f"灯塔杯 · {n:,} 场", f"Lighthouse Cup · {n:,}"],
+        hint,
+    )
+    level = result["levels"]["2"]
+    if level["seeds"] != sorted(test):
+        raise ValueError("Cup seeds differ from the locked split")
+    scores = level["data"]
+    for group in aliases:
+        if any(scores[name] != scores[group[0]] for name in group[1:]):
+            raise ValueError("Identical Cup ZIPs produced different outcomes")
+    totals = {x["method"]: x for x in read(folder / "summary.csv")}
+    for name in names:
+        if int(totals[name]["n"]) != n or int(totals[name]["wins"]) != sum(
+            outcome[0] == 1 for outcome in scores[name]
+        ):
+            raise ValueError(f"Cup win counts disagree for {name}")
+    (primary,) = [
+        row for row in read(folder / "paired.csv") if row["role"] == "primary"
+    ]
+    if (
+        (primary["winner"], primary["reference"], primary["metric"])
+        != (winner, "safe", "win")
+        or int(primary["seed_pairs"]) != n
+        or not -1 <= float(primary["low_95"]) <= float(primary["high_95"]) <= 1
+        or abs(
+            float(primary["difference"])
+            - (int(totals[winner]["wins"]) - int(totals["safe"]["wins"])) / n
+        )
+        > 1e-6
+    ):
+        raise ValueError("Unexpected primary Cup comparison")
+    result["labels"] = CUP_DRIVERS
+    result["aliases"] = aliases
+    result["actors"] = {name: meta["drivers"][name]["method"] for name in order}
+    result["interval"] = [float(primary[k]) for k in ("low_95", "high_95")]
+    return result
+
+
 def build(root, dest):
     selected = json.loads((root / "checkpoints/manifest.json").read_text())["deployed"]
     basefile = "results/races.csv"
     main = read(root / basefile)
     docs = {}
+    cup = cup_panel(root)
+    if cup:
+        docs["cup"] = cup
     docs["primary"] = panel(
         [r for r in main if r["split"] == "test"],
         30,

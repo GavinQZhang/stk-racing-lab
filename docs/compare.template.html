@@ -27,7 +27,7 @@ p,.muted{color:var(--pale);font-size:14px}.tag,small{font:600 12px/1.4 var(--m);
 .score{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
 .score b{font:italic 800 38px Arial}.score div:nth-child(2){text-align:center}.score div:nth-child(3){text-align:right}
 .score span{display:block;font-size:13px;color:var(--pale)}
-.ribbon{display:flex;gap:3px;width:100%;height:11px;transform:skew(-18deg);margin:10px 0 14px}.ribbon i{background:var(--a)}.ribbon i:nth-child(2){background:#58738b}.ribbon i:nth-child(3){background:var(--b)}
+.ribbon{display:flex;gap:3px;width:calc(100% - 4px);height:11px;transform:skew(-18deg);margin:10px 2px 14px}.ribbon i{background:var(--a)}.ribbon i:nth-child(2){background:#58738b}.ribbon i:nth-child(3){background:var(--b)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}th,td{padding:9px 0;border-bottom:1px solid var(--line);text-align:right}th{color:var(--pale);font-weight:500}th:first-child,td:first-child{text-align:left}td{font:600 15px var(--m)}tr:last-child *{border-bottom:0}.micro{font-size:12px;margin-top:10px;color:var(--pale);line-height:1.65}
 #matrix{display:grid;gap:5px;grid-template-columns:40px repeat(var(--cols,4),1fr);margin-top:13px}
 #matrix span{display:grid;place-items:center;font:700 13px/1.8 var(--m)}#matrix button{height:53px;background:var(--fill);border-color:transparent;font:700 19px var(--m);color:var(--fg);border-radius:3px}
@@ -59,20 +59,43 @@ footer{padding-top:18px;flex-wrap:wrap;border-top:1px solid var(--line)}
 .hero .row{flex-shrink:0}
 .hero>div:first-child{max-width:630px}
 @media(max-width:540px){nav{gap:6px;font-size:12px;flex-wrap:wrap}.hero label:first-child{min-width:149px}.hero label{min-width:0}#panel{max-width:100%;text-overflow:ellipsis}.controls select{font-size:clamp(13px,4vw,16px)}}
+[hidden]{display:none!important}
+.hero .row,.hero label,.hero select,.main-grid>section{min-width:0}
+.hero select{max-width:100%}
+.archive{color:var(--pale);font:12px/1.45 var(--m);overflow-wrap:anywhere}
+#primaryGap{color:var(--ink);font-variant-numeric:tabular-nums}
+#matrix button{padding-inline:0;min-width:0}
+#pages,#jump,#replayPair,.pageNav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#pages{margin:12px 0;justify-content:space-between;font-size:13px;color:var(--pale)}
+#pages button,#pages input,#copyCommand{padding:6px 11px;font-size:13px;min-height:36px}
+#pages input{border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);width:120px;font:14px var(--m)}
+#pages input:focus-visible{outline:2px solid var(--a)}
+#pageRange{font:13px var(--m)}
+#jumpStatus{color:var(--b);font-size:13px}
+#strip.paged{grid-template-columns:repeat(25,minmax(0,1fr))}
+#strip.paged button{height:24px}
+#replayPair{justify-content:space-between;padding:11px 16px;background:#0a1b29;border-left:3px solid var(--a)}
+#replayPair code{margin-top:0;color:var(--ink);font-size:13px}
+#command span{white-space:nowrap}
+.run h3 a{display:block;font:12px/1.6 var(--m);color:var(--pale);margin-top:2px}
+.run h3 a:hover{color:var(--a)}
+@media(max-width:720px){#strip.paged{grid-template-columns:repeat(10,minmax(0,1fr))}#strip.paged button{height:23px}}
+@media(max-width:540px){.archive{margin-top:4px;padding-right:42px;font-size:11px}#matrix span{font-size:12px}#matrix button{font-size:16px}td,th{font-size:13px}#replayPair code{font-size:12px}.hero label:first-child{flex:1 1 170px}.hero label{max-width:100%}}
+@media(max-width:370px){#matrix button{font-size:14px}td,th{font-size:12px}#pages button{padding:5px 8px}.hero label:first-child{flex-basis:150px}#pairs b{font-size:14px}}
 </style>
 </head>
 <body><main>
 <header><a class="brand" href="__BASE__index.html">STK RACING LAB</a>
 <nav><a id="back" href="__BASE__index.html" data-t="看完整回放 ↗|Watch the race ↗">看完整回放 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-t="源码与方法|Methods">源码与方法</a>__TIMED__<button id="lang">EN</button></nav></header>
-<div class="split hero"><div><div class="tag">LIGHTHOUSE &nbsp; / &nbsp; PAIRED RACES</div>
+<div class="split hero"><div><div class="tag" id="study">LIGHTHOUSE &nbsp; / &nbsp; PAIRED RACES</div>
 <h1 data-t="同一起点，两种策略|Two drivers, matched starts">同一起点，两种策略</h1>
 <p id="hint"></p></div>
 <div class="row"><label><span data-t="实验组|Study">实验组</span><select id="panel"></select></label>
 <label><span data-t="难度|Level">难度</span><select id="level"></select></label></div>
 </div>
-<div class="controls"><label class="a"><span class="tag" data-t="A  /  车手|A  /  DRIVER">A  /  车手</span><select id="A"></select></label>
+<div class="controls"><label class="a"><span class="tag" data-t="A  /  车手|A  /  DRIVER">A  /  车手</span><select id="A"></select><span id="archiveA" class="archive" hidden></span></label>
 <button id="swap" aria-label="Swap A and B">⇄</button>
-<label class="b"><span class="tag" data-t="B  /  车手|B  /  DRIVER">B  /  车手</span><select id="B"></select></label></div>
+<label class="b"><span class="tag" data-t="B  /  车手|B  /  DRIVER">B  /  车手</span><select id="B"></select><span id="archiveB" class="archive" hidden></span></label></div>
 <div class="main-grid"><section>
 <div class="toolbar"><h2 data-t="同一种子下，谁的最终名次更好？|Who placed higher on the same seed?">同一种子下，谁的最终名次更好？</h2><span id="n" class="muted"></span></div>
 <div class="score" aria-live="polite"><div><b class="a" id="better"></b><span data-t="A 名次更好|A ahead">A 名次更好</span></div><div><b id="same"></b><span data-t="名次相同|Same rank">名次相同</span></div><div><b class="b" id="worse"></b><span data-t="B 名次更好|B ahead">B 名次更好</span></div></div>
@@ -85,13 +108,19 @@ footer{padding-top:18px;flex-wrap:wrap;border-top:1px solid var(--line)}
 <div id="matrix"></div>
 <p class="micro" data-t="数字是对应名次组合的场数。点选任意有数值的格子，可查看下方对应比赛。对角线表示同名次。|Each cell counts matched outcomes. Select a non-empty cell to inspect those seeds below. Ties fall on the diagonal.">数字是对应名次组合的场数。点选任意有数值的格子，可查看下方对应比赛。对角线表示同名次。</p>
 <div id="pairs"><div class="row"><b id="delta"></b><small id="pvalue"></small></div><p class="micro" id="discordant"></p>
+<p class="micro" id="primaryGap" hidden></p>
 <p class="micro" data-t="仅比较胜负不同的配对。双侧精确检验，未校正多次比较。|Exact two-sided test on discordant wins. Exploratory, with no multiple-testing correction."></p></div>
 </section></div>
 <section id="detail">
 <div class="toolbar"><h2 data-t="逐场查看|Inspect one pair">逐场查看</h2><button id="all" data-t="显示全部|Show all">显示全部</button>
 <div class="seednav"><button id="prev" aria-label="Previous seed">‹</button><select id="seed" aria-label="Seed"></select><button id="next" aria-label="Next seed">›</button></div></div>
+<div id="pages" hidden>
+<div class="pageNav"><button id="prevPage" data-t="← 上一组|← Previous"></button><span id="pageRange"></span><button id="nextPage" data-t="下一组 →|Next →"></button></div>
+<form id="jump"><label for="seedInput" data-t="指定种子|Find seed"></label><input id="seedInput" inputmode="numeric" autocomplete="off" maxlength="10" required><button type="submit" data-t="跳转|Go"></button><span id="jumpStatus" role="status"></span></form>
+</div>
 <div id="strip"></div><div id="context"><small id="seedInfo"></small><small id="count"></small></div>
 <div id="times"></div>
+<div id="replayPair" hidden><code id="command" class="cmd"></code><button id="copyCommand" aria-live="polite" data-t="复制复跑命令|Copy rematch"></button></div>
 <p class="micro" data-t="白线对应首次确认超车。灰底时间轴共用同一量程，彩色条末端代表冲线时刻。选中命令即可复制到仓库根目录运行。|White marks show first confirmed passes. Both timelines share the same scale. The colored bar ends at the finish. Select a command to copy it into your terminal at the repo root.">白线对应首次确认超车。灰底时间轴共用同一量程，彩色条末端代表冲线时刻。选中命令即可复制到仓库根目录运行。</p>
 </section>
 <footer><span data-t="固定第四位发车　·　独立进程　·　10 Hz　·　单圈|Fourth on the grid · Fresh processes · 10 Hz · One lap">固定第四位发车　·　独立进程　·　10 Hz　·　单圈</span><a download id="csv" data-t="下载本组逐场数据 ↓|Download the source CSV ↓">下载本组逐场数据 ↓</a></footer>
@@ -99,15 +128,21 @@ footer{padding-top:18px;flex-wrap:wrap;border-top:1px solid var(--line)}
 <script>
 'use strict';
 const docs=__DATA__;
-const el=id=>document.getElementById(id), q=new URLSearchParams(location.search);
+const el=id=>document.getElementById(id);
+const q=new URLSearchParams(location.hash.startsWith('#p=')?location.hash.slice(1):location.search);
 let en=q.get('lang')==='en', current=q.get('p'), level=q.get('d'), left=q.get('a'), right=q.get('b'), seed=Number(q.get('s'));
 let filter=q.get('f'), group, set, allow=[];
+const pageSize=50;
+let positions,allowedPositions,pageStart=null;
 const pick=([zh,eng])=>en?eng:zh;
 const key=(a,b)=>a+'-'+b;
 const place=n=>n===5?'DNF':'P'+n;
 const tone=(a,b)=>a<b?'var(--a)':a>b?'var(--b)':'#7894ad';
 const add=(parent,tag,txt,cls)=>{let x=document.createElement(tag);x.textContent=txt;if(cls)x.className=cls;parent.append(x);return x};
 function driver(name){
+ if(current==='cup'&&Object.hasOwn(group.labels,name)){
+   return pick(group.labels[name])+(name===group.pair[0]?pick([' · 推荐',' · pick']):'');
+ }
  const labels={
   ai:['内置 AI','Native AI'], pursuit:['中心线追踪','Centerline pursuit'],rule:['调优规则','Tuned rule'],random:['随机战术','Random tactics'],
   deployed:['原版 Double DQN','Original Double DQN'],'line-rule':['走线优化 + 规则','Line + rule'],'line-ddqn':['走线优化 + DDQN','Line + DDQN'],
@@ -132,15 +167,39 @@ function driver(name){
  }
  if(kind==='ppo'||kind==='sac'){
    const badge=group.winners?.overall===name?pick(['通用 · ','Overall · ']):group.winners?.[level]===name?pick(['专用 · ','Specialist · ']):'';
-   return badge+kind.toUpperCase()+' · '+(mode==='staged'?pick(['课程','staged']):pick(['混合','mixed']))+' · '+(seed==='vote'?pick(['投票','vote']):seed);
+   return badge+kind.toUpperCase()+' · '+(mode==='staged'?pick(['逐级','staged']):pick(['混合','mixed']))+' · '+(seed==='vote'?pick(['投票','vote']):seed);
  }
  const masked=kind.startsWith('masked'),step=kind.endsWith('5')?5:1;
  return 'DDQN · '+(masked?pick(['屏蔽','masked']):pick(['完整','full']))+' · '+step+pick([' 步','-step'])+' · '+mode;
 }
 function select(id,keys,selected,text){
- const s=el(id);s.replaceChildren();
- for(const k of keys)s.add(new Option(text(k),k,false,k===selected));
+ const s=el(id), options=document.createDocumentFragment();
+ for(const k of keys)options.append(new Option(text(k),k,false,k===selected));
+ s.replaceChildren(options);
  s.value=selected;
+}
+function cupDetails(){
+ const cup=current==='cup', note=el('primaryGap');
+ el('study').textContent=cup?'LIGHTHOUSE CUP  /  LEVEL 2':'LIGHTHOUSE  /  PAIRED RACES';
+ el('replayPair').hidden=!cup;
+ note.hidden=!cup;
+ for(const [side,name] of [['A',left],['B',right]]){
+   const subtitle=el('archive'+side);
+   subtitle.hidden=!cup;
+   subtitle.textContent=cup?name+' · '+(group.actors[name]||pick(['对照','control'])):'';
+ }
+ if(!cup)return;
+ const [winner,base]=group.pair;
+ const forward=left===winner&&right===base, reverse=left===base&&right===winner;
+ if(group.aliases.some(names=>names.includes(left)&&names.includes(right))){
+   note.textContent=pick(['这两个 ZIP 是同一文件的两个名称，逐场结果完全一致。','These ZIPs are byte-identical aliases of one policy. Every outcome matches.']);
+ }else if(forward||reverse){
+   const [a,b]=group.interval;
+   const range=(forward?[a,b]:[-b,-a]).map(v=>(v*100).toFixed(1)).join(', ');
+   note.textContent=pick(['预先指定的对照。按种子配对的 95% 区间为 ['+range+'] 个百分点，仅适用于这组已训练车手。','Planned comparison. Paired 95% CI ['+range+'] pp over seeds, conditional on these fitted drivers.']);
+ }else{
+   note.textContent=pick(['当前是探索性比较。预先指定的对照为资格赛推荐车手与 Safe。','Exploratory pair. The prespecified comparison was the qualified pick versus Safe.']);
+ }
 }
 function winDifference(a,b){
  let wonA=0,wonB=0;
@@ -164,13 +223,14 @@ function refresh(reset=false){
  if(!Object.hasOwn(docs,current))current='primary';
  group=docs[current];
  const levels=Object.keys(group.levels);
- if(!levels.includes(level))level=['sprint','efficiency','transfer','sectors'].includes(current)?'2':'1';
+ if(!levels.includes(level))level=levels.length===1?levels[0]:['sprint','efficiency','transfer'].includes(current)?'2':'1';
  set=group.levels[level];
  const drivers=Object.keys(set.data);
  if(reset||!drivers.includes(left)||!drivers.includes(right)||left===right)[left,right]=group.pair;
  select('panel',Object.keys(docs),current,k=>pick(docs[k].name));
  select('level',levels,level,k=>'L'+k+' · '+(k==='0'?pick(['简单','Easy']):k==='1'?pick(['中等','Medium']):pick(['困难','Hard'])));
  select('A',drivers,left,driver);select('B',drivers,right,driver);
+ cupDetails();
  el('hint').textContent=pick(group.hint);
  el('csv').href='__BASE__'+group.file;
  const film=group.film||'index.html';
@@ -194,8 +254,9 @@ function refresh(reset=false){
   [['夺冠','Wins'],rs=>rs.filter(r=>r[0]===1).length+' / '+rs.length],
   [['平均名次 ↓','Mean rank ↓'],rs=>mean(rs,r=>r[0])],
   [['每场超车','Passes / lap'],rs=>mean(rs,r=>r[3].length)],
-  [['平均用时 ↓','Mean time ↓'],rs=>mean(rs.filter(r=>r[1]!=null),r=>r[1],' s')],
+  [['平均用时 ↓','Mean time ↓'],rs=>mean(current==='cup'?rs:rs.filter(r=>r[1]!=null),r=>r[1]??150,' s')],
   [['离道比例 ↓','Off road ↓'],rs=>mean(rs,r=>r[2],'%')]];
+ if(current==='cup')metrics.splice(2,0,[['胜率','Win rate'],rs=>(100*rs.filter(r=>r[0]===1).length/rs.length).toFixed(1)+'%']);
  for(const [label,fn] of metrics){
   const row=add(stat,'tr','');add(row,'th',pick(label));add(row,'td',fn(a));add(row,'td',fn(b));
  }
@@ -217,32 +278,60 @@ function refresh(reset=false){
  }
  el('all').disabled=!filter;
  allow=set.seeds.filter((s,i)=>!filter||pairs[i]===filter);
- if(!allow.includes(seed))seed=allow[0];
+ positions=new Map(set.seeds.map((s,i)=>[s,i]));
+ allowedPositions=new Map(allow.map((s,i)=>[s,i]));
+ if(!allowedPositions.has(seed))seed=allow[0];
  select('seed',allow,seed,s=>'SEED '+s);
- const strip=el('strip');strip.replaceChildren();
- for(let i=0;i<set.seeds.length;i++){
-  const n=set.seeds[i], x=add(strip,'button','');
-  x.title='Seed '+n+' · A '+place(a[i][0])+' / B '+place(b[i][0]);
-  x.setAttribute('aria-label',x.title);
-  x.style.setProperty('--fill',tone(a[i][0],b[i][0]));x.disabled=!allow.includes(n);
-  x.onclick=()=>detail(n)
- }
+ pageStart=null;
+ el('seedInput').value='';
  detail(seed)
 }
+function stripWindow(j){
+ const paged=set.seeds.length>200;
+ const start=paged?Math.floor(j/pageSize)*pageSize:0;
+ const strip=el('strip');
+ if(start!==pageStart){
+  pageStart=start;
+  el('pages').hidden=!paged;
+  strip.classList.toggle('paged',paged);
+  const visible=paged?allow.slice(start,start+pageSize):set.seeds;
+  el('prevPage').disabled=start===0;
+  el('nextPage').disabled=start+pageSize>=allow.length;
+  el('pageRange').textContent=(start+1)+'–'+(start+visible.length)+' / '+allow.length;
+  const buttons=document.createDocumentFragment();
+  for(const n of visible){
+   const i=positions.get(n), a=set.data[left][i][0], b=set.data[right][i][0];
+   const x=add(buttons,'button','');
+   x.title='Seed '+n+' · A '+place(a)+' / B '+place(b);
+   x.setAttribute('aria-label',x.title);
+   x.style.setProperty('--fill',tone(a,b));x.disabled=!allowedPositions.has(n);
+   x.onclick=()=>detail(n)
+  }
+  strip.replaceChildren(buttons);
+ }
+ strip.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+ strip.children[paged?j-start:positions.get(seed)].setAttribute('aria-pressed','true');
+}
 function detail(num){
+ if(!allowedPositions.has(num))return;
  seed=num;
- const i=set.seeds.indexOf(seed), j=allow.indexOf(seed);
+ const i=positions.get(seed), j=allowedPositions.get(seed);
+ el('jumpStatus').textContent='';
  el('seed').value=seed;
  el('prev').disabled=j===0;el('next').disabled=j===allow.length-1;
  el('seedInfo').textContent='SEED '+seed+'  /  ENGINE '+set.inner[i];
  el('count').textContent=(j+1)+' / '+allow.length+(filter?' · '+filter.split('-').map(n=>place(+n)).join(' vs '):'');
- Array.from(el('strip').children).forEach((x,k)=>x.setAttribute('aria-pressed',String(i===k)));
+ stripWindow(j);
  const times=el('times');times.replaceChildren();
  const dur=Math.max(set.data[left][i][1]||150,set.data[right][i][1]||150);
  for(const [side,name] of [['A',left],['B',right]]){
    const [rank,seconds,off,events]=set.data[name][i];
    const row=add(times,'div','','run '+side.toLowerCase()),head=add(row,'div','','split');
-   add(head,'h3',side+'  ·  '+driver(name));
+   const heading=add(head,'h3',side+'  ·  '+driver(name));
+   if(current==='cup'&&Object.hasOwn(group.actors,name)){
+     const link=add(heading,'a',name+' ↓');
+     link.href='__BASE__agents/'+name;link.download=name;
+   }
    const final=add(head,'div',place(rank),'final');
    add(final,'em',seconds?seconds.toFixed(3)+' s':'—');
    const line=add(row,'div','','line');
@@ -255,29 +344,69 @@ function detail(num){
      const b=add(line,'b','');b.style.left=Math.min(100,100*t/dur)+'%';b.title=text;
    }
    add(list,'span',pick(['离道 ','Off road '])+off.toFixed(2)+'%','muted');
+   if(current==='cup')continue;
    let method=current==='efficiency'&&name!=='sprint-rule'?'timed/'+name:name;
    if(current==='transfer'&&!['ai','deployed','sprint-rule'].includes(name))method='transfer/'+name;
    if(current==='sectors'&&!['ai','specialist','sprint-rule'].includes(name))method='sectors/'+name;
    if(name.startsWith('line-'))method=(name==='line-rule'?'rule':'deployed')+' --profile results/line/profile.json';
    add(row,'div','python -m scripts.play --difficulty '+level+' --seed '+seed+' --method '+method,'cmd');
  }
+ const command=el('command');
+ command.replaceChildren();
+ if(current==='cup'){
+   const rematch='python -m scripts.cup_rematch --method '+left+' '+right+' --seed '+seed;
+   for(const word of rematch.split(' ')){
+     if(command.childNodes.length)command.append(' ');
+     add(command,'span',word);
+   }
+ }
+ el('copyCommand').textContent=pick(el('copyCommand').dataset.t.split('|'));
  const params=new URLSearchParams({p:current,d:level,a:left,b:right,s:seed});
  if(en)params.set('lang','en');
  if(filter)params.set('f',filter);
- if(location.protocol!=='file:')history.replaceState(null,'','?'+params);
+ try{history.replaceState(null,'','?'+params)}
+ catch{try{history.replaceState(null,'','#'+params)}catch{}}
 }
 el('panel').onchange=e=>{current=e.target.value;level=null;filter=null;refresh(true)};
 el('level').onchange=e=>{level=e.target.value;filter=null;refresh()};
 el('A').onchange=e=>{if(right===e.target.value)right=left;left=e.target.value;filter=null;refresh()};
 el('B').onchange=e=>{if(left===e.target.value)left=right;right=e.target.value;filter=null;refresh()};
 el('swap').onclick=()=>{[left,right]=[right,left];filter=null;refresh()};
-el('prev').onclick=()=>detail(allow[allow.indexOf(seed)-1]);
-el('next').onclick=()=>detail(allow[allow.indexOf(seed)+1]);
+el('prev').onclick=()=>detail(allow[allowedPositions.get(seed)-1]);
+el('next').onclick=()=>detail(allow[allowedPositions.get(seed)+1]);
+el('prevPage').onclick=()=>detail(allow[pageStart-pageSize]);
+el('nextPage').onclick=()=>detail(allow[pageStart+pageSize]);
+el('jump').onsubmit=e=>{
+ e.preventDefault();
+ const input=el('seedInput'), text=input.value.trim(), target=Number(text);
+ if(!/^\d+$/.test(text)||!positions.has(target)){
+   el('jumpStatus').textContent=pick(['本组没有这个种子。','Seed outside this study.']);input.select();return;
+ }
+ input.value='';
+ if(!allowedPositions.has(target)){
+   filter=null;seed=target;refresh();
+   el('jumpStatus').textContent=pick(['已清除名次筛选。','Position filter cleared.']);
+ }else detail(target)
+};
+el('copyCommand').onclick=async()=>{
+ const node=el('command'), target=el('copyCommand');
+ try{
+  await navigator.clipboard.writeText(node.textContent);
+  target.textContent=pick(['已复制','Copied']);
+ }catch{
+  const range=document.createRange(), selection=window.getSelection();
+  range.selectNodeContents(node);selection.removeAllRanges();selection.addRange(range);
+  target.textContent=pick(['已选中，请复制','Selected for copying']);
+ }
+};
 el('all').onclick=()=>{filter=null;refresh()};
 el('seed').onchange=e=>detail(+e.target.value);
 function translate(){
  document.documentElement.lang=en?'en':'zh-CN';
  document.querySelectorAll('[data-t]').forEach(x=>x.textContent=pick(x.dataset.t.split('|')));
+ for(const [id,labels] of Object.entries({prev:['上一个种子','Previous seed'],next:['下一个种子','Next seed'],seed:['比赛种子','Seed'],swap:['交换车手 A 和 B','Swap A and B']})){
+   el(id).setAttribute('aria-label',pick(labels));
+ }
  refresh()
 }
 el('lang').onclick=()=>{en=!en;translate()};

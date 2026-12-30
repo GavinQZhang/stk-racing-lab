@@ -159,6 +159,70 @@ details,footer{color:var(--muted);font-size:13px}
 summary{cursor:pointer;width:fit-content}
 details p{font-size:13px;margin-top:6px}
 footer{margin-top:19px;border-top:1px solid var(--edge);padding-top:14px}
+#test .turn-link{display:inline-block;margin-top:9px;font-size:14px;font-weight:650}
+#turn{scroll-margin-top:10px;padding:24px 0 17px;border-bottom:1px solid var(--edge)}
+.turn-layout{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.55fr);gap:clamp(20px,3.1vw,48px)}
+#turn h2{font-size:clamp(20px,1.8vw,26px);margin:6px 0 10px;text-wrap:balance}
+#turn h3{font-size:16px;margin:0;letter-spacing:-.015em}
+#turn p{font-size:13px}
+#turn .turn-intro{font-size:14px}
+#turn .hint{font-size:12px}
+.turn-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:var(--panel);padding:4px;margin:14px 0 12px;border-radius:6px}
+.turn-switch button{white-space:normal;font-weight:700;border-color:transparent;color:var(--muted);padding:7px}
+.turn-switch [aria-pressed=true]{color:var(--bg);background:var(--mint)}
+.turn-score{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0 10px}
+.turn-score>div+div{border-left:1px solid var(--edge);padding-left:18px}
+.turn-score dd{margin-top:4px;font-size:clamp(25px,2vw,32px)}
+#turn-net{color:var(--gold)}
+#turn .turn-gap{display:flex;flex-wrap:wrap;gap:0 14px;font:650 14px/1.6 var(--mono);color:var(--ink);margin-bottom:5px}
+#turn-ci{font-weight:500;font-size:13px;color:var(--muted)}
+.turn-plot{background:var(--panel);padding:16px 18px;border-top:2px solid var(--mint);align-self:start}
+.turn-plot .between{gap:7px 12px}
+.turn-key{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:4px 0}
+.turn-key::before{content:"";width:9px;height:9px;flex:none;background:var(--dot);border-radius:2px}
+.turn-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;margin-top:8px}
+.turn-legend button{color:var(--ink);border:0;background:none;border-radius:0;white-space:normal;text-align:left}
+.turn-legend button:hover{text-decoration:underline}
+.turn-legend button::after{content:"↗";color:var(--dot)}
+.turn-lost{--dot:var(--gold)}
+.turn-gained{--dot:var(--mint)}
+.turn-tied{--dot:#698ba4}
+.turn-untouched{--dot:#2e485d}
+#turn-grid{display:grid;grid-template-columns:repeat(50,minmax(0,1fr));gap:2px;margin:10px 0;cursor:crosshair}
+#turn-grid i{height:6px;display:block;background:var(--dot);border-radius:1px}
+#turn-grid [aria-current],#turn-grid i:hover{outline:1.5px solid var(--ink);z-index:1}
+.turn-focus{margin-top:10px;border-top:1px solid var(--edge);padding-top:10px}
+#turn-seed{font:13px var(--mono);padding:6px 8px;background:var(--bg)}
+#turn-note{font-size:13px;font-weight:650}
+.turn-traces{margin-top:9px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.turn-traces>div+div{padding-left:16px;border-left:1px solid var(--edge)}
+.turn-traces p{margin-top:3px}
+.turn-traces b{font-size:14px}
+.turn-traces code{font:13px var(--mono);letter-spacing:1px;color:var(--muted)}
+.turn-traces mark{background:var(--mint);color:var(--bg);padding:1px 2px;border-radius:2px;font-weight:750}
+.turn-method{border-top:1px solid var(--edge);margin-top:18px;padding-top:15px;display:grid;grid-template-columns:minmax(180px,.6fr) 2fr;gap:12px 32px}
+.turn-links{margin-top:11px;gap:5px 18px;font-size:13px}
+#turn details{margin-top:12px}
+#turn summary{color:var(--ink)}
+@media(max-width:900px){
+  .turn-layout,.turn-method{grid-template-columns:1fr;gap:14px}
+  .turn-method{gap:5px}
+  .turn-score{max-width:500px}
+}
+@media(max-width:560px){
+  #turn{padding-top:18px}
+  .turn-plot{padding:12px}
+  #turn-grid{grid-template-columns:repeat(40,minmax(0,1fr));gap:1px}
+  #turn-grid i{height:5px}
+  .turn-key,.turn-legend button{font-size:11px;gap:4px}
+  .turn-legend{gap:0 6px}
+  .turn-score>div+div,.turn-traces>div+div{padding-left:10px}
+  .turn-traces{gap:7px}
+  .turn-traces b{font-size:13px}
+  .turn-traces select,.turn-traces p{font-size:12px}
+  .turn-traces code{letter-spacing:0}
+  .turn-switch button{padding-inline:3px}
+}
 @media(min-width:961px) and (max-width:1150px){
   main{padding-inline:20px}
   .pit{grid-template-columns:minmax(0,1fr) 310px;column-gap:14px}
@@ -373,6 +437,7 @@ footer{margin-top:19px;border-top:1px solid var(--edge);padding-top:14px}
     <h2 id="test-title"></h2>
     <p id="sampling"></p>
     <p data-t="情境 PPO 读取车况、赛道和对手信息。静态 PPO 只看决策点编号。固定策略始终选 0，三者共用底层控制器。|Context PPO reads vehicle, track and rival signals. Static PPO sees only the gate ID. Safe always selects option 0. All three use the same driver."></p>
+    __TURN_LINK__
   </div>
   <div>
     <table>
@@ -391,6 +456,64 @@ footer{margin-top:19px;border-top:1px solid var(--edge);padding-top:14px}
     <p class="hint" data-t="胜率差为情境 PPO 减去各对照，单位为百分点。主要对照是固定策略，其次是静态 PPO，原生 AI 供参考。区间按配对种子重采样，仅反映这些已冻结策略在本赛道上的不确定性。|Gaps subtract each comparator from Context PPO in percentage points. Safe is primary, Static PPO secondary and native AI exploratory. Pointwise intervals resample seed pairs for these frozen policies on this track."></p>
   </div>
 </section>
+__TURN_START__
+<section id="turn" aria-labelledby="turn-title">
+  <div class="turn-layout">
+    <div>
+      <span class="tag" data-t="决策点 04　/　300 米回头弯|GATE 04　/　300 M HAIRPIN"></span>
+      <h2 id="turn-title" data-t="为什么 PPO 没有每次都晚转？|Why didn’t PPO turn late every time?"></h2>
+      <p class="turn-intro" id="turn-intro"></p>
+      <div class="turn-switch" role="group" aria-labelledby="turn-title">
+        <button id="turn-remove" aria-controls="turn-report turn-plot" data-t="禁用选项 2|Remove option 2"></button>
+        <button id="turn-force" aria-controls="turn-report turn-plot" data-t="强制选项 2|Force option 2"></button>
+      </div>
+      <div id="turn-report" aria-live="polite" aria-atomic="true">
+        <p id="turn-what"></p>
+        <dl class="turn-score">
+          <div><dt data-t="原策略胜场|PPO wins"></dt><dd id="turn-before"></dd></div>
+          <div><dt data-t="干预后胜场|After change"></dt><dd id="turn-after"></dd></div>
+          <div><dt data-t="胜场变化|Net wins"></dt><dd id="turn-net"></dd></div>
+        </dl>
+        <p class="turn-gap" id="turn-gap"><span id="turn-delta"></span><span id="turn-ci"></span></p>
+        <p id="turn-reading"></p>
+      </div>
+    </div>
+    <div id="turn-plot" class="turn-plot">
+      <div class="between"><h3 id="turn-grid-title"></h3><span class="tag" id="turn-changed"></span></div>
+      <div class="turn-legend">
+        <button class="turn-key turn-lost" id="turn-lost"></button>
+        <button class="turn-key turn-gained" id="turn-gained"></button>
+        <span class="turn-key turn-tied" id="turn-tied"></span>
+        <span class="turn-key turn-untouched" id="turn-untouched"></span>
+      </div>
+      <div id="turn-grid" role="img" aria-labelledby="turn-grid-title" aria-describedby="turn-lost turn-gained turn-tied turn-untouched"></div>
+      <p class="hint" data-t="每格代表一个测试种子。点选方格查看结果，或点金色、绿色图例查看该组首个种子。|Each cell is one test seed. Pick a cell, or select a gold or green label to inspect the first seed in that group."></p>
+      <div class="turn-focus">
+        <div class="between">
+          <select id="turn-seed" data-label="选择配对种子|Select a paired seed"></select>
+          <span id="turn-note" aria-live="polite"></span>
+        </div>
+        <div class="turn-traces"><div id="turn-base"></div><div id="turn-arm"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="turn-method">
+    <h3 data-t="固定其余七处，手工改线还有效吗？|What if the other seven choices stay fixed?"></h3>
+    <p id="turn-manual"></p>
+  </div>
+  <details>
+    <summary data-t="早期车手会自己选择向右偏吗？|Did earlier drivers ever choose to move right?"></summary>
+    <p id="turn-legacy"></p>
+  </details>
+  <div class="row turn-links">
+    <a href="__BASE__results/turn/races.csv" download data-t="逐场干预记录 ↓|Intervention races ↓"></a>
+    <a href="__BASE__results/turn/paired.csv" download data-t="配对区间 ↓|Paired intervals ↓"></a>
+    <a href="__BASE__results/bend/paired.csv" download data-t="固定路线复核 ↓|Fixed-plan results ↓"></a>
+    <a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/docs/free-line.md" data-t="实验设计 ↗|Study design ↗"></a>
+    __TURN_PLAY__
+  </div>
+</section>
+__TURN_END__
 <div class="resources">
   <a data-local href="__BASE__compare.html?p=sectors&amp;d=2" data-t="逐场配对比较 ↗|Compare matched races ↗"></a>
   <a href="__BASE__agents/sectors.zip" download data-t="下载情境车手 ↓|Context agent ↓"></a>
@@ -619,6 +742,130 @@ function evidence() {
   });
 }
 
+// This grid follows the held-out seeds, independently of the camera timeline.
+const drawTurn = (() => {
+  if (!data.turn) return () => {};
+  const {seeds, control, wins, late, arms, fixed, legacy} = data.turn;
+  const n = seeds.length, count = n.toLocaleString('en-US');
+  const grid = el('turn-grid'), chooser = el('turn-seed');
+  const remove = 'no-option2', force = 'force-option2';
+  let method = url.searchParams.get('arm') === force ? force : remove;
+  let current = seeds.indexOf(Number(url.searchParams.get('s')));
+  let pinned = current >= 0;
+  const signed = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x);
+  const points = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(100*x).toFixed(1);
+  const interval = comparison => '[' + points(comparison.low) + ', ' + points(comparison.high) + ']';
+  const category = (before, after) => {
+    if (before[0][3] === after[0][3]) return 'untouched';
+    if (before[1] === 1 && after[1] !== 1) return 'lost';
+    if (before[1] !== 1 && after[1] === 1) return 'gained';
+    return 'tied';
+  };
+  function trace(id, label, [plan, rank, seconds]) {
+    const box = el(id);
+    box.replaceChildren();
+    child(box,'b','',label+' · P'+rank+' · '+seconds.toFixed(3)+' s');
+    const row = child(box,'p'), code = child(row,'code','',plan.slice(0,3));
+    child(code,'mark','',plan[3]);
+    code.append(plan.slice(4));
+    row.append('  '+pick(gates[3].labels[Number(plan[3])]));
+  }
+  function inspect(i, share = false) {
+    if (i < 0 || i >= n) return;
+    current = i;
+    const before = control[i], after = arms[method].outcomes[i];
+    const labels = {
+      lost:tr('由胜转负','Win → loss'), gained:tr('由负转胜','Loss → win'),
+      tied:tr('改了选择，胜负未变','New choice, same win or loss'),
+      untouched:tr('原策略本就这样选','Same choice as PPO')
+    };
+    grid.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    grid.children[i].setAttribute('aria-current','true');
+    chooser.value = seeds[i];
+    text('turn-note', labels[category(before, after)]);
+    trace('turn-base',tr('原策略','PPO'),before);
+    trace('turn-arm',method === force ? tr('强制后','Forced') : tr('禁用后','Removed'),after);
+    if (share) {
+      url.hash = 'turn';
+      url.searchParams.set('arm',method);
+      url.searchParams.set('s',seeds[i]);
+      try { history.replaceState(null,'',url.href) } catch {}
+    }
+  }
+  function render(share = false) {
+    const outcome = arms[method], forced = method === force;
+    const {changed, gained, lost, outcomes} = outcome;
+    const net = gained-lost, gap = points(net/n), limits = interval(outcome);
+    const advantage = wins-fixed.safe;
+    el('turn-remove').setAttribute('aria-pressed',String(!forced));
+    el('turn-force').setAttribute('aria-pressed',String(forced));
+    text('turn-intro',tr(
+      '选项 2 是手工设计的晚转路线，目标线最多右移 1.65 米。分段 PPO 靠整圈胜负学习何时选用它，单个弯没有直接奖励。它在 '+count+' 场中主动选了 '+late+' 次。',
+      'Option 2 is a hand-designed late turn. It shifts the target line up to 1.65 m right. PPO learns when to use it from the final result, with no corner-specific reward. It chose this option in '+late+' of '+count+' races.'
+    ));
+    text('turn-what',(forced
+      ? tr('第 4 处一律选 2。','Force option 2 at gate 4. ')
+      : tr('第 4 处只在 0 和 1 中选得分更高的。','At gate 4, take the higher-scored of options 0 and 1. '))
+      +tr('入弯前的状态保持一致，后四处由原策略根据新局面选择。','Both runs match up to the choice. The original policy reacts to the new situation at all four later gates.'));
+    text('turn-before',wins);
+    text('turn-after',outcome.wins);
+    text('turn-net',signed(net));
+    text('turn-delta',tr('胜率差 '+gap+' 个百分点','Win-rate gap '+gap+' pp'));
+    text('turn-ci',tr('配对 95% 区间 ','Paired 95% CI ')+limits);
+    text('turn-reading',forced
+      ? tr('强制使用后胜率下降，说明这一走线不适合每场照搬。这个对照无法证明 PPO 已学到最优时机。','Forcing the same line reduced win rate for this driver. This does not establish that PPO found the best timing.')
+      : tr('禁用后，配对区间跨过零。尚不能确认这 '+late+' 次选择提高了胜率，也无法用它们解释 PPO 比 Safe 多赢的 '+advantage+' 场。','The paired interval includes zero. The benefit of these '+late+' choices remains uncertain. They cannot explain PPO’s '+advantage+' extra wins over Safe.'));
+    text('turn-grid-title',tr(count+' 场配对复跑',count+' matched pairs'));
+    text('turn-changed',tr('选择改变 '+changed+' 次',changed+' CHOICES CHANGED'));
+    text('turn-lost',tr('仅原策略夺冠 ','PPO alone won ')+lost);
+    text('turn-gained',tr('仅干预后夺冠 ','Only variant won ')+gained);
+    text('turn-tied',tr('改了选择，胜负未变 ','New choice, same result ')+(changed-lost-gained));
+    text('turn-untouched',tr('选择未变 ','Same choice ')+(n-changed));
+    const first = {}, cells = document.createDocumentFragment();
+    for(let i=0;i<n;i++){
+      const before = control[i], after = outcomes[i], kind = category(before, after);
+      if (first[kind] === undefined) first[kind] = i;
+      const cell = child(cells,'i','turn-'+kind);
+      cell.dataset.index = i;
+      cell.title = 'Seed '+seeds[i]+' · P'+before[1]+' → P'+after[1];
+    }
+    grid.replaceChildren(cells);
+    for(const kind of ['lost','gained']){
+      const button = el('turn-'+kind);
+      button.disabled = first[kind] === undefined;
+      button.onclick = () => {pinned = false;inspect(first[kind],true)};
+    }
+    inspect(current < 0 ? first.lost ?? first.gained ?? 0 : current,share);
+    const fixedGap = points((fixed.wins-fixed.safe)/n), range = interval(fixed);
+    text('turn-manual',tr(
+      '在 '+fixed.n+' 场开发赛中试过 '+fixed.plans+' 套方案后，人工挑出的晚转路线把胜场从 '+fixed.initial+' 提到 '+fixed.selected+'。用上面 '+count+' 个测试种子复核，只改第 4 处，其余七处都选 0。Safe 赢了 '+fixed.safe+' 场，手工改线赢了 '+fixed.wins+' 场。胜率差 '+fixedGap+' 个百分点，配对 95% 区间 '+range+'，未能确认开发时的提升。',
+      'This manual line was picked after inspecting '+fixed.plans+' plans. Wins rose from '+fixed.initial+' to '+fixed.selected+' on '+fixed.n+' development starts. On the '+count+' test seeds above, we changed only gate 4, holding the other seven at 0. Safe won '+fixed.safe+' races and the manual plan won '+fixed.wins+'. The difference was '+fixedGap+' pp, paired 95% CI '+range+'. The initial gain was inconclusive on retest.'
+    ));
+    text('turn-legacy',tr(
+      '会。早期策略每 0.3 秒选择一次相对偏移。在 300–377 米之间连续两次要求右偏的比赛，Double DQN 有 '+legacy.ddqn+' 场，Sprint PPO 有 '+legacy['sprint-ppo']+' 场，各自共 '+count+' 场。它们的基准线与控制器不同，连续右偏指令不能证明实际跑出了同一条路线。',
+      'Yes. The older policies chose a relative offset every 0.3 seconds. Between 300 and 377 m, Double DQN asked to move right twice in succession in '+legacy.ddqn+' of '+count+' races. Sprint PPO did so in '+legacy['sprint-ppo']+'. Their baseline lines and steering controllers differ, so these requests do not establish identical paths.'
+    ));
+  }
+  const options = document.createDocumentFragment();
+  seeds.forEach(s => options.append(new Option('SEED '+s,s)));
+  chooser.append(options);
+  chooser.onchange = () => {pinned = true;inspect(chooser.selectedIndex,true)};
+  grid.onclick = event => {
+    if (event.target.dataset.index === undefined) return;
+    pinned = true;
+    inspect(Number(event.target.dataset.index),true);
+  };
+  for (const [id,name] of [['turn-remove',remove],['turn-force',force]]){
+    el(id).onclick = () => {
+      if (method === name) return;
+      method = name;
+      if (!pinned) current = -1;
+      render(true);
+    };
+  }
+  return render;
+})();
+
 // Media time owns the timeline during playback. While paused, keep the exact
 // requested frame even when a mobile decoder completes a seek asynchronously.
 let playing = false, offline = false, buffering = false;
@@ -798,12 +1045,13 @@ function language() {
   text('identity', ['LIGHTHOUSE',tr('难度 2','LEVEL 2'),data.method,tr('录像种子 ','CAMERA ')+data.seed].join(' · '));
   tiles.forEach(({button,name,tactic},i) => {
     const gate = gates[i];
-    name.textContent = pick(gate.name);
+    name.textContent = pick(gate.name).replace('Switchback','Switch\u00adback');
     tactic.textContent = pick(gate.labels[gate.option]);
-    button.setAttribute('aria-label',[tr('决策点 ','Gate ')+(i+1),name.textContent,seconds(gate.frame),tactic.textContent].join(' · '));
+    button.setAttribute('aria-label',[tr('决策点 ','Gate ')+(i+1),pick(gate.name),seconds(gate.frame),tactic.textContent].join(' · '));
   });
   drawPasses();
   evidence();
+  drawTurn();
   paint(index,true);
   controls();
 }
