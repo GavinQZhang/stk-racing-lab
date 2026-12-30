@@ -1,12 +1,25 @@
 """Branch rewards, prefix identity and action sensitivity diagnostics."""
 
+from pathlib import Path
+
 import numpy as np
 
+from scripts import branches
 from scripts.branches import action_metrics, branch, comparators, interval
 from scripts.train_sprint import sample_race
 from src.isolation import isolated
 from src.race import make_race
 from src.sprint import DIM, HIDDEN
+
+
+def test_fresh_and_archived_analysis_use_their_own_weights(monkeypatch):
+    paths = []
+    monkeypatch.setattr(branches, "run", lambda args: paths.append(args.bundle))
+    monkeypatch.setattr(branches, "compute", lambda *a, bundle: paths.append(bundle))
+    branches.main([])
+    branches.main(["--analyze", "rebuild"])
+    branches.main(["--bundle", "fresh", "--analyze", "rebuild"])
+    assert paths == [Path("runs/efficiency-eval"), None, Path("fresh")]
 
 
 def fixed_action():

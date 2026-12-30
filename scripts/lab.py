@@ -15,6 +15,8 @@ import math
 import os
 from pathlib import Path
 
+from scripts.replay import film_label, film_ready, ready
+
 ARMS = ("ppo", "clone", "world", "warm")
 BRANCH_STATS = (
     "return_mae",
@@ -339,18 +341,95 @@ def data(root):
     }
 
 
+def held_panel(root, expected):
+    """Keep fixed-action comparisons distinct from the selected camera clip."""
+    folder = root / "results/held-finish"
+    if not ready(folder, "reversal.csv", "gains.csv", "contexts.csv", "tested.json"):
+        return ""
+    gains = index(folder / "gains.csv", "difficulty", "method", "reference", "metric")
+    events = index(folder / "reversal.csv", "difficulty", "group", "event")
+    reversal = events["pooled", "all", "reversal"]
+    n, engines = int(reversal["contexts"]), int(reversal["engines"])
+    total = int(reversal["count"])
+    both = int(events["pooled", "reversal", "both"]["count"])
+    neither = int(events["pooled", "reversal", "neither"]["count"])
+    contexts = rows(folder / "contexts.csv")
+    switched = [r for r in contexts if int(r["reversal"])]
+    require(
+        n == expected == len(contexts)
+        and engines == len({r["engine_seed"] for r in contexts})
+        and len(switched) == total
+        and both == sum(r["finish"] == "both" for r in switched)
+        and neither == sum(r["finish"] == "neither" for r in switched),
+        "Held-action finish panel disagrees with recorded branches",
+    )
+    effect = gains["pooled", "model", "uniform", "win"]
+    delta, lo, hi = (float(effect[k]) * 100 for k in ("gain", "low_95", "high_95"))
+    require(
+        int(effect["contexts"]) == n
+        and int(effect["engines"]) == engines
+        and -100 <= lo <= hi <= 100,
+        "Inconsistent held-action comparison",
+    )
+    controls = root / "results/held-controls/contexts.csv"
+    extra = ""
+    if ready(controls.parent, controls.name, "tested.json"):
+        control_rows = rows(controls)
+        require(len(control_rows) == n, "Incomplete held control comparison")
+        same = [r for r in control_rows if int(r["same_controls"])]
+        cruise = sum(float(r["lift_minus_cruise_model_4"]) < 0 for r in same)
+        require(
+            all(float(r["lift_minus_cruise_engine_4"]) == 0 for r in same),
+            "Identical control commands produced different measured rewards",
+        )
+        extra = f"""
+<p class="fine" data-t="另有 {len(same)} 对分支在这 1.2 秒内的控制指令和实测回报完全一样。模型仍有 {cruise} 次给巡航更高分。|For {len(same)} pairs, controls and measured returns matched during the first 1.2 seconds. The model still scored Cruise higher in {cruise} cases."></p>"""
+    links = [
+        ("media/horizon.mp4", "双画面对照 ↗|Split-screen film ↗"),
+        ("media/horizon.png", "完整对照图 ↗|All splits ↗"),
+        ("results/held-finish/reversal.csv", "反转次数 ↓|Reversal counts ↓"),
+        ("results/held-finish/gains.csv", "配对收益 ↓|Paired gains ↓"),
+    ]
+    if extra:
+        links.append(
+            (
+                "results/held-controls/contexts.csv",
+                "控制指令差异 ↓|Control differences ↓",
+            )
+        )
+    anchors = "".join(
+        f'<a href="__BASE__{path}" data-t="{text}"></a>'
+        for path, text in links
+        if ready(root, path)
+        and (not path.endswith(".mp4") or ready(root, "media/horizon.json"))
+    )
+    return f"""
+<section class="section" id="finish">
+<h2 data-t="短时领先，最终能赢吗？|Does an early lead last?"></h2>
+<p data-t="在同一批 {n} 个起点保持战术 1.2 秒，再让原策略开到终点。对比收油和巡航，收油有 {total} 次在 1.2 秒时落后、3 秒时反超。其中 {both} 次两边都夺冠，{neither} 次两边都没夺冠。短片按结果挑选，另用录像种子。|At each of the {n} splits we held a tactic for 1.2 seconds, then resumed the policy until the finish. Lift trailed Cruise at 1.2 seconds and led at 3 seconds in {total} cases. Both won in {both}, neither in {neither}. The film is an outcome-selected example from separate camera seeds."></p>
+<p data-t="按模型最高分选战术，相比随机均选的期望胜率差为 {delta:+.2f} 个百分点。按 {engines} 个引擎种子配对的 95% 区间为 [{lo:.2f}, {hi:.2f}]，尚不能确认胜率提升。|Picking the top forecast changed win rate by {delta:+.2f} percentage points versus a uniform draw. The paired 95% interval over {engines} engine seeds was [{lo:.2f}, {hi:.2f}], leaving the direction uncertain."></p>
+{extra}
+<div class="actions">{anchors}</div>
+</section>"""
+
+
 def build(root, dest):
     payload = data(root)
     packed = json.dumps(
         payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     ).replace("<", "\\u003c")
     template = (root / "docs/lab.template.html").read_text(encoding="utf-8")
-    hard = ""
-    if (root / "media/hard.mp4").is_file():
-        hard = (
-            '<a data-local href="__BASE__hard.html" data-t="困难组 ↗|Hard race ↗"></a>'
-        )
-    template = template.replace("__HARD_LINK__", hard)
+    for name in ("world", "hard"):
+        link = ""
+        if film_ready(root, name):
+            zh, en = film_label(root, name)
+            link = (
+                f'<a data-local href="__BASE__{name}.html" data-t="{zh} ↗|{en} ↗"></a>'
+            )
+        template = template.replace(f"__{name.upper()}_LINK__", link)
+    template = template.replace(
+        "__HELD_PANEL__", held_panel(root, len(payload["branches"]["scenes"]))
+    )
     require(template.count("__DATA__") == 1, "Lab HTML needs exactly one JSON payload")
     base = os.path.relpath(root, dest.parent)
     prefix = "" if base == "." else html.escape(base, quote=True) + "/"

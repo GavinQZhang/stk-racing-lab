@@ -4,6 +4,8 @@
 
 The [regression study](directions.md) also uses 1,728 branches. It asks a different question. It changes **one** decision at an early checkpoint, then lets the original policy drive to the finish. Here we repeat the same tactic for **four** decisions using the final model and score only that short segment, without a terminal value estimate.
 
+The [follow-through experiment](horizon.md) continued all 1,728 runs to the finish. Its 384 additional control traces show that two different pace settings sometimes send identical physical commands for the entire intervention.
+
 ## How well did it predict the effect of a choice?
 
 At each starting point, subtract the mean return of all nine tactics from each tactic's return. Do this separately for the engine and the model. A predictor that gives every tactic the same score has zero effect for every action. A useful forecast of the **size** of the differences should have lower mean absolute error (MAE) than this simple control.

@@ -1,0 +1,23 @@
+{
+  "actor": "world-37-064",
+  "gamma": 0.993,
+  "forced_decisions": 4,
+  "continuation": "greedy",
+  "hold_ticks": 3,
+  "tick_fields": [
+    "clock_s",
+    "metres",
+    "rank",
+    "kmh",
+    "off_steps",
+    "rescues"
+  ],
+  "smoke": false,
+  "races": 1728,
+  "sources_sha256": {
+    "selection.json": "89faa6866777559cfd1e39b7b196502dd3b7e937d2a08404a06f6f62a00d1b34",
+    "prefixes.csv": "41b3662635a5042b4a832424c391da6b50f8f9b2d601b401214de97e15e518a5",
+    "engine.npz": "cef3d0f4017172035a990825d6022563b5a8c70ec1d3060cb608c382449d1ccb",
+    "actors.npz": "5d425472a563ed01576e2e4368bac5e4d775b4a9f3a7c086e16891c536dd41e5"
+  }
+}

@@ -179,10 +179,24 @@ def test_offline_html_embeds_escaped_data_and_relative_links(tmp_path, monkeypat
     (tmp_path / "media").mkdir()
     (tmp_path / "media/hard.mp4").touch()
     lab.build(tmp_path, page)
+    assert 'href="../hard.html"' not in page.read_text()
+    for stem, study in (("hard", "sprint"), ("world", "efficiency")):
+        folder = tmp_path / "results" / study
+        folder.mkdir(parents=True)
+        for file in ("frozen.json", "summary.csv", "test.csv"):
+            (folder / file).write_text("test")
+        for suffix in (".mp4", ".csv", "-cover.jpg"):
+            (tmp_path / "media" / (stem + suffix)).write_bytes(b"test")
+        (tmp_path / "media" / (study + ".png")).write_bytes(b"test")
+        (tmp_path / "media" / (stem + ".json")).write_text(
+            '{"method":"sac-mixed-vote"}'
+        )
+    lab.build(tmp_path, page)
     text = page.read_text()
     assert "__DATA__" not in text and "__BASE__" not in text
     assert 'href="../compare.html?p=efficiency"' in text
     assert 'href="../world.html"' in text and 'href="../hard.html"' in text
+    assert "Hard · SAC" in text
     assert "</script><b>" not in text
     assert (
         json.loads(text.split('id="recorded">', 1)[1].split("</script>", 1)[0])

@@ -48,6 +48,7 @@ def published(root):
         for item in (root / name).rglob("*"):
             if item.is_file() and item.suffix in (
                 ".mp4",
+                ".vtt",
                 ".csv",
                 ".json",
                 ".png",

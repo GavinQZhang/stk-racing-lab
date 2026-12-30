@@ -34,6 +34,7 @@ from scripts.intervene import (
     settings,
     target,
 )
+from scripts.replay import challenge_ready, film_ready, ready
 from scripts.sprint_eval import load
 from src.sprint import DIM, probabilities
 
@@ -283,9 +284,19 @@ def manifest(root, folder, media):
 def build(root, data, dest):
     template = (root / "docs/choices.template.html").read_text()
     challenge = ""
-    if (root / "results/challenge/plans.csv").is_file():
+    if challenge_ready(root):
         challenge = '<a data-local href="__BASE__challenge.html" data-t="自己跑一圈|Plan a lap"></a>'
     template = template.replace("__CHALLENGE_LINK__", challenge)
+    world = ""
+    if film_ready(root, "world"):
+        world = (
+            '<a data-local href="__BASE__world.html" data-t="模型车手|World race"></a>'
+        )
+    template = template.replace("__WORLD_LINK__", world)
+    horizon = ""
+    if ready(root, "media/horizon.mp4", "media/horizon.json"):
+        horizon = '<a href="__BASE__media/horizon.mp4" data-t="15 秒双画面对照 ↗|15 s split-screen film ↗"></a>'
+    template = template.replace("__HORIZON_LINK__", horizon)
     assert template.count("__DATA__") == 1
     prefix = os.path.relpath(root, dest.parent)
     prefix = "" if prefix == "." else html.escape(prefix, quote=True) + "/"

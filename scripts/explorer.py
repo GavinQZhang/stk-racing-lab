@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from scripts.analyze import read
+from scripts.replay import film_ready, ready, sector_ready
 from src.race import race_seed
 
 
@@ -99,7 +100,7 @@ def build(root, dest):
         ],
     )
     sprint = root / "results/sprint"
-    if (sprint / "frozen.json").exists():
+    if ready(sprint, "frozen.json", "test.csv", "summary.csv"):
         meta = json.loads((sprint / "frozen.json").read_text())
         top = meta["winners"]["overall"]
         file = "results/sprint/test.csv"
@@ -115,8 +116,10 @@ def build(root, dest):
             ],
         )
         docs["sprint"]["winners"] = meta["winners"]
+        if film_ready(root, "hard"):
+            docs["sprint"]["film"] = "hard.html"
     timed = root / "results/efficiency"
-    if (timed / "frozen.json").is_file():
+    if ready(timed, "frozen.json", "test.csv", "summary.csv"):
         meta = json.loads((timed / "frozen.json").read_text())
         file = "results/efficiency/test.csv"
         docs["efficiency"] = panel(
@@ -131,11 +134,13 @@ def build(root, dest):
             ],
         )
         docs["efficiency"]["winners"] = meta["winners"]
+        if film_ready(root, "world"):
+            docs["efficiency"]["film"] = "world.html"
         docs["efficiency"]["confirmed"] = [
             name for run, name in meta["stop"].items() if meta["confirmed"][run]
         ]
     adapted = root / "results/transfer"
-    if (adapted / "frozen.json").is_file():
+    if ready(adapted, "frozen.json", "test.csv"):
         meta = json.loads((adapted / "frozen.json").read_text())
         file = "results/transfer/test.csv"
         top = meta["winners"]["2"]
@@ -152,6 +157,25 @@ def build(root, dest):
             ],
         )
         docs["transfer"]["winners"] = meta["winners"]
+    sectors = root / "results/sectors"
+    if ready(sectors, "frozen.json", "test.csv", "summary.csv"):
+        meta = json.loads((sectors / "frozen.json").read_text())
+        file = "results/sectors/test.csv"
+        n = len(meta["split"]["test"])
+        docs["sectors"] = panel(
+            read(root / file),
+            n,
+            [meta["winners"]["context"], "safe"],
+            file,
+            [f"分段 PPO · {n} 场", f"Sector PPO · {n} seeds"],
+            [
+                "难度 2，比较入选的情境 PPO 和始终选选项 0 的固定策略。两者共用底层控制器。",
+                "Level 2. The qualified Context PPO and the fixed Safe policy share a controller. Safe always picks option 0.",
+            ],
+        )
+        docs["sectors"]["winners"] = meta["winners"]
+        if sector_ready(root):
+            docs["sectors"]["film"] = "sectors.html"
     template = (root / "docs/compare.template.html").read_text()
     timed_link = ""
     if (root / "results/branches/summary.csv").is_file():

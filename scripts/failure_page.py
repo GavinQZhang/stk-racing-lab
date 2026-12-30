@@ -3,9 +3,12 @@
 import argparse
 import json
 import math
+import os
 from pathlib import Path
+from urllib.parse import quote
 
 from scripts.analyze import read
+from scripts.replay import challenge_ready, ready
 from scripts.world_failure import EPOCHS, inputs
 from src.race import race_seed
 
@@ -160,17 +163,83 @@ def gap_data(path):
     return rows
 
 
+def tail_panel(root):
+    """Compare the prespecified intervention with its matched control."""
+    folder = root / "results/tail"
+    if not ready(folder, "summary.csv", "paired.csv", "tested.json"):
+        return ""
+    totals = {
+        (x["epoch"], x["arm"], x["init"]): x
+        for x in read(folder / "summary.csv")
+        if x["difficulty"] == "pooled"
+    }
+    pairs = {
+        x["epoch"]: x
+        for x in read(folder / "paired.csv")
+        if (x["a"], x["b"], x["init"], x["metric"])
+        == ("zero", "full", "pooled", "win_rate")
+    }
+    rows = []
+    for epoch in ("8", "16"):
+        pair = pairs[epoch]
+        engines = int(pair["engine_pairs"])
+        starts = engines * 2 * 3
+        scores = []
+        for arm in ("full", "quarter", "zero"):
+            summary = totals[epoch, arm, "pooled"]
+            runs = [totals[epoch, arm, seed] for seed in ("17", "37", "73")]
+            if (
+                any(int(r["starts"]) != engines * 2 for r in runs)
+                or int(summary["starts"]) != starts
+                or sum(int(r["wins"]) for r in runs) != int(summary["wins"])
+            ):
+                raise ValueError("Tail summary disagrees with individual runs")
+            scores.append(int(summary["wins"]))
+        diff, lo, hi = (float(pair[k]) for k in ("difference", "low_95", "high_95"))
+        if (
+            not math.isclose(diff, (scores[2] - scores[0]) / starts, abs_tol=1e-6)
+            or not -1 <= lo <= hi <= 1
+            or (pair["primary"] == "1") != (epoch == "8")
+            or engines != 96
+        ):
+            raise ValueError("Tail paired comparison disagrees with matched starts")
+        cells = "".join(f"<td>{count}</td>" for count in scores)
+        rows.append(
+            f'<tr><th scope="row">{epoch}</th>{cells}'
+            f'<td class="mint">{100 * diff:+.1f} [{100 * lo:.1f}, {100 * hi:.1f}]</td></tr>'
+        )
+    gain, seed_gain = (
+        int(totals["8", "zero", init]["wins"]) - int(totals["8", "full", init]["wins"])
+        for init in ("pooled", "37")
+    )
+    return f"""
+<section class="split" id="tail">
+<article>
+<h2 data-t="减少推演末尾的估值，能救回胜场吗？|Does reducing the value estimate after four steps help?"></h2>
+<p data-t="沿用相同的前四批训练。之后只改策略更新时对后续回报估计的权重，价值网络照常训练。用 96 个新引擎种子、两档难度和三次训练复测，每格共 {starts} 场。|After four shared batches we changed only the weight on the final value estimate in the policy update. The critic kept training. Each cell includes {starts} races across 96 new engine seeds, two levels and three training seeds."></p>
+<p data-t="预先指定第 8 批比较权重 0 和 1。净增的 {gain} 胜中有 {seed_gain} 胜来自训练种子 37。第 16 批的差距变小，不能据此断定每次重训都能获益。|The planned comparison was weight 0 versus 1 at batch 8. Training seed 37 contributed {seed_gain} of {gain} additional wins. The gap narrowed by batch 16. Other training runs may respond differently."></p>
+</article>
+<article>
+<h2 data-t="各权重下的胜场|Wins by weight"></h2>
+<table><thead><tr><th data-t="批次|Batch"></th><th>1</th><th>0.25</th><th>0</th><th data-t="胜率差 [95% 区间]|Gap [95% CI]"></th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table>
+<p><small data-t="差值为权重 0 减权重 1，单位为百分点。区间按引擎种子配对重采样，只反映已训练车手的赛况变化。|Difference in percentage points for weight 0 minus weight 1. Paired intervals resample engine seeds for these fitted drivers only."></small></p>
+<p><a download href="__BASE__results/tail/summary.csv" data-t="分组胜场 ↓|Wins by group ↓"></a>　<a download href="__BASE__results/tail/paired.csv" data-t="配对差值 ↓|Paired effects ↓"></a></p>
+</article>
+</section>"""
+
+
 def build(root, dest):
     payload = data(root)
     page = (root / "docs/failure.template.html").read_text()
     if not (root / "results/branches/summary.csv").is_file():
         page = page.replace(
-            'href="lab.html" data-t="世界模型实验|Model lab"',
-            'href="compare.html" data-t="比赛数据|Race data"',
+            'href="__BASE__lab.html" data-t="世界模型实验|Model lab"',
+            'href="__BASE__compare.html" data-t="比赛数据|Race data"',
         )
-    if not (root / "results/challenge/plans.csv").is_file():
+    if not challenge_ready(root):
         page = page.replace(
-            '<a data-local href="challenge.html" data-t="赛道挑战|Race challenge"></a>',
+            '<a data-local href="__BASE__challenge.html" data-t="赛道挑战|Race challenge"></a>',
             "",
         )
     fragment = ""
@@ -184,7 +253,11 @@ def build(root, dest):
         )
     assert page.count("__GAP_PANEL__") == 1
     page = page.replace("__GAP_PANEL__", fragment)
+    page = page.replace("__TAIL_PANEL__", tail_panel(root))
+    base = os.path.relpath(root, dest.parent)
+    page = page.replace("__BASE__", "" if base == "." else quote(base) + "/")
     assert page.count("__FAILURE_DATA__") == 1
+    dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(
         page.replace(
             "__FAILURE_DATA__",

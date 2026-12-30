@@ -96,13 +96,13 @@ A single intervention followed by a different driver cannot identify the value o
 
 The intermediate model, critic and reference weights are **reconstructed**. The first 768 recorded training starts, 32 update rows excluding clock measurements, and seven originally archived actor checkpoints including initialization matched the replay. The original run saved no intermediate dynamics or critic weights to directly compare against the reconstruction.
 
-From the release, recompute the tables and optionally enumerate all model paths again. Neither command needs local optimizer files.
+From the release, recompute the tables and optionally enumerate all model paths again. The commands below use published data and leave the originals intact. Rebuild the linked web page in a separate copy as described in [the site instructions](reproduce.md).
 
 ```bash
 python -m scripts.verify --decode
 python -m scripts.world_directions --verify --deep --source results/diagnostic-source --forks results/world-forks --out results/world-directions
-python -m scripts.mechanism_plot --regression-only
-python -m scripts.failure_page
+python -m scripts.mechanism_plot --regression-only --dest runs/figures
+python -m scripts.fixed_errors --out runs/fixed-errors
 ```
 
 To record new engine runs, keep the released source panel and use fresh output directories. Only the optional training replay step requires the original timed training folder under `runs/efficiency`.

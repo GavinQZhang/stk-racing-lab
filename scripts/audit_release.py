@@ -16,6 +16,58 @@ from scripts.preview import published
 from scripts.sprint_eval import check, load, prior_engine_seeds
 from src.race import race_seed
 
+CORE = frozenset({"efficiency", "sprint", "tail"})
+EXTENSIONS = frozenset({"transfer", "sectors", "challenge", "turn", "free", "guarded"})
+
+
+def release_studies(root):
+    """Select published extensions by their presence, never by passing a check."""
+    from scripts.takes import ASSETS
+
+    results = root / "results"
+    active = set(CORE)
+    for name in EXTENSIONS | {"cup", "line-probe"}:
+        if (results / name).exists():
+            active.add(name)
+    # A single leftover asset must trigger a full check of the related take.
+    if (
+        (root / "sectors.html").exists()
+        or any((root / "media" / ("sectors" + ext)).exists() for ext in ASSETS)
+        or any(
+            (results / "sectors" / name).exists()
+            for name in ("camera.csv", "takes.json")
+        )
+    ):
+        active.update(("sectors", "sector-film"))
+    # A complete tree is useful on its own, before contextual weights ship.
+    if (root / "challenge.html").exists() or replay.challenge_ready(root):
+        active.update(("challenge", "challenge-page", "sectors"))
+    return frozenset(active)
+
+
+def require_inventory(folder, suffix, expected):
+    actual = {p.name for p in folder.glob("*" + suffix) if p.is_file()}
+    expected = set(expected)
+    if actual != expected:
+        raise ValueError(
+            f"Unexpected inventory in {folder}: missing {sorted(expected - actual)}, "
+            f"unverified {sorted(actual - expected)}"
+        )
+
+
+def release_agents(root, active):
+    """Every published archive must have a corresponding rebuild in studies()."""
+    from scripts.check_agents import PACKAGES, inventory
+
+    folder = root / "agents"
+    inventory(folder, complete=False)
+    required = active | {"main", "line"}
+    require_inventory(
+        folder,
+        ".zip",
+        (name for name, (study, _, _) in PACKAGES.items() if study in required),
+    )
+
 
 def telemetry(raw, info):
     """Reconcile each pass with the stored progress of both vehicles.
@@ -106,8 +158,17 @@ class Links(HTMLParser):
                 assert "/" + path in self.assets, value
 
 
-def pages(root, out, complete, *, include_diagnostics=False, include_timing=False):
+def pages(
+    root,
+    out,
+    complete,
+    *,
+    include_diagnostics=False,
+    include_timing=False,
+    release=None,
+):
     """Regenerate the documents with exactly the same relative asset paths."""
+    showcase = complete or release is not None
     stage = out / "site"
     stage.mkdir()
     for folder in ("results", "configs", "docs", "media", "checkpoints"):
@@ -115,12 +176,12 @@ def pages(root, out, complete, *, include_diagnostics=False, include_timing=Fals
     replay.release(stage, stage)
     explorer.build(stage, stage / "compare.html")
     names = ["index.html", "compare.html"]
-    if complete or include_diagnostics:
+    if showcase or include_diagnostics:
         from scripts import failure_page
 
         failure_page.build(stage, stage / "failure.html")
         names.append("failure.html")
-    if complete or include_timing:
+    if showcase or include_timing:
         from scripts import choices, lab
 
         lab.build(stage, stage / "lab.html")
@@ -130,12 +191,21 @@ def pages(root, out, complete, *, include_diagnostics=False, include_timing=Fals
         assert scenes == choices.manifest(root, folder, root / "media")
         choices.build(stage, scenes, stage / "choices.html")
         names += ["lab.html", "world.html", "choices.html"]
-    if complete:
-        from scripts import challenge, sector_page
+    if showcase:
+        names.append("hard.html")
+    if complete or (release is not None and "sector-film" in release):
+        from scripts import sector_page
 
         sector_page.build(stage, stage / "sectors.html")
+        names.append("sectors.html")
+    if complete or (release is not None and "challenge-page" in release):
+        from scripts import challenge
+
         challenge.build(stage, stage / "challenge.html")
-        names += ["challenge.html", "hard.html", "sectors.html"]
+        names.append("challenge.html")
+    if release is not None:
+        require_inventory(root, ".html", names)
+        require_inventory(stage, ".html", names)
     assets = published(root)
     for name in names:
         path = root / name
@@ -148,20 +218,30 @@ def pages(root, out, complete, *, include_diagnostics=False, include_timing=Fals
     print("Verified", len(names), "offline pages, links and embedded data")
 
 
-def disjoint(root):
-    """Require fresh 16-bit engine identities across all follow-up panels."""
+def disjoint(root, active=CORE | EXTENSIONS):
+    """Require fresh 16-bit engine identities across the selected panels."""
     used = prior_engine_seeds(root)
     panels = {
         name: load(root / "results" / name / "split.json")
         for name in ("sprint", "efficiency", "transfer", "sectors", "free")
+        if name in active
     }
     panels["branches"] = {
         "probe": load(root / "results/branches/selection.json")["seeds"]
     }
     for name in ("guarded", "tail"):
-        panels[name] = {
-            "test": load(root / "results" / name / "manifest.json")["seeds"]
-        }
+        if name in active:
+            panels[name] = {
+                "test": load(root / "results" / name / "manifest.json")["seeds"]
+            }
+    if "cup" in active:
+        panels["cup"] = load(root / "results/cup/manifest.json")["split"]
+    if "line-probe" in active:
+        ids = load(root / "results/line-probe/frozen.json")["panel"]
+        if "free" in panels:
+            assert ids == panels["free"]["test"], "Expected the registered shared panel"
+        else:
+            panels["line-probe"] = {"test": ids}
     for study, splits in panels.items():
         for split, seeds in splits.items():
             inner = set(map(race_seed, seeds))
@@ -175,10 +255,12 @@ def tables(folder, expected, dest):
         assert read(folder / filename) == read(dest / filename), folder / filename
 
 
-def studies(root, dest, *, timing_only=False):
+def studies(root, dest, *, timing_only=False, release=None):
     """Recompute all tables from training manifests, raw races and branch data."""
     from scripts import (
         branches,
+        held_analysis,
+        held_controls,
         known_actions,
         sprint_agent,
         sprint_analysis,
@@ -186,15 +268,17 @@ def studies(root, dest, *, timing_only=False):
         transfer_eval,
     )
 
+    active = CORE | EXTENSIONS if release is None else release
     reports = [("efficiency", time_eval.report, ["arms", "paired", "summary"])]
     if not timing_only:
-        disjoint(root)
-        reports.extend(
-            [
-                ("sprint", sprint_analysis.report, ["cells", "paired", "summary"]),
-                ("transfer", transfer_eval.report, ["groups", "paired", "summary"]),
-            ]
+        disjoint(root, active)
+        reports.append(
+            ("sprint", sprint_analysis.report, ["cells", "paired", "summary"])
         )
+        if "transfer" in active:
+            reports.append(
+                ("transfer", transfer_eval.report, ["groups", "paired", "summary"])
+            )
     for study, assemble, fields in reports:
         src = root / "results" / study
         target = dest / study
@@ -215,40 +299,62 @@ def studies(root, dest, *, timing_only=False):
     target = dest / "branches"
     branches.compute(root, source, target)
     tables(source, ["forecasts", "summary", "comparators"], target)
+    held_controls.verify(root, root / "results/held-controls")
+    held_analysis.verify(root, root / "results/held-finish")
     if timing_only:
         return
 
-    from scripts import sector_agent, sector_analysis, solo_search
-
-    solo_search.verify(root / "results/solo.npz")
-    sector_analysis.verify(root, root / "results/sectors")
-    for tag, kind in sector_agent.PACKAGES:
-        fresh = dest / (tag + ".zip")
-        sector_agent.package(root, kind, fresh)
-        assert sha256(fresh) == sha256(root / "agents" / fresh.name)
-
-    from scripts import (
-        free_agent,
-        free_analysis,
-        guarded_analysis,
-        sector_sweep,
-        tail_analysis,
-        train_guarded,
-        train_tail,
-        turn_probe,
-    )
+    from scripts import tail_analysis, train_tail
 
     results = root / "results"
-    sector_sweep.check(read(results / "sector-dev.csv"))
-    turn_probe.verify(root, results / "turn")
-    free_analysis.verify(root, results / "free")
-    fresh = dest / "free-line.zip"
-    free_agent.build(root, fresh)
-    assert sha256(fresh) == sha256(root / "agents" / fresh.name)
-    train_guarded.verify(root, results / "guarded")
-    guarded_analysis.verify(root, results / "guarded")
+    if "sectors" in active or (results / "solo.npz").exists():
+        from scripts import solo_search
+
+        solo_search.verify(results / "solo.npz")
+    if "sectors" in active or (results / "sector-dev.csv").exists():
+        from scripts import sector_sweep
+
+        sector_sweep.check(read(results / "sector-dev.csv"))
+    if "sectors" in active:
+        from scripts import sector_agent, sector_analysis
+
+        sector_analysis.verify(root, results / "sectors")
+        for tag, kind in sector_agent.PACKAGES:
+            fresh = dest / (tag + ".zip")
+            sector_agent.package(root, kind, fresh)
+            assert sha256(fresh) == sha256(root / "agents" / fresh.name), fresh.name
+    if release is not None and "challenge" in active and "challenge-page" not in active:
+        from scripts import challenge
+
+        # With a page the same reconstruction runs inside challenge.build().
+        rows, _ = challenge.verify_tree(root, results / "challenge")
+        print(f"Verified {len(rows)} challenge plans (archive only, no challenge page)")
+    if "turn" in active:
+        from scripts import turn_probe
+
+        turn_probe.verify(root, results / "turn")
+    if "line-probe" in active:
+        from scripts import line_probe
+
+        line_probe.evaluate(root, results / "line-probe")
+    if "free" in active:
+        from scripts import free_agent, free_analysis
+
+        free_analysis.verify(root, results / "free")
+        fresh = dest / "free-line.zip"
+        free_agent.build(root, fresh)
+        assert sha256(fresh) == sha256(root / "agents" / fresh.name), fresh.name
+    if "guarded" in active:
+        from scripts import guarded_analysis, train_guarded
+
+        train_guarded.verify(root, results / "guarded")
+        guarded_analysis.verify(root, results / "guarded")
     train_tail.verify(root, results / "tail")
     tail_analysis.verify(root, results / "tail")
+    if "cup" in active:
+        from scripts import cup
+
+        cup.verify(root, results / "cup")
     print("Verified held-out panels and follow-up driver archives")
 
 

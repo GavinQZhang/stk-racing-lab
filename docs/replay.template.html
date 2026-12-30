@@ -123,11 +123,41 @@ a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 @media(max-width:365px){.controls{gap:6px}.race-nav{font-size:11px}nav{gap:7px}.steps{gap:4px}.steps button{font-size:12px}.mono{font-size:10px}nav button{padding:4px 7px}}
 @media(min-width:761px) and (max-width:1140px){.race-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 5px}.race-nav a:last-child:not([aria-current]){margin-left:0}.race-nav a{padding:8px 0 6px}}
 @media(max-width:760px){.race-nav a{padding:5px 0 4px}.race-nav{padding:5px 0}}
+#reel:not([open]){display:none}
+#reel{margin:auto;width:min(96vw,1100px);max-width:none;max-height:96vh;max-height:96dvh;padding:0;background:var(--panel);border:1px solid var(--rule);border-radius:10px;color:var(--ink)}
+#reel::backdrop{background:#030a11e8}
+#reel .row{padding:10px 14px;gap:12px;font-size:14px;justify-content:space-between}
+#reel .row a{color:var(--mint)}
+#reel select{margin-left:auto;background:var(--bg)}
+#reel button{font-size:14px;font-weight:700}
+#reel video{max-height:calc(95vh - 140px);max-height:calc(95dvh - 140px);cursor:auto;background:black}
+#reel video:fullscreen{max-height:100vh}
+#reel video::cue{background:#04101beb;color:#fff}
+#reelText{display:grid;place-items:center;min-height:65px;padding:5px 14px;text-align:center;font-size:clamp(14px,1.75vw,19px);line-height:1.4;font-weight:500}
+#reelText[hidden]{display:none}
+.cup{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px 28px;border-left:3px solid var(--mint);background:var(--panel);margin-top:15px;padding:13px 18px;color:var(--muted);font-size:13px}
+.cup strong{display:inline-block;vertical-align:middle;color:var(--mint);font:italic bold 30px Arial}
+.cup b{font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.cup .row{justify-content:center;gap:6px 12px;font-size:12px}
+.cup .download{display:block;margin-bottom:5px;text-align:center;background:var(--mint);color:var(--bg);padding:6px 12px;border-radius:5px;font-weight:bold}
+.cup .download:hover{background:white}
+@media(max-width:800px){.cup{grid-template-columns:auto 1fr;gap:8px 14px;padding:10px 12px;font-size:12px}.cup .tag{font-size:11px}.cup strong{font-size:24px}.cup b{font-size:13px}.cup>div:nth-child(2){grid-area:2/1/3/3}.cup-links{justify-self:end}.cup .download{padding:6px}.cup .row{gap:5px;font-size:11px}}
+@media(max-width:370px){.cup{grid-template-columns:1fr;gap:7px}.cup>div:nth-child(2){grid-area:auto}.cup-links{justify-self:stretch}}
+@media(max-width:560px),(max-height:480px){#reel{width:98vw}#reel .row{padding:6px 8px;gap:6px;font-size:12px}#reel button{padding:6px 9px}#reel .tag{display:none}#reel video{max-height:calc(95vh - 112px);max-height:calc(95dvh - 112px)}#reelText{min-height:54px;font-size:14px;padding-inline:8px}}
 </style>
 </head>
 <body><main>
-<header><div class="brand"><i class="slash"></i>STK RACING LAB</div><nav><a class="featured" href="__BASE__media/showcase.mp4" data-zh="看精华短片 ↗" data-en="Watch the reel ↗">看精华短片 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-zh="方法与复现" data-en="Methods">方法与复现</a><a id="explore" data-i18n href="__BASE__compare.html__QUERY__" data-zh="策略对比 ↗" data-en="Compare ↗">策略对比 ↗</a><button id="lang">EN</button></nav></header>
+<header><div class="brand"><i class="slash"></i>STK RACING LAB</div><nav><a class="featured" href="__BASE__media/__REEL__.mp4" data-zh="__REELZH__" data-en="__REELEN__">__REELZH__</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-zh="方法与复现" data-en="Methods">方法与复现</a><a id="explore" data-i18n href="__BASE__compare.html__QUERY__" data-zh="策略对比 ↗" data-en="Compare ↗">策略对比 ↗</a><button id="lang">EN</button></nav></header>
 __NAV__
+<dialog id="reel" aria-labelledby="reelTitle">
+<div class="row"><span class="tag" id="reelTitle" data-zh="项目短片" data-en="Project film">项目短片</span>
+<a id="reelDirect" href="__BASE__media/__REEL__.mp4" target="_blank" rel="noopener" data-zh="直接打开 MP4 ↗" data-en="Open MP4 ↗">直接打开 MP4 ↗</a>
+<select id="reelLang" aria-label="字幕 / Subtitles"><option value="zh-CN">中文字幕</option><option value="en">English</option><option value="" data-zh="关闭字幕" data-en="Subtitles off">关闭字幕</option></select>
+<button type="button" id="reelClose" data-zh="关闭 ×" data-en="Close ×" autofocus>关闭 ×</button></div>
+<video id="reelVideo" controls playsinline muted preload="none" aria-label="STK Racing Lab"></video>
+<div id="reelText" aria-live="off" dir="auto"></div>
+</dialog>
+__CUP__
 <div class="title"><div><div class="tag">01 / LIGHTHOUSE &nbsp; · &nbsp; __HEADING__</div>
 <h1 data-zh="__TITLEZH__" data-en="__TITLEEN__">__TITLEZH__</h1>
 <div class="meta mono" id="run"></div></div><div class="result"><div class="tag2" data-zh="本场终点名次" data-en="FINAL POSITION">本场终点名次</div><strong id="finish"></strong></div></div>
@@ -371,11 +401,78 @@ if(params.has('t')&&Number.isFinite(+params.get('t'))){
   if(f>=0)go(f);
 }
 document.addEventListener('keydown',e=>{
+  if(el('reel').open)return;
   if(document.fullscreenElement||['BUTTON','SELECT','INPUT','A'].includes(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();toggle()}
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     e.preventDefault();video.pause();go(index+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?1:meta.fps))
   }
-})
+});
+function setupReel(captions){
+  const dialog=el('reel'),link=document.querySelector('header nav a.featured');
+  if(!dialog.showModal||!captions.en)return;
+  const movie=el('reelVideo'),select=el('reelLang'),tracks={};
+  link.setAttribute('aria-haspopup','dialog');
+  movie.src=link.href;
+  let native=false;
+  try{
+    for(const [lang,cues] of Object.entries(captions)){
+      const track=movie.addTextTrack('subtitles',lang==='en'?'English':'中文',lang);
+      tracks[lang]=track;
+      for(const [start,end,line] of cues){
+        const cue=new VTTCue(start,end,line);
+        cue.snapToLines=false;cue.line=13;
+        track.addCue(cue);
+      }
+    }
+    native=true;
+  }catch{
+    for(const track of Object.values(tracks))track.mode='disabled';
+  }
+  // Keep translated subtitles below the picture, clear of the burned-in telemetry.
+  // A native fullscreen video cannot display its sibling, so use its own cues there.
+  const full=()=>document.fullscreenElement===movie||movie.webkitDisplayingFullscreen;
+  function text(){
+    const cue=captions[select.value]?.find(([a,b])=>a<=movie.currentTime&&movie.currentTime<b);
+    const line=(cue?.[2]||'').replace(/\n/g,select.value==='en'?' ':'');
+    if(el('reelText').textContent!==line)el('reelText').textContent=line;
+  }
+  function language(){
+    el('reelText').hidden=!select.value||(native&&!!full());
+    text();
+    if(!native)return;
+    for(const [lang,track] of Object.entries(tracks)){
+      const mode=lang===select.value?(full()?'showing':'hidden'):'disabled';
+      if(track.mode!==mode)track.mode=mode;
+    }
+  }
+  movie.ontimeupdate=movie.onseeked=text;
+  document.addEventListener('fullscreenchange',language);
+  movie.addEventListener('webkitbeginfullscreen',language);
+  movie.addEventListener('webkitendfullscreen',language);
+  if(native)movie.textTracks.onchange=()=>{
+    const active=Object.entries(tracks).find(([,track])=>track.mode==='showing');
+    if(active||full())select.value=active?.[0]||'';
+    if(active&&!full())language();
+  };
+  select.onchange=language;
+  link.onclick=e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+    dialog.showModal();
+    e.preventDefault();
+    simulation=false;video.pause();label();
+    select.value=en?'en':'zh-CN';language();
+    if(movie.ended)movie.currentTime=0;
+    movie.play().catch(()=>{ /* Native controls and the direct MP4 remain available. */ });
+  };
+  el('reelClose').onclick=()=>dialog.close();
+  dialog.onclose=()=>{movie.pause();link.focus({preventScroll:true})};
+  dialog.onclick=e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  };
+}
+setupReel(__CAPTIONS__);
 </script>
 </body></html>

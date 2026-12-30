@@ -1,0 +1,30 @@
+{
+  "actor": "world-37-064",
+  "smoke": false,
+  "actions": [
+    3,
+    4
+  ],
+  "fields": [
+    "steer",
+    "acceleration",
+    "brake",
+    "nitro",
+    "drift",
+    "fire",
+    "rescue"
+  ],
+  "contexts": 192,
+  "ticks": 12,
+  "sources_sha256": {
+    "selection.json": "89faa6866777559cfd1e39b7b196502dd3b7e937d2a08404a06f6f62a00d1b34",
+    "prefixes.csv": "41b3662635a5042b4a832424c391da6b50f8f9b2d601b401214de97e15e518a5",
+    "engine.npz": "cef3d0f4017172035a990825d6022563b5a8c70ec1d3060cb608c382449d1ccb",
+    "actors.npz": "5d425472a563ed01576e2e4368bac5e4d775b4a9f3a7c086e16891c536dd41e5",
+    "forecasts.csv": "d90f7672d2b55fc7078f0f920b1491954af251fd4329d39148a7fe3ca6ca451f"
+  },
+  "sha256": {
+    "controls.npz": "b8a41b654113e0b7b453381281e2351426b43ce8b901d40f60d5cfb95ade78fb",
+    "contexts.csv": "d0724bf09f78ae0f0e1ea7628d2f39e71be24ad13f3a284123d09a6f9f53255c"
+  }
+}

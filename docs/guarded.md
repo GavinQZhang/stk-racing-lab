@@ -1,5 +1,7 @@
 # When better predictions accompany worse driving
 
+> **Protocol only.** This release includes the code for the gradient experiment. Its full held-out evaluation is not included. For completed interventions see the [terminal-value comparison](tail.md) and the [recorded controls](horizon.md).
+
 This follow-up was motivated by a **selected failure** on the original [world-model screen](imagination.md). On the same 48 scenarios at both difficulty levels, world-37 went from 57 wins at batch 2 to 5 at batch 8, then to 57 at batch 32. We chose this run after seeing its outcomes. The diagnostic races below are exploratory. The comparison at the end uses a new panel with no checkpoint selection.
 
 ## Three different optimization problems

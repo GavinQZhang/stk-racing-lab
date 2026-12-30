@@ -87,7 +87,7 @@ def sprint(root, dest):
     if any(int(r["n"]) != n for r in scores.values()):
         raise ValueError("Incomplete Sprint test")
     fig, axes = canvas(
-        "Racing against stronger opponents",
+        "From medium to hard on Lighthouse",
         f"Lighthouse   /   Independent test   /   {n} paired starts per level   /   All drivers start fourth",
         wh=(12.8, 6.8),
     )

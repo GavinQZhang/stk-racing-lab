@@ -266,7 +266,7 @@ footer{margin-top:19px;border-top:1px solid var(--edge);padding-top:14px}
   <a class="brand" data-local href="__BASE__index.html">STK RACING LAB</a>
   <nav data-label="实验室导航|Lab navigation">
     <a data-local href="__BASE__index.html" data-t="完整回放|Replay"></a>
-    <a data-local href="__BASE__challenge.html" data-t="自己选路线|Play"></a>
+    __CHALLENGE_LINK__
     <a data-local href="__BASE__choices.html" data-t="战术选择|Choices"></a>
     <a data-local href="__BASE__lab.html" data-t="战术实验|Tactic lab"></a>
     <a data-local href="__BASE__compare.html" data-t="车手对比|Compare"></a>
@@ -392,6 +392,7 @@ footer{margin-top:19px;border-top:1px solid var(--edge);padding-top:14px}
   </div>
 </section>
 <div class="resources">
+  <a data-local href="__BASE__compare.html?p=sectors&amp;d=2" data-t="逐场配对比较 ↗|Compare matched races ↗"></a>
   <a href="__BASE__agents/sectors.zip" download data-t="下载情境车手 ↓|Context agent ↓"></a>
   <a href="__BASE__media/sectors.mp4" download data-t="高清实录 ↓|HD replay ↓"></a>
   <a href="__BASE__media/sectors.csv" download data-t="逐帧数据 ↓|Frame data ↓"></a>
@@ -786,7 +787,9 @@ function language() {
     if (node.tagName === 'BUTTON' || node.tagName === 'SELECT') node.title = label;
   });
   document.querySelectorAll('[data-local]').forEach(a => {
-    a.setAttribute('href',a.getAttribute('href').split('?')[0] + (en ? '?lang=en' : ''));
+    const url=new URL(a.href);
+    if(en)url.searchParams.set('lang','en');else url.searchParams.delete('lang');
+    a.href=url.href;
   });
   document.title = document.querySelector('h1').textContent + ' · STK Racing Lab';
   text('lang',en ? '中文' : 'EN');

@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 from urllib.parse import quote
 
+from scripts.replay import challenge_ready
 from src.race import race_seed
 from src.sectors import GATE_NAMES, N_OPTIONS, OPTION_NAMES, STAGES
 
@@ -205,6 +206,12 @@ def evidence(frozen, meta, summary, paired):
 
 def render(root: Path, dest: Path, data):
     template = (root / "docs/sectors.template.html").read_text(encoding="utf-8")
+    challenge = ""
+    if challenge_ready(root):
+        challenge = (
+            '<a data-local href="__BASE__challenge.html" data-t="自己选路线|Play"></a>'
+        )
+    template = template.replace("__CHALLENGE_LINK__", challenge)
     if template.count("__DATA__") != 1:
         raise ValueError("Expected one sector replay payload")
     prefix = os.path.relpath(root, dest.parent)

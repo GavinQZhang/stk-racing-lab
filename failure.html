@@ -88,12 +88,12 @@ td{font-family:var(--mono)}
 .grid :focus-visible{z-index:1}
 #seed{display:block;font:13px var(--mono);padding-top:9px;border-top:1px solid var(--edge)}
 #pair{gap:6px 15px;margin-top:6px;font-size:13px}
-#notes,footer{border-top:1px solid var(--edge);padding:21px 0}
-#notes td{font-size:13px}
+#notes,#tail,footer{border-top:1px solid var(--edge);padding:21px 0}
+#notes td,#tail td{font-size:13px}
 footer{border-bottom:0}
 footer p{max-width:85ch;margin:0}
 @media(max-width:960px){
- #lab,.hero,#notes{grid-template-columns:1fr;gap:17px}
+ #lab,.hero,#notes,#tail{grid-template-columns:1fr;gap:17px}
  .hero>div+div{width:100%;max-width:620px;justify-self:center}
  .hero{padding-top:16px}
  #mode>small{width:100%;padding-bottom:10px}
@@ -108,7 +108,7 @@ footer p{max-width:85ch;margin:0}
  #races{padding:12px}
  #score strong{font-size:27px}
  #score b{font-size:16px}
- #trend,#notes td{font-size:12px}
+ #trend,#notes td,#tail td{font-size:12px}
  .pairs,.boards{gap:10px}
  .pairs button{padding-inline:3px}
  .entry{gap:5px;padding-inline:7px;font-size:13px}
@@ -411,6 +411,21 @@ footer p{max-width:85ch;margin:0}
 })();
 </script>
 
+
+<section class="split" id="tail">
+<article>
+<h2 data-t="减少推演末尾的估值，能救回胜场吗？|Does reducing the value estimate after four steps help?"></h2>
+<p data-t="沿用相同的前四批训练。之后只改策略更新时对后续回报估计的权重，价值网络照常训练。用 96 个新引擎种子、两档难度和三次训练复测，每格共 576 场。|After four shared batches we changed only the weight on the final value estimate in the policy update. The critic kept training. Each cell includes 576 races across 96 new engine seeds, two levels and three training seeds."></p>
+<p data-t="预先指定第 8 批比较权重 0 和 1。净增的 94 胜中有 88 胜来自训练种子 37。第 16 批的差距变小，不能据此断定每次重训都能获益。|The planned comparison was weight 0 versus 1 at batch 8. Training seed 37 contributed 88 of 94 additional wins. The gap narrowed by batch 16. Other training runs may respond differently."></p>
+</article>
+<article>
+<h2 data-t="各权重下的胜场|Wins by weight"></h2>
+<table><thead><tr><th data-t="批次|Batch"></th><th>1</th><th>0.25</th><th>0</th><th data-t="胜率差 [95% 区间]|Gap [95% CI]"></th></tr></thead>
+<tbody><tr><th scope="row">8</th><td>189</td><td>295</td><td>283</td><td class="mint">+16.3 [11.3, 21.4]</td></tr><tr><th scope="row">16</th><td>274</td><td>279</td><td>316</td><td class="mint">+7.3 [2.4, 12.2]</td></tr></tbody></table>
+<p><small data-t="差值为权重 0 减权重 1，单位为百分点。区间按引擎种子配对重采样，只反映已训练车手的赛况变化。|Difference in percentage points for weight 0 minus weight 1. Paired intervals resample engine seeds for these fitted drivers only."></small></p>
+<p><a download href="results/tail/summary.csv" data-t="分组胜场 ↓|Wins by group ↓"></a>　<a download href="results/tail/paired.csv" data-t="配对差值 ↓|Paired effects ↓"></a></p>
+</article>
+</section>
 <footer>
 <p data-t="我们看到成绩后才选中这次训练。调换决策能定位这次失利，无法单独判定哪一步训练出了问题。后续实验预先指定了比较指标，使用新的比赛种子。|We picked this run after seeing the scores. Swaps locate the driving failure but cannot isolate the training error. The follow-up specifies its comparison in advance and uses fresh race seeds."></p>
 <a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/docs/guarded.md" data-t="查看独立实验设计 ↗|Follow-up design ↗"></a>

@@ -625,8 +625,8 @@ def hero(frame, cut, at):
                 d,
                 at,
                 "LEVEL 2   /   SPRINT",
-                "对手升到难度 2",
-                "红车再次从末位出发，挑战三辆更强的原生 AI。",
+                "比赛升到难度 2",
+                "对手和车辆物理同时变化，红车仍从末位发车。",
                 GOLD,
             )
         else:
@@ -781,7 +781,7 @@ def chart(camera, cut, at):
             text = "Double DQN 和固定规则打成平手。"
     else:
         title = f"专项车手赢了 {cut.bars[0][1]} 场"
-        text = "难度 2 使用独立的测试种子。"
+        text = "两档共用 150 个测试种子。"
     label(d, 790, 719, title, 54)
     label(d, 792, 811, text, 32, WHITE, "light")
     return frame

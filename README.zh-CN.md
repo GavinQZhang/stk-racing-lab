@@ -1,22 +1,26 @@
 # STK Racing Lab · 四车竞速强化学习
 
-[**打开交互回放**](https://gavinqzhang.github.io/stk-racing-lab/) · [逐场策略对比](https://gavinqzhang.github.io/stk-racing-lab/compare.html) · [70 秒项目短片](https://gavinqzhang.github.io/stk-racing-lab/media/showcase.mp4) · [English](README.md) · [实验复现](docs/reproduce.md)
+[**打开交互回放**](https://gavinqzhang.github.io/stk-racing-lab/) · [逐场策略对比](https://gavinqzhang.github.io/stk-racing-lab/compare.html) · [82 秒项目短片](https://gavinqzhang.github.io/stk-racing-lab/media/story.mp4) · [English](README.md) · [实验复现](docs/reproduce.md)
 
-**第四位发车，对战三辆内置 AI，跑完 Lighthouse 一圈。** 网络每 0.3 秒选择一次走线和速度档，几何控制器每 0.1 秒修正转向、漂移与氮气。输入来自 SuperTuxKart 1.5 的结构化观测，追车镜头供观众观看。
+**第四位发车，一圈内追过三名内置 AI。** 车手读取 SuperTuxKart 1.5 的结构化观测，用学习到的策略选择走线和速度，底层控制器每 0.1 秒修正转向、漂移和氮气。追车镜头供观众观看。
 
-[![终点前 1.66 秒夺回第一，点击打开可交互的完整回放](media/pass.gif)](https://gavinqzhang.github.io/stk-racing-lab/)
+[![困难组第四位发车，在自己冲线前 0.31 秒重回第一](media/finish.gif)](https://gavinqzhang.github.io/stk-racing-lab/world.html)
 
-> 比赛计时 35.44 秒，红车重新升到第一，距冲线只剩 1.66 秒。点击超车事件可回看争夺过程，拖动曲线可查看车速、九个动作价值和相对每名对手的距离。这一场从独立的 [48 场录像候选](results/camera.csv) 中选出。
+**冲线前 0.305 秒夺回第一。** 世界模型车手在 37.2417 秒重回第一，37.5469 秒冲线。这个间隔量的是它自己从夺回领先到完赛的时间。36 个录像种子预选后实录五场，展示第五场。动图为三分之一速度回放。[逐帧证据](docs/recordings.md)
 
-[完整一圈](https://gavinqzhang.github.io/stk-racing-lab/media/full-race.mp4) · [失利复盘](https://gavinqzhang.github.io/stk-racing-lab/media/benchmark.mp4) · [逐帧数据](media/full-race.csv) · [下载 Double DQN 车手](https://gavinqzhang.github.io/stk-racing-lab/agents/stk-racing-lab.zip)
+[20 秒冲刺](media/finish.mp4) · [同步动作回放](https://gavinqzhang.github.io/stk-racing-lab/world.html) · [困难组 SAC 实录](https://gavinqzhang.github.io/stk-racing-lab/hard.html) · [你来选战术](https://gavinqzhang.github.io/stk-racing-lab/choices.html) · [训练计时](https://gavinqzhang.github.io/stk-racing-lab/lab.html?view=time)
 
-## 冲线前 0.305 秒，夺回第一
+## 三个可以复核的结果
 
-[20 秒冲刺短片](media/finish.mp4) · [困难组整圈回放](world.html) · [你来选战术](choices.html) · [逐局检查预测](lab.html)
+- **能否战胜同一驾驶层的固定规则？** [混合难度 SAC](agents/level-2.zip) 在专项资格赛中出线，随后在难度 2 独立测试胜出 **100/150**，对照规则赢 69 场，内置 AI 赢 37 场。两种驾驶方式都赢 54 场，只有 SAC 赢 46 场，只有规则赢 15 场。胜率净差 +20.7 个百分点，配对 95% 区间为 +11.3 至 +30.7。[选模及全部参赛者](docs/sprint-protocol.md)
+- **示范能否节省 PPO 训练？** 使用已有老师，三个初始化均在 48 场训练后通过连续筛选。用满 1,536 场预算后，示范组困难场景平均胜率 **61.7%**，直接 PPO 为 49.7%。额外代价包括老师训练、筛选和更高的离道比例。[计时与成本](docs/imagination.md)
+- **模型预测更准，车手为什么变慢？** 在一次退化中，模型误判了抬油后的状态价值。改变这项训练目标后，第 8 批在新赛局里从 189/576 胜提高到 283/576 胜。净增的 94 胜中，88 胜来自同一次初始化。[中文复盘](docs/regression.zh-CN.md) · [可交互干预](https://gavinqzhang.github.io/stk-racing-lab/failure.html)
 
-困难组的世界模型车手从第四位出发，在 **37.2417 秒**重回第一，37.5469 秒冲线。0.3052 秒是夺回第一后到自己冲线的时间。36 个录像种子预选后实录五次，展示第五场。[画面与同次遥测](docs/recordings.md)可以逐帧核查。下载仓库后打开 HTML 即可离线观看。
+## 一次决策，九条分支
 
-**只看接下来 1.2 秒，会选错吗？** [15 秒双画面对照](media/horizon.mp4)里，两辆车都沿基准线跑。抬油组在 1.2 秒时落后 3.72 米，交回同一策略后，到第 3 秒已经领先 40.41 米。这里比较的是两个分支的赛道进度，片段结束时比赛仍在继续。这个例子按结果选取。
+**只看接下来 1.2 秒，会选错吗？** [15 秒双画面对照](media/horizon.mp4)里，两辆车都沿基准线跑。抬油组在 1.2 秒时落后 3.72 米，交回同一策略后，到第 3 秒已经领先 40.41 米。这里比较的是两个分支的赛道进度，片段结束时比赛仍在继续。这个例子按结果选取。[抬油档与巡航档](docs/horizon.md)同时改变油门、制动阈值、漂移和氮气许可。
+
+这种反转有多常见？另取 192 个起点，抬油档在 118 处先落后，到第 3 秒有 9 处反超。把这 9 对跑到终点，7 对两边都赢，2 对两边都输。[全部 1,728 场复跑](docs/horizon.md) · [逐个起点看结果](media/horizon.png)
 
 到 [300 米弯道](choices.html?scene=fork-bend)试一次。先选走线和速度，再看车手怎么选。画面来自游戏引擎录制的九次分支，世界模型只预测每种选择的回报。九个分支在分岔前共享相同的观测和动作历史。[对齐与筛选过程](docs/choices.md)
 
@@ -44,6 +48,12 @@
 
 区间以比赛种子为重采样单位，条件是这批已训练的模型。只有三次独立初始化，不能据此推断所有训练的波动。由于发现[同进程反复重置会出现差异](results/repeatability.csv)，正式评测均为每场单独启动一个进程。
 
+### 初版 Double DQN 的最后一次反超
+
+> 比赛计时 35.44 秒，红车重新升到第一，距冲线只剩 1.66 秒。点击超车事件可回看争夺过程，拖动曲线可查看车速、九个动作价值和相对每名对手的距离。这一场从独立的 [48 场录像候选](results/camera.csv) 中选出。
+
+[完整一圈](https://gavinqzhang.github.io/stk-racing-lab/media/full-race.mp4) · [失利复盘](https://gavinqzhang.github.io/stk-racing-lab/media/benchmark.mp4) · [逐帧数据](media/full-race.csv) · [下载 Double DQN 车手](https://gavinqzhang.github.io/stk-racing-lab/agents/stk-racing-lab.zip) · [动图](media/pass.gif)
+
 ## 示范和世界模型能节省多少训练？
 
 同一驾驶层下，每种方法训练三次，每次 1,536 场。筛选要求连续两个检查点同时达到完赛率和胜率门槛。另用 100 个新场景，在相同难度和发车条件下比较。
@@ -55,7 +65,7 @@
 | 可微世界模型 | 48、48、未达标 | 134 / 300 | [59 / 100](agents/world.zip) |
 | 世界模型接 PPO | 48、48、1,536 | 137 / 300 | [50 / 100](agents/warm.zip) |
 
-有现成 Double DQN 老师时，示范组最快通过筛选，独立测试有两次初始化仍满足门槛。它的最终平均胜率比 PPO 高 12.0 个百分点，按赛局配对的 95% 区间为 +3.7 至 +20.3 个百分点，驶出道路的时间也更多。每行右侧是提前选定的单个模型。三次训练无法精确估计重新训练的波动。
+有现成 Double DQN 老师时，示范组最快通过筛选，独立测试有两次初始化仍满足门槛。它的最终平均胜率比 PPO 高 12.0 个百分点，按赛局配对的 95% 区间为 +3.7 至 +20.3 个百分点，离道比例从约 3.1% 上升到 4.9%。每行右侧是提前选定的单个模型。三次训练无法精确估计重新训练的波动。
 
 示范组的 48 场含 24 场示范，有效训练耗时约 19–21 秒，另计老师的历史训练和 192 场筛选。世界模型接 PPO 的两次早期达标都发生在交接前。[计时和独立测试](docs/imagination.md) · [逐模型成绩](results/efficiency/summary.csv) · [配对区间](results/efficiency/paired.csv)
 
@@ -71,7 +81,7 @@
 
 ![世界模型退步、速度决策互换和控制器分解](media/regression.png)
 
-这是事后选择的单次训练诊断，与主录像中的 Double DQN 分开评估。在解压后的目录打开 `failure.html` 可逐场查看两档难度的结果，切换控制器规则，比较六个检查点的模型评分和引擎实测。
+这是事后选择的单次训练诊断。保持四步想象长度不变，从第 5 批开始去掉末端价值，第 8 批在新场景上平均多赢 16.3 个百分点，配对 95% 区间为 +11.3 至 +21.4。[干预结果和局限](docs/tail.md)在解压后的目录打开 `failure.html` 可逐场查看两档难度的结果，切换控制器规则，比较六个检查点的模型评分和引擎实测。
 
 ## 换赛道与提高难度
 
@@ -91,7 +101,7 @@ source .venv/bin/activate
 python -m pip install -r requirements-play.txt
 export SUPERTUXKART_DATADIR=/path/to/SuperTuxKart-1.5-linux-x86_64
 python -m scripts.smoke
-python -m scripts.play --seed 9000 --trace runs/race.csv
+python -m scripts.play --method specialist --difficulty 2 --seed 31067 --trace runs/race.csv
 ```
 
 有图形桌面、Tk 和 OpenGL 时可以实时观看。直接双击 `index.html` 则可离线回放，保留相邻的 `media/` 文件夹即可。

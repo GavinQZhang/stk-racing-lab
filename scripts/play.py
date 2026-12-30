@@ -13,6 +13,72 @@ from src.race import make_race
 from src.rollout import evaluate
 
 
+def cup_choice(root):
+    """Resolve the qualification winner without consulting any test outcomes."""
+    import sys
+    from contextlib import redirect_stdout
+    from tempfile import TemporaryDirectory
+
+    from scripts import check_agents, cup
+    from scripts.freeze import sha256
+
+    folder = root / "results/cup"
+    manifest = folder / "manifest.json"
+    qualified = folder / "qualify.csv"
+    meta = json.loads(manifest.read_text())
+    frozen = json.loads((folder / "frozen.json").read_text())
+    names = cup.entrants(root)
+    if (
+        meta["smoke"]
+        or meta["level"] != 2
+        or meta["order"] != names
+        or frozen["manifest_sha256"] != sha256(manifest)
+        or frozen["qualify_sha256"] != sha256(qualified)
+    ):
+        raise ValueError("Invalid cup qualification lock")
+    draws = meta["split"]["qualify"]
+    if len(draws) != 256:
+        raise ValueError("Missing cup qualification draws")
+    rows = cup.collect(root, qualified, names, draws, workers=0)
+    if cup.score(rows, names) != {k: frozen[k] for k in ("scores", "winner")}:
+        raise ValueError("Cup winner does not follow the selection rule")
+    name = frozen["winner"]
+    with TemporaryDirectory() as tmp, redirect_stdout(sys.stderr):
+        case = check_agents.prepare(root, Path(tmp) / name)
+    info = meta["drivers"][name]
+    if info["method"] != case.method or info["zip_sha256"] != sha256(
+        root / "agents" / name
+    ):
+        raise ValueError("Cup driver differs from the registered archive")
+    # The two editions of the staged PPO vote use the same frozen actor.
+    if case.study == "line":
+        return "deployed", root / "results/line/profile.json"
+    if case.study == "main":
+        return "deployed", None
+    if case.study == "sprint":
+        return case.method, None
+    return name.removesuffix(".zip"), None
+
+
+def probe_line(root, source=None):
+    """Load the unscreened final batch for the single-seed whole-line probe."""
+    from scripts.freeze import sha256
+    from src.free_line import apply, load_members
+    from src.sectors import load_profiles
+
+    folder = source or root / "results/line-probe"
+    meta = json.loads((folder / "frozen.json").read_text())
+    line, solo = folder / "lines.npz", root / "results/solo.npz"
+    if (
+        meta["policy"] != "race-17-128"
+        or meta["training"]["lines.npz"] != sha256(line)
+        or meta["solo_sha256"] != sha256(solo)
+    ):
+        raise ValueError("Whole-line probe differs from frozen inputs")
+    (residual,) = load_members(line, [meta["policy"]])
+    return meta["policy"], residual, apply(load_profiles(solo), residual)
+
+
 def initial_policy(root):
     """Rebuild the deployed training run's initialization before any gradient update."""
     import torch
@@ -35,7 +101,7 @@ def main():
     p.add_argument(
         "--method",
         default="deployed",
-        help="deployed, initial, ai, rule, random, pursuit, sprint, specialist, sprint-rule, ppo-short, clone, world, warm, adapt, sectors, sectors-static, sector-rule, arc, free-line or a frozen model name",
+        help="cup, deployed, initial, ai, rule, random, pursuit, sprint, specialist, sprint-rule, ppo-short, clone, world, warm, adapt, sectors, sectors-static, sector-rule, arc, line-probe, free-line or a frozen model name",
     )
     p.add_argument(
         "--sprint-root",
@@ -43,7 +109,12 @@ def main():
         help="Folder with a qualified actor bundle and frozen.json",
     )
     p.add_argument("--seed", type=int, default=12041)
-    p.add_argument("--difficulty", type=int, choices=(0, 1, 2), default=1)
+    p.add_argument(
+        "--difficulty",
+        type=int,
+        choices=(0, 1, 2),
+        help="Default 2 for cup and line-probe, 1 otherwise",
+    )
     p.add_argument("--fps", type=int, choices=(10, 20, 30), default=10)
     modes = p.add_mutually_exclusive_group()
     modes.add_argument("--live", action="store_true")
@@ -55,6 +126,12 @@ def main():
         "--profile", type=Path, help="Optional Lighthouse line-study profile"
     )
     args = p.parse_args()
+    if args.difficulty is None:
+        args.difficulty = 2 if args.method in ("cup", "line-probe") else 1
+    if args.method == "cup":
+        if args.profile or args.sprint_root or args.difficulty != 2:
+            p.error("The cup uses level 2 and the published steering and policy files")
+        args.method, args.profile = cup_choice(args.root)
     categorical = False
     name = args.method
     display = hud
@@ -64,11 +141,14 @@ def main():
         "sector-rule": "safe",
         "arc": "arc",
     }
-    if name == "free-line":
+    if name in ("free-line", "line-probe"):
         from scripts.free_agent import LineDisplay, selected
         from src.sectors import SectorActor
 
-        name, _, residual, profiles = selected(args.root, source=args.sprint_root)
+        if name == "line-probe":
+            name, residual, profiles = probe_line(args.root, args.sprint_root)
+        else:
+            name, _, residual, profiles = selected(args.root, source=args.sprint_root)
         title = "PGPE / FREE LINE"
         actor = SectorActor(profiles, mode="safe")
         display = LineDisplay(residual)
@@ -252,9 +332,7 @@ def main():
 
     render = "window" if args.window else ("offscreen" if args.live or out else "none")
     subs = args.fps // 10
-    env = make_race(
-        args.difficulty, ai=actor is None, render=render, substeps=subs
-    )
+    env = make_race(args.difficulty, ai=actor is None, render=render, substeps=subs)
     try:
         metrics, events = evaluate(env, args.seed, actor, capture, subs)
     finally:
@@ -280,8 +358,8 @@ def main():
     )
     if categorical:
         result["action_scores"] = "probabilities"
-    if args.method == "free-line":
-        result["mode"] = "free-line"
+    if args.method in ("free-line", "line-probe"):
+        result["mode"] = args.method
     elif display is not hud:
         result["mode"] = actor.mode
         result["options"] = "".join(str(a) for _, a, _ in actor.decisions)

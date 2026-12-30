@@ -103,12 +103,19 @@ def test_verify_cli_selects_scopes_and_training_replay(tmp_path, monkeypatch):
     verify.main(["--complete", "--replay-training", "--decode"])
     audit.assert_called_with(True, True, base_only=False)
     replay.assert_called_once_with(Path("."), Path("results/sectors"), {})
+    replay.reset_mock()
+    verify.main(["--release", "--replay-training", "--decode"])
+    audit.assert_called_with(True, release=True)
+    replay.assert_called_once_with(Path("."), Path("results/sectors"), {})
 
 
 @pytest.mark.parametrize(
     "args",
     [
         ["--base-only", "--complete"],
+        ["--release", "--complete"],
+        ["--release", "--base-only"],
+        ["--release"],
         ["--complete"],
         ["--replay-training"],
         ["--base-only", "--replay-training"],
@@ -127,6 +134,76 @@ def test_verify_cli_never_silently_downgrades_requested_scope(
     with pytest.raises(SystemExit) as exc:
         verify.main(args)
     assert exc.value.code == 2
+
+
+def test_release_requires_its_core_and_detects_incomplete_extensions(tmp_path):
+    from scripts.audit_release import release_studies
+
+    core = {"efficiency", "sprint", "tail"}
+    assert release_studies(tmp_path) == core
+    results = tmp_path / "results"
+    for name in ("challenge", "cup", "transfer"):
+        (results / name).mkdir(parents=True)
+    archive = core | {"challenge", "cup", "transfer"}
+    assert release_studies(tmp_path) == archive
+    (results / "sectors").mkdir()
+    for name in (
+        "challenge/plans.csv",
+        "challenge/tree.npz",
+        "solo.npz",
+        "sectors/frozen.json",
+        "sectors/actors.npz",
+    ):
+        (results / name).write_bytes(b"data")
+    page = archive | {"sectors", "challenge-page"}
+    assert release_studies(tmp_path) == page
+    (tmp_path / "media").mkdir()
+    (tmp_path / "media/sectors-stream.mp4").touch()
+    assert release_studies(tmp_path) == page | {"sector-film"}
+
+
+def test_release_only_accepts_driver_zips_with_a_rebuild(tmp_path):
+    from scripts.audit_release import release_agents, release_studies
+    from scripts.check_agents import PACKAGES
+
+    folder = tmp_path / "agents"
+    folder.mkdir()
+    for name, (study, _, _) in PACKAGES.items():
+        if study in {"main", "line", "sprint", "efficiency"}:
+            (folder / name).touch()
+    core = release_studies(tmp_path)
+    release_agents(tmp_path, core)
+    with pytest.raises(ValueError, match="missing .*adapt.zip"):
+        release_agents(tmp_path, core | {"transfer"})
+    (folder / "adapt.zip").touch()
+    with pytest.raises(ValueError, match="unverified .*adapt.zip"):
+        release_agents(tmp_path, core)
+    release_agents(tmp_path, core | {"transfer"})
+
+
+def test_release_rejects_cup_overlap_without_requiring_unpublished_panels(
+    tmp_path, monkeypatch
+):
+    from scripts import audit_release
+
+    panels = {
+        "sprint/split.json": {"test": [40]},
+        "efficiency/split.json": {"screen": [41]},
+        "branches/selection.json": {"seeds": [42]},
+        "tail/manifest.json": {"seeds": [43]},
+        "cup/manifest.json": {"split": {"qualify": [44], "test": [45]}},
+    }
+    monkeypatch.setattr(audit_release, "prior_engine_seeds", lambda root: set())
+    monkeypatch.setattr(
+        audit_release,
+        "load",
+        lambda file: panels[str(file.relative_to(tmp_path / "results"))],
+    )
+    active = audit_release.CORE | {"cup"}
+    audit_release.disjoint(tmp_path, active)
+    panels["cup/manifest.json"]["split"]["test"] = [43]
+    with pytest.raises(AssertionError, match="cup"):
+        audit_release.disjoint(tmp_path, active)
 
 
 def test_diagnostic_suite_is_offline_and_uses_only_released_inputs(

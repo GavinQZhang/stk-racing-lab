@@ -1,22 +1,26 @@
 # STK Racing Lab
 
-[**Watch the interactive race**](https://gavinqzhang.github.io/stk-racing-lab/?lang=en) · [Compare paired races](https://gavinqzhang.github.io/stk-racing-lab/compare.html?lang=en) · [70-second film](https://gavinqzhang.github.io/stk-racing-lab/media/showcase.mp4) · [中文介绍](README.zh-CN.md) · [Reproduction guide](docs/reproduce.md)
+[**Watch the interactive race**](https://gavinqzhang.github.io/stk-racing-lab/?lang=en) · [Compare paired races](https://gavinqzhang.github.io/stk-racing-lab/compare.html?lang=en) · [82-second film](https://gavinqzhang.github.io/stk-racing-lab/media/story.mp4) · [中文介绍](README.zh-CN.md) · [Reproduction guide](docs/reproduce.md)
 
-**Fourth on the grid. Three native AI rivals. One lap of Lighthouse.** A learned driver picks a line and pace every 0.3 seconds. A geometric controller handles steering, drift and nitro. The policy runs on structured observations from SuperTuxKart 1.5. The chase camera is for the audience.
+**Fourth on the grid. Three native AI rivals. One lap of Lighthouse.** A learned driver chooses a line and pace using structured observations from SuperTuxKart 1.5. A geometric controller handles steering, drift and nitro at 10 Hz. The chase camera is for the audience.
 
-[![Tux retakes the lead with 1.66 seconds to go. Click to open the synchronized replay.](media/pass.gif)](https://gavinqzhang.github.io/stk-racing-lab/?lang=en)
+[![Fourth to first on hard. The lead changes hands with 0.31 seconds left.](media/finish.gif)](https://gavinqzhang.github.io/stk-racing-lab/world.html?lang=en)
 
-> At 35.44 seconds, the driver retakes first with 1.66 seconds left. The replay lets you jump to each pass, inspect the nine action values and scrub through the gap to each opponent. This race was selected for its close finish from a separate [48-seed camera pool](results/camera.csv).
+**Back in first with 0.305 seconds to go.** The world-model driver retakes the lead at 37.2417 s and finishes at 37.5469 s. The interval measures time to its own finish. This is take five of five, selected after a 36-seed camera scout. The loop runs at one-third speed. [Recording and frame log](docs/recordings.md)
 
-[Full lap](https://gavinqzhang.github.io/stk-racing-lab/media/full-race.mp4) · [A fourth-place finish](https://gavinqzhang.github.io/stk-racing-lab/media/benchmark.mp4) · [Frame data](media/full-race.csv) · [Download the Double DQN agent](https://gavinqzhang.github.io/stk-racing-lab/agents/stk-racing-lab.zip)
+[20-second finish](media/finish.mp4) · [Synchronized replay](https://gavinqzhang.github.io/stk-racing-lab/world.html?lang=en) · [Hard SAC race](https://gavinqzhang.github.io/stk-racing-lab/hard.html?lang=en) · [Choose a tactic](https://gavinqzhang.github.io/stk-racing-lab/choices.html?lang=en) · [Training times](https://gavinqzhang.github.io/stk-racing-lab/lab.html?lang=en&view=time)
 
-## Back in first with 0.305 seconds to go
+## Three results you can check
 
-[20-second finish](media/finish.mp4) · [Full hard lap](world.html?lang=en) · [Choose a tactic](choices.html?lang=en) · [Inspect the predictions](lab.html?lang=en)
+- **Can a learned policy beat the same controller with fixed tactics?** The [mixed SAC ensemble](agents/level-2.zip) qualified for level 2 and won **100/150** new races. The fixed rule won 69 and native AI won 37. Both SAC and the rule won 54 draws, only SAC won 46 and only the rule won 15. The paired gain was +20.7 percentage points (95% CI +11.3 to +30.7). [Selection and all entrants](docs/sprint-protocol.md)
+- **Does imitation save PPO training?** With a trained teacher available, all three students confirmed the screening target after 48 training races. At the full 1,536-race budget they won **61.7%** on hard versus 49.7% for PPO from scratch. Costs include the teacher, screening and more time off the road. [Timing study](docs/imagination.md)
+- **Why can a more accurate model produce a slower driver?** In one regression the model overvalued the state reached after lifting. Removing the terminal value from the training objective changed batch-eight wins from 189/576 to 283/576 on fresh draws. One initialization accounted for 88 of the 94 extra wins. [Intervention](docs/tail.md) · [Explore the failure](https://gavinqzhang.github.io/stk-racing-lab/failure.html?lang=en)
 
-The world-model driver starts fourth, regains first at **37.2417 s** and crosses the line at 37.5469 s. The 0.3052 s is time left on its own clock. This is take five of five, following a 36-seed camera scout. The [recording log](docs/recordings.md) ties each frame to the corresponding take. Download the repository and open the HTML files to play them offline.
+## One decision, nine branches
 
-**What could a 1.2-second score miss?** In a [15-second split-screen film](media/horizon.mp4), both karts aim for the same line. The kart that lifts trails by 3.72 m after 1.2 seconds. Once the same policy takes over, the gap reverses. At 3 seconds it is 40.41 m farther along the track. This mid-race example was selected for the reversal.
+**What could a 1.2-second score miss?** In a [15-second split-screen film](media/horizon.mp4), both karts aim for the same line. The kart using the lift preset trails by 3.72 m after 1.2 seconds. Once the same policy takes over, the gap reverses. At 3 seconds it is 40.41 m farther along the track. This mid-race example was selected for the reversal. [The two presets](docs/horizon.md) change throttle, braking, drift and nitro controls together.
+
+How often does this happen? On a separate panel of 192 points, lift fell behind at 118 and moved ahead by 3 seconds at nine of them. Both branches won at seven of those nine points and both lost at two. [See all 1,728 finishes](docs/horizon.md) · [View the chart](media/horizon.png)
 
 Try the [300 m turn](choices.html?lang=en&scene=fork-bend). Pick a line and pace before revealing the actor's choice. Each of the nine videos comes from the engine, with matching observations and action history before the split. The learned model predicts each tactic's return. [Matching and selection](docs/choices.md)
 
@@ -44,6 +48,12 @@ The [race auditor](src/metrics.py) requires a reversal from behind to more than 
 
 All intervals resample **race seeds**, conditional on the trained models. The three training seeds give limited evidence about optimizer variability. Every formal race starts in a new process after a [reset audit](results/repeatability.csv) found differences within one process.
 
+### The original Double DQN pass
+
+> At 35.44 seconds, the driver retakes first with 1.66 seconds left. The replay lets you jump to each pass, inspect the nine action values and scrub through the gap to each opponent. This race was selected for its close finish from a separate [48-seed camera pool](results/camera.csv).
+
+[Full lap](https://gavinqzhang.github.io/stk-racing-lab/media/full-race.mp4) · [A fourth-place finish](https://gavinqzhang.github.io/stk-racing-lab/media/benchmark.mp4) · [Frame data](media/full-race.csv) · [Download the Double DQN agent](https://gavinqzhang.github.io/stk-racing-lab/agents/stk-racing-lab.zip) · [Replay GIF](media/pass.gif)
+
 ## Can imitation or a world model save training time?
 
 Each method gets the same steering layer and three runs of 1,536 races. The screen requires two successive checkpoints to meet the finish and win targets. A separate test pairs 100 fresh starting draws at each difficulty.
@@ -55,7 +65,7 @@ Each method gets the same steering layer and three runs of 1,536 races. The scre
 | Differentiable world model | 48, 48, missed | 134 / 300 | [59 / 100](agents/world.zip) |
 | World model then PPO | 48, 48, 1,536 | 137 / 300 | [50 / 100](agents/warm.zip) |
 
-With a trained Double DQN teacher, cloning reached the screen target most consistently. Two early students still met the thresholds on the independent test. After the full budget, the mean gain over PPO was 12.0 percentage points, with a paired 95% interval of +3.7 to +20.3 points across race seeds. The students spent more time off the road. The last column reports individual models chosen before testing. Three runs give limited evidence about retraining variance.
+With a trained Double DQN teacher, cloning reached the screen target most consistently. Two early students still met the thresholds on the independent test. After the full budget, the mean gain over PPO was 12.0 percentage points, with a paired 95% interval of +3.7 to +20.3 points across race seeds. The off-road share rose from about 3.1% to 4.9%. The last column reports individual models chosen before testing. Three runs give limited evidence about retraining variance.
 
 The first 48 races include 24 demonstrations. Their 19–21 seconds of active training exclude prior teacher development and 192 screening races. Both early successes in the hybrid arm occurred before PPO took over. [Timing study](docs/imagination.md) · [Individual results](results/efficiency/summary.csv) · [Paired intervals](results/efficiency/paired.csv)
 
@@ -71,7 +81,7 @@ A separate driver, world-37, learned through four imagined decisions at a time. 
 
 ![The training dip, matched actor swaps and three controller interventions](media/regression.png)
 
-This selected regression is a retrospective study of one training initialization. Open `failure.html` in the extracted release to explore every result at both difficulty levels, switch individual control rules and compare the model and engine scores at six checkpoints.
+This selected regression is a retrospective study of one training initialization. Keeping the four-step horizon and removing the terminal value from batch five gave a paired gain of 16.3 percentage points at batch eight (95% CI +11.3 to +21.4). [Intervention and limitations](docs/tail.md) Open `failure.html` in the extracted release to explore every result at both difficulty levels, switch individual control rules and compare the model and engine scores at six checkpoints.
 
 ## Going beyond the first track and difficulty
 
@@ -91,7 +101,7 @@ source .venv/bin/activate
 python -m pip install -r requirements-play.txt
 export SUPERTUXKART_DATADIR=/path/to/SuperTuxKart-1.5-linux-x86_64
 python -m scripts.smoke
-python -m scripts.play --seed 9000 --trace runs/race.csv
+python -m scripts.play --method specialist --difficulty 2 --seed 31067 --trace runs/race.csv
 ```
 
 For the live telemetry view, use a graphical session with Tk and OpenGL. To watch offline, open `index.html` with the adjacent `media/` directory intact.

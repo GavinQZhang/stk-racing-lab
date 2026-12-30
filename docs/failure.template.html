@@ -88,12 +88,12 @@ td{font-family:var(--mono)}
 .grid :focus-visible{z-index:1}
 #seed{display:block;font:13px var(--mono);padding-top:9px;border-top:1px solid var(--edge)}
 #pair{gap:6px 15px;margin-top:6px;font-size:13px}
-#notes,footer{border-top:1px solid var(--edge);padding:21px 0}
-#notes td{font-size:13px}
+#notes,#tail,footer{border-top:1px solid var(--edge);padding:21px 0}
+#notes td,#tail td{font-size:13px}
 footer{border-bottom:0}
 footer p{max-width:85ch;margin:0}
 @media(max-width:960px){
- #lab,.hero,#notes{grid-template-columns:1fr;gap:17px}
+ #lab,.hero,#notes,#tail{grid-template-columns:1fr;gap:17px}
  .hero>div+div{width:100%;max-width:620px;justify-self:center}
  .hero{padding-top:16px}
  #mode>small{width:100%;padding-bottom:10px}
@@ -108,7 +108,7 @@ footer p{max-width:85ch;margin:0}
  #races{padding:12px}
  #score strong{font-size:27px}
  #score b{font-size:16px}
- #trend,#notes td{font-size:12px}
+ #trend,#notes td,#tail td{font-size:12px}
  .pairs,.boards{gap:10px}
  .pairs button{padding-inline:3px}
  .entry{gap:5px;padding-inline:7px;font-size:13px}
@@ -126,9 +126,9 @@ footer p{max-width:85ch;margin:0}
 </head>
 <body>
 <main>
-<header><a class="brand" data-local href="index.html">STK RACING LAB</a>
-<nav><a data-local href="lab.html" data-t="世界模型实验|Model lab"></a>
-<a data-local href="challenge.html" data-t="赛道挑战|Race challenge"></a>
+<header><a class="brand" data-local href="__BASE__index.html">STK RACING LAB</a>
+<nav><a data-local href="__BASE__lab.html" data-t="世界模型实验|Model lab"></a>
+<a data-local href="__BASE__challenge.html" data-t="赛道挑战|Race challenge"></a>
 <button id="lang">EN</button></nav></header>
 <section class="split hero">
 <div><span class="tag">LIGHTHOUSE　/　WORLD-37</span>　<small data-t="单次训练复盘|Selected run"></small>
@@ -181,6 +181,7 @@ footer p{max-width:85ch;margin:0}
 </article>
 </section>
 __GAP_PANEL__
+__TAIL_PANEL__
 <footer>
 <p data-t="我们看到成绩后才选中这次训练。调换决策能定位这次失利，无法单独判定哪一步训练出了问题。后续实验预先指定了比较指标，使用新的比赛种子。|We picked this run after seeing the scores. Swaps locate the driving failure but cannot isolate the training error. The follow-up specifies its comparison in advance and uses fresh race seeds."></p>
 <a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/docs/guarded.md" data-t="查看独立实验设计 ↗|Follow-up design ↗"></a>

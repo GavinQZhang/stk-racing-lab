@@ -111,9 +111,15 @@ function driver(name){
  const labels={
   ai:['内置 AI','Native AI'], pursuit:['中心线追踪','Centerline pursuit'],rule:['调优规则','Tuned rule'],random:['随机战术','Random tactics'],
   deployed:['原版 Double DQN','Original Double DQN'],'line-rule':['走线优化 + 规则','Line + rule'],'line-ddqn':['走线优化 + DDQN','Line + DDQN'],
-  'sprint-rule':['进阶固定规则','Sprint rule'],'all-vote':['全部模型投票','All-model vote']};
+  'sprint-rule':['进阶固定规则','Sprint rule'],'all-vote':['全部模型投票','All-model vote'],
+  safe:['固定策略 · Safe','Fixed · Safe'],arc:['固定策略 · ARC','Fixed · ARC'],specialist:['困难组专用车手','Level 2 specialist']};
  if(labels[name])return pick(labels[name]);
  const [kind,mode,seed]=name.split('-');
+ if(current==='sectors'){
+   const title=kind==='context'?pick(['情境 PPO','Context PPO']):pick(['静态 PPO','Static PPO']);
+   const run=mode==='vote'?pick(['投票','vote']):mode;
+   return title+' · '+run+(group.winners[kind]===name?pick([' · 入选',' · selected']):'')
+ }
  if(current==='transfer'){
    const title={source:pick(['原策略','Source']),stay:pick(['留在 L1','Stay L1']),fresh:pick(['重训 L2','Fresh L2']),tune:'PPO · L2',assist:'CV-PPO · L2',soft:'SAC · L2'}[kind];
    return title+' · '+mode+' / '+Number(seed)+(group.winners['2']===name?pick([' · 入选',' · selected']):'')
@@ -158,7 +164,7 @@ function refresh(reset=false){
  if(!Object.hasOwn(docs,current))current='primary';
  group=docs[current];
  const levels=Object.keys(group.levels);
- if(!levels.includes(level))level=['sprint','efficiency','transfer'].includes(current)?'2':'1';
+ if(!levels.includes(level))level=['sprint','efficiency','transfer','sectors'].includes(current)?'2':'1';
  set=group.levels[level];
  const drivers=Object.keys(set.data);
  if(reset||!drivers.includes(left)||!drivers.includes(right)||left===right)[left,right]=group.pair;
@@ -167,7 +173,7 @@ function refresh(reset=false){
  select('A',drivers,left,driver);select('B',drivers,right,driver);
  el('hint').textContent=pick(group.hint);
  el('csv').href='__BASE__'+group.file;
- const film={sprint:'hard.html',efficiency:'world.html'}[current]||'index.html';
+ const film=group.film||'index.html';
  el('back').href='__BASE__'+film+(en?'?lang=en':'');
  if(el('time'))el('time').href='__BASE__lab.html?view=time'+(en?'&lang=en':'');
  el('n').textContent='N = '+set.seeds.length;
@@ -251,6 +257,7 @@ function detail(num){
    add(list,'span',pick(['离道 ','Off road '])+off.toFixed(2)+'%','muted');
    let method=current==='efficiency'&&name!=='sprint-rule'?'timed/'+name:name;
    if(current==='transfer'&&!['ai','deployed','sprint-rule'].includes(name))method='transfer/'+name;
+   if(current==='sectors'&&!['ai','specialist','sprint-rule'].includes(name))method='sectors/'+name;
    if(name.startsWith('line-'))method=(name==='line-rule'?'rule':'deployed')+' --profile results/line/profile.json';
    add(row,'div','python -m scripts.play --difficulty '+level+' --seed '+seed+' --method '+method,'cmd');
  }

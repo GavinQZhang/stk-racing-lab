@@ -3,6 +3,7 @@
 *.csv text eol=lf
 *.md text eol=lf
 *.json text eol=lf
+*.vtt text eol=lf
 *.npz binary
 *.zip binary
 *.mp4 binary

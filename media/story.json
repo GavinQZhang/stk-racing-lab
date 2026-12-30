@@ -1,0 +1,345 @@
+{
+  "fps": 30,
+  "frames": 2460,
+  "cuts": [
+    {
+      "shot": "launch",
+      "file": "full-race.mp4",
+      "seed": 12041,
+      "level": 1,
+      "method": "full-73",
+      "output_first": 0,
+      "output_frames": 102,
+      "source_first": 72,
+      "source_last": 173,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "2ac79bdb663f4ced9cf4c6ed625c74fbe7217ec69251589c0cdde977d869e8ee",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        0.4417,
+        3.8083
+      ]
+    },
+    {
+      "shot": "pass",
+      "file": "full-race.mp4",
+      "seed": 12041,
+      "level": 1,
+      "method": "full-73",
+      "output_first": 102,
+      "output_frames": 87,
+      "source_first": 220,
+      "source_last": 306,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "2ac79bdb663f4ced9cf4c6ed625c74fbe7217ec69251589c0cdde977d869e8ee",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        5.375,
+        8.2417
+      ]
+    },
+    {
+      "shot": "charge",
+      "file": "full-race.mp4",
+      "seed": 12041,
+      "level": 1,
+      "method": "full-73",
+      "output_first": 189,
+      "output_frames": 138,
+      "source_first": 674,
+      "source_last": 811,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "2ac79bdb663f4ced9cf4c6ed625c74fbe7217ec69251589c0cdde977d869e8ee",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        20.5083,
+        25.075
+      ]
+    },
+    {
+      "shot": "finish",
+      "file": "full-race.mp4",
+      "seed": 12041,
+      "level": 1,
+      "method": "full-73",
+      "output_first": 327,
+      "output_frames": 186,
+      "source_first": 1081,
+      "source_last": 1173,
+      "fps": 30,
+      "frames_per_sample": 2,
+      "still_frames": 0,
+      "video_sha256": "2ac79bdb663f4ced9cf4c6ed625c74fbe7217ec69251589c0cdde977d869e8ee",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        34.075,
+        37.1417
+      ]
+    },
+    {
+      "shot": "policy",
+      "file": "full-race.mp4",
+      "seed": 12041,
+      "level": 1,
+      "method": "full-73",
+      "output_first": 513,
+      "output_frames": 225,
+      "source_first": 321,
+      "source_last": 545,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "2ac79bdb663f4ced9cf4c6ed625c74fbe7217ec69251589c0cdde977d869e8ee",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        8.7417,
+        16.2083
+      ]
+    },
+    {
+      "shot": "setback",
+      "file": "benchmark.mp4",
+      "seed": 9000,
+      "level": 1,
+      "method": "full-73",
+      "output_first": 738,
+      "output_frames": 135,
+      "source_first": 120,
+      "source_last": 164,
+      "fps": 10,
+      "frames_per_sample": 3,
+      "still_frames": 0,
+      "video_sha256": "7599d848e0920284dafd455529d93686cbd901cbdbc72c2f04729fd0b4932cc1",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        10.175,
+        14.575
+      ]
+    },
+    {
+      "shot": "test1",
+      "file": "benchmark.mp4",
+      "seed": 9000,
+      "level": 1,
+      "method": "full-73",
+      "output_first": 873,
+      "output_frames": 225,
+      "source_first": 373,
+      "source_last": 447,
+      "fps": 10,
+      "frames_per_sample": 3,
+      "still_frames": 0,
+      "video_sha256": "7599d848e0920284dafd455529d93686cbd901cbdbc72c2f04729fd0b4932cc1",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        35.475,
+        42.875
+      ],
+      "test_wins": [
+        [
+          "Double DQN",
+          18,
+          30
+        ],
+        [
+          "固定规则",
+          18,
+          30
+        ],
+        [
+          "原生 AI",
+          6,
+          30
+        ],
+        [
+          "随机战术",
+          2,
+          30
+        ]
+      ]
+    },
+    {
+      "shot": "duel",
+      "file": "hard.mp4",
+      "seed": 31293,
+      "level": 2,
+      "method": "sac-mixed-vote",
+      "output_first": 1098,
+      "output_frames": 192,
+      "source_first": 772,
+      "source_last": 963,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "79b8eea7356dc35f82a914623bebb4bbcd61c5a4bd3afe20a3911cc3dbfa7bc6",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        23.775,
+        30.1417
+      ]
+    },
+    {
+      "shot": "test2",
+      "file": "hard.mp4",
+      "seed": 31293,
+      "level": 2,
+      "method": "sac-mixed-vote",
+      "output_first": 1290,
+      "output_frames": 192,
+      "source_first": 997,
+      "source_last": 1188,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "79b8eea7356dc35f82a914623bebb4bbcd61c5a4bd3afe20a3911cc3dbfa7bc6",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        31.275,
+        37.6417
+      ],
+      "test_wins": [
+        [
+          "难度 2 专项车手",
+          100,
+          150
+        ],
+        [
+          "Sprint 固定规则",
+          69,
+          150
+        ],
+        [
+          "原生 AI",
+          37,
+          150
+        ]
+      ]
+    },
+    {
+      "shot": "world",
+      "file": "world.mp4",
+      "seed": 41181,
+      "level": 2,
+      "method": "world-37-064",
+      "output_first": 1482,
+      "output_frames": 210,
+      "source_first": 733,
+      "source_last": 942,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "da0e746f38e57c7be15904ff7a648a081d13af31bbc34a872947befbb9a1056f",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        22.475,
+        29.4417
+      ]
+    },
+    {
+      "shot": "fork",
+      "file": "fork-traffic.mp4",
+      "seed": 41201,
+      "level": 2,
+      "method": "world-37-064",
+      "output_first": 1692,
+      "output_frames": 288,
+      "source_first": 0,
+      "source_last": 143,
+      "fps": 30,
+      "frames_per_sample": 2,
+      "still_frames": 0,
+      "video_sha256": "bad3c0480bd33d6fb8252b10f87b0a9f361f3c100813ec8712efd0c3fcac3cdf",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        4.2417,
+        9.0083
+      ]
+    },
+    {
+      "shot": "pair",
+      "file": "fork-traffic.mp4",
+      "seed": 41201,
+      "level": 2,
+      "method": "world-37-064",
+      "output_first": 1980,
+      "output_frames": 288,
+      "source_first": 18,
+      "source_last": 89,
+      "fps": 30,
+      "frames_per_sample": 2,
+      "still_frames": 144,
+      "video_sha256": "bad3c0480bd33d6fb8252b10f87b0a9f361f3c100813ec8712efd0c3fcac3cdf",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        4.8417,
+        7.2083
+      ],
+      "actions": [
+        4,
+        0
+      ]
+    },
+    {
+      "shot": "flag",
+      "file": "world.mp4",
+      "seed": 41181,
+      "level": 2,
+      "method": "world-37-064",
+      "output_first": 2268,
+      "output_frames": 102,
+      "source_first": 1085,
+      "source_last": 1186,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 0,
+      "video_sha256": "da0e746f38e57c7be15904ff7a648a081d13af31bbc34a872947befbb9a1056f",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        34.2083,
+        37.575
+      ]
+    },
+    {
+      "shot": "links",
+      "file": "world.mp4",
+      "seed": 41181,
+      "level": 2,
+      "method": "world-37-064",
+      "output_first": 2370,
+      "output_frames": 90,
+      "source_first": 1186,
+      "source_last": 1186,
+      "fps": 30,
+      "frames_per_sample": 1,
+      "still_frames": 89,
+      "video_sha256": "da0e746f38e57c7be15904ff7a648a081d13af31bbc34a872947befbb9a1056f",
+      "development": false,
+      "output_sample_phase": 0,
+      "race_time_s": [
+        37.575,
+        37.575
+      ]
+    }
+  ],
+  "scene_id": "fork-traffic",
+  "output_sha256": "ec75331419b29d92576cab85a9d1cc5a16baa18058e839b18d4ff81eeabdf385"
+}

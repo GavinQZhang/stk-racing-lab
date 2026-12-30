@@ -1,0 +1,41 @@
+{
+  "method": "sac-mixed-vote",
+  "difficulty": 2,
+  "fps": 30,
+  "seed": 31293,
+  "engine_seed": 23016,
+  "steps": 1189,
+  "start": 4,
+  "finished": 1,
+  "truncated": 0,
+  "rank": 1,
+  "win": 1,
+  "finish_s": 37.6144,
+  "max_progress_m": 880.417,
+  "progress_m": 880.417,
+  "passes": 3,
+  "late_passes": 3,
+  "offroad": 0.024779,
+  "rescues": 0,
+  "events": [
+    {
+      "rival": 2,
+      "ahead_s": 9.075,
+      "confirmed_s": 10.075,
+      "rank": 3
+    },
+    {
+      "rival": 1,
+      "ahead_s": 15.042,
+      "confirmed_s": 16.042,
+      "rank": 2
+    },
+    {
+      "rival": 0,
+      "ahead_s": 33.075,
+      "confirmed_s": 34.075,
+      "rank": 1
+    }
+  ],
+  "action_scores": "probabilities"
+}

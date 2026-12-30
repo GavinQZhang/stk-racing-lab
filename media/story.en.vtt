@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.400
+Double DQN starts fourth against three
+native AI karts.
+
+00:00:03.400 --> 00:00:06.300
+A pass needs a lead above 0.5 m for one
+second.
+
+00:00:06.300 --> 00:00:10.900
+Two more passes put the red kart in the
+lead.
+
+00:00:10.900 --> 00:00:13.633
+Blue leads on the final straight.
+
+00:00:13.633 --> 00:00:17.100
+Red retakes first with 1.66 s to go.
+
+00:00:17.100 --> 00:00:20.867
+Every 0.3 s the network picks a line and a
+pace.
+
+00:00:20.867 --> 00:00:24.600
+The controller adjusts steering, drift and
+nitro every 0.1 s.
+
+00:00:24.600 --> 00:00:29.100
+The same driver passes a rival on another
+seed but finishes fourth.
+
+00:00:29.100 --> 00:00:32.600
+Level 1, 30 races. Native AI wins six,
+random tactics two.
+
+00:00:32.600 --> 00:00:36.600
+Double DQN and the fixed rule each win 18.
+
+00:00:36.600 --> 00:00:39.800
+Level 2 changes both opponents and kart
+physics.
+
+00:00:39.800 --> 00:00:43.000
+A discrete SAC ensemble won qualification.
+
+00:00:43.000 --> 00:00:46.200
+In 150 paired hard races, the specialist
+wins 100.
+
+00:00:46.200 --> 00:00:49.400
+The Sprint rule wins 69 and native AI wins
+37.
+
+00:00:49.400 --> 00:00:53.000
+Another driver trains with four-step world
+model forecasts.
+
+00:00:53.000 --> 00:00:56.400
+In a race, the policy picks tactics
+directly.
+
+00:00:56.400 --> 00:01:00.000
+Nine engine runs share the same observed
+history.
+
+00:01:00.000 --> 00:01:02.400
+Each holds one tactic for four decisions.
+
+00:01:02.400 --> 00:01:06.000
+The policy resumes. Green marks its first
+choice.
+
+00:01:06.000 --> 00:01:10.733
+The policy's pick is on the left, the
+comparison on the right.
+
+00:01:10.733 --> 00:01:15.600
+We picked the widest measured gap. This
+score covers only 1.2 s.
+
+00:01:15.600 --> 00:01:19.000
+Back in the selected race, red retakes
+first.
+
+00:01:19.000 --> 00:01:22.000
+Replay the lap, try a tactic or check the
+race logs.

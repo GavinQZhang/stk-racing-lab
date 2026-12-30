@@ -16,6 +16,7 @@ from urllib.parse import quote
 import numpy as np
 
 from scripts.plan_race import sample
+from scripts.replay import sector_ready
 from src.isolation import isolated
 from src.race import race_seed
 from src.sectors import (
@@ -400,6 +401,11 @@ def build(root, dest):
         ],
     }
     page = (root / "docs/challenge.template.html").read_text()
+    sector = scores_link = ""
+    if sector_ready(root):
+        sector = '<a data-local href="__BASE__sectors.html" data-t="八次决策|Eight decisions"></a>'
+        scores_link = '<a data-local href="__BASE__sectors.html" data-t="查看独立测试结果 ↗|See the independent evaluation ↗"></a>'
+    page = page.replace("__SECTOR_LINK__", sector).replace("__TEST_LINK__", scores_link)
     js = (root / "docs/track.js").read_text()
     if (
         page.count("__TRACK_JS__") != 1

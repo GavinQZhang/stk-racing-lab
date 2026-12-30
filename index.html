@@ -123,11 +123,41 @@ a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 @media(max-width:365px){.controls{gap:6px}.race-nav{font-size:11px}nav{gap:7px}.steps{gap:4px}.steps button{font-size:12px}.mono{font-size:10px}nav button{padding:4px 7px}}
 @media(min-width:761px) and (max-width:1140px){.race-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 5px}.race-nav a:last-child:not([aria-current]){margin-left:0}.race-nav a{padding:8px 0 6px}}
 @media(max-width:760px){.race-nav a{padding:5px 0 4px}.race-nav{padding:5px 0}}
+#reel:not([open]){display:none}
+#reel{margin:auto;width:min(96vw,1100px);max-width:none;max-height:96vh;max-height:96dvh;padding:0;background:var(--panel);border:1px solid var(--rule);border-radius:10px;color:var(--ink)}
+#reel::backdrop{background:#030a11e8}
+#reel .row{padding:10px 14px;gap:12px;font-size:14px;justify-content:space-between}
+#reel .row a{color:var(--mint)}
+#reel select{margin-left:auto;background:var(--bg)}
+#reel button{font-size:14px;font-weight:700}
+#reel video{max-height:calc(95vh - 140px);max-height:calc(95dvh - 140px);cursor:auto;background:black}
+#reel video:fullscreen{max-height:100vh}
+#reel video::cue{background:#04101beb;color:#fff}
+#reelText{display:grid;place-items:center;min-height:65px;padding:5px 14px;text-align:center;font-size:clamp(14px,1.75vw,19px);line-height:1.4;font-weight:500}
+#reelText[hidden]{display:none}
+.cup{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px 28px;border-left:3px solid var(--mint);background:var(--panel);margin-top:15px;padding:13px 18px;color:var(--muted);font-size:13px}
+.cup strong{display:inline-block;vertical-align:middle;color:var(--mint);font:italic bold 30px Arial}
+.cup b{font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.cup .row{justify-content:center;gap:6px 12px;font-size:12px}
+.cup .download{display:block;margin-bottom:5px;text-align:center;background:var(--mint);color:var(--bg);padding:6px 12px;border-radius:5px;font-weight:bold}
+.cup .download:hover{background:white}
+@media(max-width:800px){.cup{grid-template-columns:auto 1fr;gap:8px 14px;padding:10px 12px;font-size:12px}.cup .tag{font-size:11px}.cup strong{font-size:24px}.cup b{font-size:13px}.cup>div:nth-child(2){grid-area:2/1/3/3}.cup-links{justify-self:end}.cup .download{padding:6px}.cup .row{gap:5px;font-size:11px}}
+@media(max-width:370px){.cup{grid-template-columns:1fr;gap:7px}.cup>div:nth-child(2){grid-area:auto}.cup-links{justify-self:stretch}}
+@media(max-width:560px),(max-height:480px){#reel{width:98vw}#reel .row{padding:6px 8px;gap:6px;font-size:12px}#reel button{padding:6px 9px}#reel .tag{display:none}#reel video{max-height:calc(95vh - 112px);max-height:calc(95dvh - 112px)}#reelText{min-height:54px;font-size:14px;padding-inline:8px}}
 </style>
 </head>
 <body><main>
-<header><div class="brand"><i class="slash"></i>STK RACING LAB</div><nav><a class="featured" href="media/showcase.mp4" data-zh="看精华短片 ↗" data-en="Watch the reel ↗">看精华短片 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-zh="方法与复现" data-en="Methods">方法与复现</a><a id="explore" data-i18n href="compare.html?p=primary&d=1" data-zh="策略对比 ↗" data-en="Compare ↗">策略对比 ↗</a><button id="lang">EN</button></nav></header>
-<div class="race-nav"><a href="index.html" aria-current="page" data-i18n data-zh="DDQN · 末段反超" data-en="DDQN · Late pass">DDQN · 末段反超</a><a href="world.html" data-i18n data-zh="世界模型 · 实跑" data-en="World model · Race">世界模型 · 实跑</a><a href="choices.html" data-i18n data-zh="你来选战术 ↗" data-en="Pick a tactic ↗">你来选战术 ↗</a><a href="failure.html" data-i18n data-zh="退化复盘" data-en="Why it slowed">退化复盘</a><a href="lab.html" data-i18n data-zh="九战术实验" data-en="Tactic lab">九战术实验</a></div>
+<header><div class="brand"><i class="slash"></i>STK RACING LAB</div><nav><a class="featured" href="media/story.mp4" data-zh="82 秒项目短片 ↗" data-en="82 s reel ↗">82 秒项目短片 ↗</a><a href="https://github.com/GavinQZhang/stk-racing-lab" data-zh="方法与复现" data-en="Methods">方法与复现</a><a id="explore" data-i18n href="compare.html?p=primary&d=1" data-zh="策略对比 ↗" data-en="Compare ↗">策略对比 ↗</a><button id="lang">EN</button></nav></header>
+<div class="race-nav"><a href="index.html" aria-current="page" data-i18n data-zh="DDQN · 末段反超" data-en="DDQN · Late pass">DDQN · 末段反超</a><a href="world.html" data-i18n data-zh="世界模型 · 冲刺" data-en="World model · Finish">世界模型 · 冲刺</a><a href="hard.html" data-i18n data-zh="困难组 · SAC" data-en="Hard · SAC">困难组 · SAC</a><a href="choices.html" data-i18n data-zh="你来选战术 ↗" data-en="Pick a tactic ↗">你来选战术 ↗</a><a href="failure.html" data-i18n data-zh="退化复盘" data-en="Why it slowed">退化复盘</a><a href="lab.html" data-i18n data-zh="九战术实验" data-en="Tactic lab">九战术实验</a></div>
+<dialog id="reel" aria-labelledby="reelTitle">
+<div class="row"><span class="tag" id="reelTitle" data-zh="项目短片" data-en="Project film">项目短片</span>
+<a id="reelDirect" href="media/story.mp4" target="_blank" rel="noopener" data-zh="直接打开 MP4 ↗" data-en="Open MP4 ↗">直接打开 MP4 ↗</a>
+<select id="reelLang" aria-label="字幕 / Subtitles"><option value="zh-CN">中文字幕</option><option value="en">English</option><option value="" data-zh="关闭字幕" data-en="Subtitles off">关闭字幕</option></select>
+<button type="button" id="reelClose" data-zh="关闭 ×" data-en="Close ×" autofocus>关闭 ×</button></div>
+<video id="reelVideo" controls playsinline muted preload="none" aria-label="STK Racing Lab"></video>
+<div id="reelText" aria-live="off" dir="auto"></div>
+</dialog>
+
 <div class="title"><div><div class="tag">01 / LIGHTHOUSE &nbsp; · &nbsp; DOUBLE DQN</div>
 <h1 data-zh="末位发车，冲线前夺回第一" data-en="From fourth to a late pass for the win">末位发车，冲线前夺回第一</h1>
 <div class="meta mono" id="run"></div></div><div class="result"><div class="tag2" data-zh="本场终点名次" data-en="FINAL POSITION">本场终点名次</div><strong id="finish"></strong></div></div>
@@ -371,11 +401,78 @@ if(params.has('t')&&Number.isFinite(+params.get('t'))){
   if(f>=0)go(f);
 }
 document.addEventListener('keydown',e=>{
+  if(el('reel').open)return;
   if(document.fullscreenElement||['BUTTON','SELECT','INPUT','A'].includes(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();toggle()}
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     e.preventDefault();video.pause();go(index+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?1:meta.fps))
   }
-})
+});
+function setupReel(captions){
+  const dialog=el('reel'),link=document.querySelector('header nav a.featured');
+  if(!dialog.showModal||!captions.en)return;
+  const movie=el('reelVideo'),select=el('reelLang'),tracks={};
+  link.setAttribute('aria-haspopup','dialog');
+  movie.src=link.href;
+  let native=false;
+  try{
+    for(const [lang,cues] of Object.entries(captions)){
+      const track=movie.addTextTrack('subtitles',lang==='en'?'English':'中文',lang);
+      tracks[lang]=track;
+      for(const [start,end,line] of cues){
+        const cue=new VTTCue(start,end,line);
+        cue.snapToLines=false;cue.line=13;
+        track.addCue(cue);
+      }
+    }
+    native=true;
+  }catch{
+    for(const track of Object.values(tracks))track.mode='disabled';
+  }
+  // Keep translated subtitles below the picture, clear of the burned-in telemetry.
+  // A native fullscreen video cannot display its sibling, so use its own cues there.
+  const full=()=>document.fullscreenElement===movie||movie.webkitDisplayingFullscreen;
+  function text(){
+    const cue=captions[select.value]?.find(([a,b])=>a<=movie.currentTime&&movie.currentTime<b);
+    const line=(cue?.[2]||'').replace(/\n/g,select.value==='en'?' ':'');
+    if(el('reelText').textContent!==line)el('reelText').textContent=line;
+  }
+  function language(){
+    el('reelText').hidden=!select.value||(native&&!!full());
+    text();
+    if(!native)return;
+    for(const [lang,track] of Object.entries(tracks)){
+      const mode=lang===select.value?(full()?'showing':'hidden'):'disabled';
+      if(track.mode!==mode)track.mode=mode;
+    }
+  }
+  movie.ontimeupdate=movie.onseeked=text;
+  document.addEventListener('fullscreenchange',language);
+  movie.addEventListener('webkitbeginfullscreen',language);
+  movie.addEventListener('webkitendfullscreen',language);
+  if(native)movie.textTracks.onchange=()=>{
+    const active=Object.entries(tracks).find(([,track])=>track.mode==='showing');
+    if(active||full())select.value=active?.[0]||'';
+    if(active&&!full())language();
+  };
+  select.onchange=language;
+  link.onclick=e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+    dialog.showModal();
+    e.preventDefault();
+    simulation=false;video.pause();label();
+    select.value=en?'en':'zh-CN';language();
+    if(movie.ended)movie.currentTime=0;
+    movie.play().catch(()=>{ /* Native controls and the direct MP4 remain available. */ });
+  };
+  el('reelClose').onclick=()=>dialog.close();
+  dialog.onclose=()=>{movie.pause();link.focus({preventScroll:true})};
+  dialog.onclick=e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  };
+}
+setupReel({"zh-CN":[[0.0,3.4,"\u7ea2\u8f66\u4ece\u7b2c\u56db\u4f4d\u53d1\u8f66\uff0c\u5bf9\u6218\u4e09\u540d\u5185\u7f6e AI\u3002"],[3.4,6.3,"\u9886\u5148\u8d85\u8fc7\u534a\u7c73\u5e76\u4fdd\u6301\u4e00\u79d2\uff0c\u624d\u8ba1\u5165\u8d85\u8f66\u3002"],[6.3,10.9,"\u8fde\u8d85\u4e24\u8f86\uff0c\u7ea2\u8f66\u9996\u6b21\u9886\u8dd1\u3002"],[10.9,13.633,"\u6700\u540e\u7684\u76f4\u9053\u4e0a\uff0c\u84dd\u8f66\u6682\u65f6\u9886\u5148\u3002"],[13.633,17.1,"\u7ea2\u8f66\u5728\u51b2\u7ebf\u524d 1.66 \u79d2\u91cd\u56de\u7b2c\u4e00\u3002"],[17.1,20.867,"\u7f51\u7edc\u6bcf 0.3 \u79d2\u9009\u62e9\u8d70\u7ebf\u548c\u901f\u5ea6\u6863\u3002"],[20.867,24.6,"\u63a7\u5236\u5668\u6bcf 0.1 \u79d2\u4fee\u6b63\u8f6c\u5411\u3001\u6f02\u79fb\u548c\u6c2e\u6c14\u3002"],[24.6,29.1,"\u76f8\u540c\u8f66\u624b\u6362\u4e2a\u79cd\u5b50\uff0c\u8d85\u8f66\u540e\u4ecd\u4ee5\u7b2c\u56db\u5b8c\u8d5b\u3002"],[29.1,32.6,"\u96be\u5ea6 1 \u914d\u5bf9\u6d4b\u8bd5\uff0c\u5185\u7f6e AI \u8d62 6 \u573a\uff0c\u968f\u673a\u6218\u672f\u8d62 2 \u573a\u3002"],[32.6,36.6,"Double DQN \u548c\u56fa\u5b9a\u89c4\u5219\u5404\u8d62 18 \u573a\u3002"],[36.6,39.8,"\u96be\u5ea6 2 \u540c\u65f6\u6539\u53d8\u5bf9\u624b\u548c\u8f66\u8f86\u7269\u7406\u3002"],[39.8,43.0,"\u8d44\u683c\u8d5b\u9009\u51fa\u4e86\u79bb\u6563 SAC \u7ec4\u5408\u8f66\u624b\u3002"],[43.0,46.2,"\u56f0\u96be\u7ec4\u914d\u5bf9 150 \u573a\uff0c\u4e13\u9879\u8f66\u624b\u8d62 100 \u573a\u3002"],[46.2,49.4,"\u540c\u7ec4\u56fa\u5b9a\u89c4\u5219\u8d62 69 \u573a\uff0c\u5185\u7f6e AI \u8d62 37 \u573a\u3002"],[49.4,53.0,"\u53e6\u4e00\u540d\u8f66\u624b\u8bad\u7ec3\u65f6\u7528\u4e16\u754c\u6a21\u578b\u9884\u6d4b\u672a\u6765\u56db\u6b65\u3002"],[53.0,56.4,"\u5b9e\u8dd1\u65f6\u7b56\u7565\u7f51\u7edc\u76f4\u63a5\u9009\u6218\u672f\u3002"],[56.4,60.0,"\u4e5d\u6b21\u5f15\u64ce\u5b9e\u8dd1\uff0c\u6838\u5bf9\u5206\u5c94\u524d\u7684\u89c2\u6d4b\u548c\u52a8\u4f5c\u3002"],[60.0,62.4,"\u6bcf\u4e2a\u5206\u652f\u56fa\u5b9a\u4e00\u9879\u6218\u672f\uff0c\u6267\u884c\u56db\u6b21\u3002"],[62.4,66.0,"\u4ea4\u56de\u7b56\u7565\u3002\u7eff\u6846\u662f\u6700\u521d\u7684\u9996\u9009\u3002"],[66.0,70.733,"\u5de6\u8fb9\u662f\u7b56\u7565\u9996\u9009\uff0c\u53f3\u8fb9\u662f\u5bf9\u7167\u3002"],[70.733,75.6,"\u6309\u5b9e\u6d4b\u56de\u62a5\u5dee\u9009\u62e9\u5bf9\u7167\u3002\u77ed\u671f\u56de\u62a5\u65e0\u6cd5\u5224\u5b9a\u6574\u573a\u80dc\u8d1f\u3002"],[75.6,79.0,"\u56de\u5230\u5c55\u793a\u8d5b\uff0c\u7ea2\u8f66\u5728\u7ec8\u70b9\u524d\u593a\u56de\u7b2c\u4e00\u3002"],[79.0,82.0,"\u56de\u770b\u6bd4\u8d5b\uff0c\u5c1d\u8bd5\u6218\u672f\uff0c\u6838\u5bf9\u9010\u573a\u6570\u636e\u3002"]],"en":[[0.0,3.4,"Double DQN starts fourth against three\nnative AI karts."],[3.4,6.3,"A pass needs a lead above 0.5 m for one\nsecond."],[6.3,10.9,"Two more passes put the red kart in the\nlead."],[10.9,13.633,"Blue leads on the final straight."],[13.633,17.1,"Red retakes first with 1.66 s to go."],[17.1,20.867,"Every 0.3 s the network picks a line and a\npace."],[20.867,24.6,"The controller adjusts steering, drift and\nnitro every 0.1 s."],[24.6,29.1,"The same driver passes a rival on another\nseed but finishes fourth."],[29.1,32.6,"Level 1, 30 races. Native AI wins six,\nrandom tactics two."],[32.6,36.6,"Double DQN and the fixed rule each win 18."],[36.6,39.8,"Level 2 changes both opponents and kart\nphysics."],[39.8,43.0,"A discrete SAC ensemble won qualification."],[43.0,46.2,"In 150 paired hard races, the specialist\nwins 100."],[46.2,49.4,"The Sprint rule wins 69 and native AI wins\n37."],[49.4,53.0,"Another driver trains with four-step world\nmodel forecasts."],[53.0,56.4,"In a race, the policy picks tactics\ndirectly."],[56.4,60.0,"Nine engine runs share the same observed\nhistory."],[60.0,62.4,"Each holds one tactic for four decisions."],[62.4,66.0,"The policy resumes. Green marks its first\nchoice."],[66.0,70.733,"The policy's pick is on the left, the\ncomparison on the right."],[70.733,75.6,"We picked the widest measured gap. This\nscore covers only 1.2 s."],[75.6,79.0,"Back in the selected race, red retakes\nfirst."],[79.0,82.0,"Replay the lap, try a tactic or check the\nrace logs."]]});
 </script>
 </body></html>

@@ -1,0 +1,21 @@
+{
+  "seed_start": 70000,
+  "qualify": 256,
+  "test": 1000,
+  "camera": 48,
+  "entrants": [
+    "stk-racing-lab.zip",
+    "lighthouse.zip",
+    "sprint.zip",
+    "level-1.zip",
+    "level-2.zip",
+    "ppo-short.zip",
+    "world.zip",
+    "warm.zip",
+    "clone.zip",
+    "adapt.zip",
+    "sectors.zip",
+    "sectors-static.zip"
+  ],
+  "exclude_extra": []
+}

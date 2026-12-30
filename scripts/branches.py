@@ -104,7 +104,8 @@ def advance(env, obs, driver, audit, act):
     return obs, reward, False
 
 
-def branch(job):
+def branch(job, *, wrap_steps=None):
+    """Optionally observe Gym steps during the intervention only."""
     params, d, seed, start, chosen, h = job
     env = make_race(d)
     try:
@@ -145,9 +146,10 @@ def branch(job):
         )
         states = [x]
         rewards = []
+        steps = env if wrap_steps is None else wrap_steps(env)
         for _ in range(h):
             prev = obs
-            obs, reward, boundary = advance(env, obs, driver, audit, chosen)
+            obs, reward, boundary = advance(steps, obs, driver, audit, chosen)
             if boundary:
                 return summary, None
             states.append(features(obs, prev, chosen, driver))
@@ -400,11 +402,16 @@ def run(a):
     compute(a.root, a.out, a.out, bundle=a.bundle)
 
 
-if __name__ == "__main__":
+def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=Path("."))
     p.add_argument("--source", type=Path, default=Path("runs/efficiency"))
-    p.add_argument("--bundle", type=Path, default=Path("runs/efficiency-eval"))
+    p.add_argument(
+        "--bundle",
+        type=Path,
+        help="Actor directory. Collect from runs/efficiency-eval or analyze "
+        "against results/efficiency by default.",
+    )
     p.add_argument("--out", type=Path, default=Path("runs/branches"))
     p.add_argument("--workers", type=int, default=4)
     p.add_argument(
@@ -412,8 +419,14 @@ if __name__ == "__main__":
         type=Path,
         help="Recompute metrics from --out, writing to a separate directory",
     )
-    args = p.parse_args()
+    args = p.parse_args(argv)
     if args.analyze:
-        compute(args.root, args.out, args.analyze)
+        compute(args.root, args.out, args.analyze, bundle=args.bundle)
     else:
+        if args.bundle is None:
+            args.bundle = Path("runs/efficiency-eval")
         run(args)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
 # Can you beat the driver on one lap?
 
-> **Planned interactive demo.** This document describes the compiler and race protocol. The completed branch tree and trained sector policy are outside the current demonstration. To see a recorded race now, open the [Double DQN replay](../index.html).
+> The [6,561 outcomes](../results/challenge/plans.csv) and the [shared race tree](../results/challenge/tree.npz) are available. Adding the interactive recommendation layer requires the frozen sector policy below.
 
 Start fourth against three native drivers. At each of eight points you can choose a line, change the drift plan or delegate the decision to a frozen policy. The player starts at the first decision. Replay the launch, try a different choice or share a plan with a friend. The [option guide](sectors.md) explains how each choice affects the low-level driver.
 

@@ -1,0 +1,9 @@
+{
+  "seeds": [17],
+  "arms": ["race"],
+  "checkpoint": 128,
+  "panel": "test",
+  "n": 512,
+  "primary": ["trained", "safe"],
+  "secondary": ["trained", "reset_300"]
+}

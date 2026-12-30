@@ -1,5 +1,7 @@
 """A photo finish is a single trajectory, with only marked repeats and a hold."""
 
+from pathlib import Path
+
 import pytest
 
 from scripts import finish
@@ -58,3 +60,19 @@ def test_captions_require_the_recorded_timing(lap, error):
         lap.meta["method"] = "world-17-064"
     with pytest.raises(ValueError):
         finish.cuts_for(lap)
+
+
+def test_release_preview():
+    finish.verify_preview(Path(__file__).resolve().parents[1] / "media/finish.gif")
+
+
+def test_preview_cannot_speed_up_the_finish(tmp_path):
+    path = Path(__file__).resolve().parents[1] / "media/finish.gif"
+    data = path.read_bytes()
+    # The frame delay uses little-endian hundredths in the GIF control block.
+    offset = data.index(b"\x21\xf9\x04") + 4
+    assert data[offset : offset + 2] == b"\x0a\x00"
+    corrupt = tmp_path / "fast.gif"
+    corrupt.write_bytes(data[:offset] + b"\x05" + data[offset + 1 :])
+    with pytest.raises(ValueError, match="10 Hz"):
+        finish.verify_preview(corrupt)

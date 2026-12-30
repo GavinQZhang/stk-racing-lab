@@ -7,9 +7,10 @@ Only the final 42 samples play at one third speed, followed by a labeled hold.
 from __future__ import annotations
 
 import argparse
+import subprocess
 from pathlib import Path
 
-from PIL import ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 from scripts import story
 from scripts.story import (
@@ -139,6 +140,58 @@ def verify(root):
     return {"steps": info["frames"], "fps": info["fps"]}
 
 
+def preview(root, dest):
+    """Sample the closing slow-motion segment of the verified film at 10 Hz."""
+    verify(root)
+    # Source 1145 occurs at edit frame 415. Sampling from 414 with the fps
+    # filter picks the midpoint of each triple, beginning with frame 415.
+    graph = (
+        "[0:v]trim=start_frame=414:end_frame=558,setpts=PTS-STARTPTS,"
+        "fps=10,scale=640:-2:flags=lanczos,split[p][v];"
+        "[p]palettegen=stats_mode=diff[pal];"
+        "[v][pal]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle"
+    )
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            *story.FFMPEG,
+            "-y",
+            "-i",
+            root / "media/finish.mp4",
+            "-filter_complex",
+            graph,
+            "-loop",
+            "0",
+            dest,
+        ],
+        check=True,
+    )
+    verify_preview(dest)
+
+
+def verify_preview(path):
+    """Check the actual README asset, including its timing and last hold."""
+    with Image.open(path) as gif:
+        check(
+            gif.format == "GIF" and gif.size == (640, 360) and gif.n_frames == 48,
+            "Expected a 640 × 360, 48-frame GIF",
+        )
+        check(gif.info.get("loop") == 0, "Preview must loop")
+        held = None
+        for i in range(gif.n_frames):
+            gif.seek(i)
+            gif.load()
+            check(gif.info.get("duration") == 100, "Expected a 10 Hz preview")
+            # Frames 43–47 map to edited frames 544–556, all in the hold.
+            if i >= 43:
+                rgb = gif.convert("RGB")
+                if held is None:
+                    held = rgb
+                # The H.264 source is lossy, even during the freeze frame.
+                delta = ImageStat.Stat(ImageChops.difference(held, rgb))
+                check(max(delta.mean) < 1, "End of preview should hold the result")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("."))
@@ -147,6 +200,9 @@ def main():
         "--frame", type=int, help="Export one zero-based output frame to PNG/JPG"
     )
     args = parser.parse_args()
+    if args.dest.suffix == ".gif" and args.frame is None:
+        preview(args.root, args.dest)
+        return
     clips = cuts_for(story.race(args.root, "world"))
     if args.frame is None:
         check(args.dest.suffix == ".mp4", "Please specify an MP4 destination")

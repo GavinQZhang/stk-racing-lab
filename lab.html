@@ -229,8 +229,8 @@ td{white-space:nowrap;font-size:13px}
 <nav>
 <a data-local href="choices.html" data-t="你来选战术 ↗|Pick a tactic ↗"></a>
 <a data-local href="failure.html" data-t="退化复盘 ↗|Why it slowed ↗"></a>
-<a data-local href="world.html" data-t="模型车手 ↗|World race ↗"></a>
-
+<a data-local href="world.html" data-t="世界模型 · 冲刺 ↗|World model · Finish ↗"></a>
+<a data-local href="hard.html" data-t="困难组 · SAC ↗|Hard · SAC ↗"></a>
 <a data-local href="compare.html?p=efficiency" data-t="逐场对比 ↗|Compare ↗"></a>
 <a href="https://github.com/GavinQZhang/stk-racing-lab" data-t="源码|Code"></a>
 <button id="lang">EN</button>
@@ -297,6 +297,15 @@ td{white-space:nowrap;font-size:13px}
 <a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/docs/branches.md" data-t="干预设计 ↗|Intervention design ↗"></a>
 <a href="https://github.com/GavinQZhang/stk-racing-lab/blob/main/src/imagination.py" data-t="世界模型代码 ↗|World model code ↗"></a>
 </div>
+</section>
+
+<section class="section" id="finish">
+<h2 data-t="短时领先，最终能赢吗？|Does an early lead last?"></h2>
+<p data-t="在同一批 192 个起点保持战术 1.2 秒，再让原策略开到终点。对比收油和巡航，收油有 9 次在 1.2 秒时落后、3 秒时反超。其中 7 次两边都夺冠，2 次两边都没夺冠。短片按结果挑选，另用录像种子。|At each of the 192 splits we held a tactic for 1.2 seconds, then resumed the policy until the finish. Lift trailed Cruise at 1.2 seconds and led at 3 seconds in 9 cases. Both won in 7, neither in 2. The film is an outcome-selected example from separate camera seeds."></p>
+<p data-t="按模型最高分选战术，相比随机均选的期望胜率差为 +1.22 个百分点。按 12 个引擎种子配对的 95% 区间为 [-2.49, 4.57]，尚不能确认胜率提升。|Picking the top forecast changed win rate by +1.22 percentage points versus a uniform draw. The paired 95% interval over 12 engine seeds was [-2.49, 4.57], leaving the direction uncertain."></p>
+
+<p class="fine" data-t="另有 27 对分支在这 1.2 秒内的控制指令和实测回报完全一样。模型仍有 26 次给巡航更高分。|For 27 pairs, controls and measured returns matched during the first 1.2 seconds. The model still scored Cruise higher in 26 cases."></p>
+<div class="actions"><a href="media/horizon.mp4" data-t="双画面对照 ↗|Split-screen film ↗"></a><a href="media/horizon.png" data-t="完整对照图 ↗|All splits ↗"></a><a href="results/held-finish/reversal.csv" data-t="反转次数 ↓|Reversal counts ↓"></a><a href="results/held-finish/gains.csv" data-t="配对收益 ↓|Paired gains ↓"></a><a href="results/held-controls/contexts.csv" data-t="控制指令差异 ↓|Control differences ↓"></a></div>
 </section>
 </section>
 <section id="timing" hidden>

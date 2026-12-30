@@ -4,7 +4,7 @@ Run commands from the repository root. Use a new path under `runs/` for each tri
 
 **Quick start.** Open `index.html` for the recorded lap, `compare.html` for paired races or `failure.html` for the [world-37 investigation](directions.md). Keep the adjacent files and directories together. You can view these pages without Python, game data or a network connection.
 
-Sections 1–6 cover the supplied Double DQN policies, racing-line study, recordings and single-run diagnosis. **Stop after section 2** to check the release and replay a race. Sections 7–12 are optional research protocols. Those experiments generate additional data and can require tens of thousands of starts. Their full bundle is outside this release.
+**Stop after section 2** to verify the release and drive one race. Sections 3–13 cover optional training, analysis and media production. Re-running the training protocols can require tens of thousands of starts. The [82-second film](../media/story.mp4) has [Chinese and English captions](recordings.md#captions).
 
 ## 1 · Environment
 
@@ -26,10 +26,11 @@ A CPython 3.11 Conda environment works too. Install only `requirements-play.txt`
 
 ```bash
 python -m pytest -q
-python -m scripts.verify --decode
+python -m scripts.verify --release --decode
 python -m scripts.rematch
 python -m scripts.rematch --study efficiency
 python -m scripts.check_agents
+python -m scripts.play --method specialist --difficulty 2 --seed 31067
 python -m scripts.play --method deployed --seed 9000 --trace runs/first.csv
 python -m scripts.play --method rule --seed 9000
 python -m scripts.play --method ai --seed 9000
@@ -40,9 +41,10 @@ Use the pinned environment above, run Python without `-O` so assertions are acti
 
 | Verification command | Scope |
 | --- | --- |
-| `python -m scripts.verify --decode` | Check Double DQN and the line search. Also check the bundled world-37 diagnostics and the four timed methods, including frozen drivers, held-action forecasts, the recording ledger, the six interactive pages and all eleven related video files. |
+| `python -m scripts.verify --release --decode` | Recommended. Recompute all included studies, verify the selections, rebuild the competition packages and pages and decode every published film. Reports which studies are included. |
+| `python -m scripts.verify --decode` | Core audit of Double DQN, the line search, world-37 diagnostics and four timed methods. |
 | `python -m scripts.verify --base-only --decode` | Limit the audit to Double DQN, line search and the original players and video. |
-| `python -m scripts.verify --complete --decode` | Requires the complete follow-up experiments, actors, pages and videos. Expected to stop on this smaller release. |
+| `python -m scripts.verify --complete --decode` | Extended research suite. Requires six whole-line runs and the full guarded-gradient panel. These two extended experiments are outside this release. |
 | `python -m scripts.verify --replay-training` | Optional replay of Sector PPO optimization. Requires the sector training records and a compatible PyTorch CPU environment. Incompatible with `--base-only`. |
 
 The timing comparison uses [frozen actor weights](../results/efficiency/frozen.json). The first command below runs the full-budget world-only driver at level 2. The second command compares the four downloadable policies with the fixed control on the first independent test seed.
@@ -117,10 +119,21 @@ python -m scripts.scout --out runs/camera.csv
 python -m scripts.play --fps 30 --seed 12041 --method initial --record runs/initial.mp4
 python -m scripts.play --fps 30 --seed 12041 --record runs/final.mp4
 python -m scripts.play --fps 10 --seed 9000 --record runs/benchmark.mp4
+```
+
+The [original cut](../scripts/showcase.py) assumes a completed initial lap and a trained win with three confirmed passes. Check your sidecar JSONs before using it. If a capture differs, keep its raw telemetry and video together as a separate result. Omitting `--moment` uses the last pass in the new take.
+
+```bash
 python -m scripts.showcase --before runs/initial.mp4 --after runs/final.mp4 \
-  --anchor runs/benchmark.mp4 --moment 36.15 --dest runs/films
+  --anchor runs/benchmark.mp4 --dest runs/films
+python -m scripts.plots --dest runs/plots-new --trace runs/films/full-race.csv
+```
+
+To reproduce the published chart and player without recording anything new, use the archived footage with its original event sequence. The replay title refers to the specific late comeback in that recording.
+
+```bash
 python -m scripts.plots --dest runs/plots --trace media/full-race.csv
-python -m scripts.replay --dest runs/replay.html
+python -m scripts.replay --video media/full-race.mp4 --poster media/cover.jpg --dest runs/replay.html
 ```
 
 The actor chooses at 0.3 s intervals in both modes. The showcase uses three smaller integration steps for each 10 Hz steering command. The race clock starts after the grid countdown. Video time therefore differs from engine time. The player aligns telemetry by video frame and labels events with the race clock. The before/after panel compares the same seed and common video timeline. Both versions won that seed. Use the paired initialization study for the aggregate effect.
@@ -134,7 +147,7 @@ The actor chooses at 0.3 s intervals in both modes. The showcase uses three smal
 
 ## 7 · Mixed and staged difficulty
 
-**Optional research protocols begin here.** These commands train new actors. The initial smoke run uses a reduced configuration and cannot supply the benchmark weights.
+The [Sprint results](sprint-protocol.md) are included. These commands train new actors. The initial smoke run uses a reduced configuration and cannot supply the benchmark weights.
 
 ```bash
 python -m scripts.train_sprint --smoke --seeds 17 --orders mixed --workers 2 --out runs/sprint-smoke
@@ -178,21 +191,22 @@ Complete the timing experiment in section 8 first. Use its screen-selected world
 
 ```bash
 python -m scripts.branches --source runs/efficiency --bundle runs/efficiency-eval --out runs/branches
-python -m scripts.branches --out runs/branches --analyze runs/branch-check
+python -m scripts.branches --bundle runs/efficiency-eval --out runs/branches --analyze runs/branch-check
 ```
 
 Each group has the same starting state and action prefix. Only full, boundary-free sets of nine are used. See the [intervention design](branches.md) for the return, error and uncertainty definitions.
 
 ## 10 · Record new actors
 
-The two scouting commands need the full Sprint and timing evaluations in `results/sprint/` and `results/efficiency/` respectively. To build these optional pages in a separate checkout, copy each complete evaluation directory from `runs/` to its corresponding location under `results/`. Keep optimizer snapshots private.
+The scouting commands read the validated policies under `results/sprint/`, `results/efficiency/` and `results/sectors/`. To try a fresh training run, prepare a separate build directory with the equivalent evaluation folders under `results/` and pass it with `--root`. Keep optimizer snapshots private.
 
 ```bash
 python -m scripts.film --kind hard --dest runs/hard-camera
 python -m scripts.film --kind world --dest runs/world-camera
+python -m scripts.film --kind sectors --dest runs/sectors-camera
 ```
 
-Scouting is separate from model selection. The hard film uses the preselected level-2 specialist. The world film uses the final world-only actor selected on the timed study's screening set. The scout ranks reserved recording seeds by wins, sustained passes, no rescues, later overtakes and close racing in a 30 Hz headless simulation. Re-render candidates with `scripts.play --fps 30 --difficulty 2 --method specialist` or `--method world`, specifying `--seed` and `--record`. Supply the resulting MP4 to the corresponding `scripts.film` command with `--recording` to create the HD and web versions and copy the matching sidecars. The rendered metrics come from the actual capture.
+Scouting is separate from model selection. The hard film uses the preselected level-2 specialist. The world film uses the final world-only actor selected on the timed study's screening set. The sector film uses the context-aware PPO driver. The scout ranks reserved recording seeds by wins, sustained passes, no rescues, later overtakes and close racing in a 30 Hz headless simulation. Re-render candidates with `scripts.play --fps 30 --difficulty 2 --method specialist`, `--method world` or `--method sectors`, specifying `--seed` and `--record`. For a custom model also pass the matching evaluation directory as `--sprint-root`. Supply the resulting MP4 to the corresponding `scripts.film` command with `--recording` to create the HD and web versions and copy the matching sidecars. Follow the [take ledger instructions](recordings.md) to keep all attempts in order and separate from scouting.
 
 ## 11 · Switch difficulty after learning a medium policy
 
@@ -214,23 +228,63 @@ To recheck the derived tables after evaluation, use the same source directory.
 python -m scripts.transfer_eval --sprint runs/sprint --stage report --out runs/transfer-eval --dest runs/transfer-check
 ```
 
-## 12 · Build the optional research pages
+## 12 · Rebuild the figures and interactive pages
 
-These commands require a separate build checkout with the completed evaluations from sections 7–11. Install the corresponding tables and actor bundles under `results/sprint/`, `results/efficiency/` and `results/transfer/`. Place the four-decision probe output under `results/branches/`. The [recording protocol](choices.md) also needs an OpenGL environment, FFmpeg and a scene list in `configs/choices.json`. Define one to three scenes, each with a unique lowercase `id`, bilingual `title` array, reserved camera `seed` and integer `prefix` of at least six decisions. The list and comparison recordings are outside this release.
+Offline verification rebuilds the selected pages in a temporary directory and compares the bytes with the originals. You can also rebuild the figures into a new folder. These commands read the tables stored in the checkout.
 
 ```bash
 python -m scripts.study_plots --root . --dest runs/figures
 python -m scripts.transfer_plot --root . --dest runs/figures
-python -m scripts.choices --record runs/rendered-choices --cache runs/frame-cache
+python -m scripts.sector_plot --dest runs/figures
+python -m scripts.mechanism_plot --dest runs/figures
+python -m scripts.held_plot --dest runs/figures/horizon.png
 ```
 
-The raw frame cache uses about 100 MB per attempt. A graphics run can yield a different context or fail to match all nine takes. After successful recording, copy the generated `results/choices/` and corresponding `media/` files from `runs/rendered-choices/` into the build checkout. Install the new film files and matching CSV, JSON, poster and web streams before regenerating the pages.
+The HTML files link to nearby files using relative paths. In a **separate, disposable copy** of the complete project, rebuild the nine pages in place with the shipped tables, clips and templates. The archive itself can be extracted twice. No optimizer files or new recordings are needed.
 
 ```bash
 python -m scripts.replay --all
-python -m scripts.lab
 python -m scripts.explorer
+python -m scripts.lab
 python -m scripts.choices
+python -m scripts.sector_page
+python -m scripts.challenge
+python -m scripts.failure_page
+python -m scripts.preview
 ```
 
-These commands build a subset of the research site. The full `--complete` audit also requires the [sector](sectors.md), [turn and free-line](free-line.md), [interactive race](challenge.md), [stability](guarded.md) and [terminal-value](tail.md) studies, their derived media and the additional agent packages.
+To reconstruct the longer edit from the original HD films and comparison grid, run the following command. It uses the frame IDs and event times in the public release. See the [recording ledger](recordings.md) for the two shorter edits and the preview loop.
+
+```bash
+python -m scripts.story --dest runs/film/story.mp4 --edl runs/film/story.json --scene-id fork-traffic
+```
+
+### Collect new split screens
+
+This separate experiment needs OpenGL, FFmpeg and the [scene list](../configs/choices.json). Each entry specifies a unique ID, bilingual titles, a reserved camera seed and a starting decision. Use a separate destination.
+
+```bash
+python -m scripts.choices --record runs/rendered-choices --cache runs/frame-cache
+```
+
+Allow roughly 100 MB of cache per attempt. A new graphics run can change the trajectory or fail to match all nine takes. Retain the failed attempts when evaluating how often alignment succeeds. The [recording protocol](choices.md) documents the 22 recorded prefixes from an excluded fourth scene in the original campaign. The command above rebuilds the three included scenes. It cannot reconstruct the historical rejection log. Keep those new runs separate from the archived `excluded.json`, take hashes, edit lists and captions.
+
+## 13 · Follow a research question
+
+The additional research protocols in this section use the same engine and steering controls. New runs require extra simulator starts. Output paths for independent runs are under `runs/`.
+
+| Question | Procedure |
+| --- | --- |
+| Which actual controls differ and do early leads survive? | [Matched continuations](horizon.md) use the published `world-37-064` and check the exact saved state and reward histories. |
+| Does changing the value term alter the next policy? | [Tail experiment](tail.md) uses the original training prefixes. |
+| Can real rewards correct a model update? | The [paired update comparison](guarded.md) is a protocol for a separate training run. |
+| Does traffic context matter at a corner? | [Sector PPO](sectors.md) and the [6,561 possible plans](challenge.md) share the same steering profiles. |
+| Can the driver find the line on its own? | The [single-run probe](line-probe.md) and larger [six-run protocol](free-line.md) separate whole-lap optimization from choosing among hand-designed options. |
+| Which download should race on hard? | The [common 1,000-seed panel](cup.md) uses twelve registered packages. |
+
+To package new drivers after their respective evaluations, keep the qualified tables and all weights together.
+
+```bash
+python -m scripts.sector_agent --source runs/sectors-eval --dest runs/agents
+python -m scripts.free_agent --source runs/free-eval --dest runs/agents
+```
